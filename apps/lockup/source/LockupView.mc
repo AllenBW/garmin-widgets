@@ -159,7 +159,7 @@ class LockupView extends WatchUi.WatchFace {
 
     // The complication a press and hold at (x, y) opens, or null on the time
     function targetAt(x as Number, y as Number) as Complications.Type? {
-        var w = System.getDeviceSettings().screenWidth;
+        var w = Lib.Device.settings().screenWidth;
         for (var i = 0; i < _rows.size(); i++) {
             if (_rows[i].contains(x, y, w)) {
                 return _rows[i].type;

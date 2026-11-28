@@ -81,6 +81,18 @@ case "${1:-}" in
             sleep 1
         done
         running || { echo "the private simulator didn't start; see $DIR/log" >&2; exit 1; }
+        # It must be this simulator that listens there. One started a
+        # moment after its predecessor was stopped came up on 1234 instead
+        # of the port it was given (2026-11-27): the port every monkeydo
+        # tries first, so other sessions' loads would have landed in it,
+        # while `do` here found nobody on the port in the file. Never leave
+        # one like that running.
+        if ! lsof -nP -a -p "$(cat "$DIR/pid")" -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+            kill "$(cat "$DIR/pid")" 2>/dev/null || true
+            rm -f "$DIR/pid" "$DIR/port" "$DIR/home"/Sim-*
+            echo "the private simulator didn't take port $PORT (see $DIR/log); stopped it: wait a few seconds and start again" >&2
+            exit 1
+        fi
         echo "$PORT"
         ;;
     port)

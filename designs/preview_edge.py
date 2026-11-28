@@ -119,6 +119,39 @@ def halo(mask, w, k, pad, fade=1 / 3):
     return Image.frombytes("L", mask.size, bytes(out))
 
 
+def half_size(size):
+    """A cell's size as its half-size halo holds it: odd sizes round up, so
+    that the picture at twice its size covers the cell."""
+    return (size[0] + 1) // 2, (size[1] + 1) // 2
+
+
+def half_halo(mask, w, k, pad, fade=1 / 3):
+    """The halo at half size, for a bitmap the watch draws at twice its size
+    and smooths (doubled): a blurred light has nothing finer in it, and the
+    watch pays for a picture by its pixels when it first draws it, so a
+    quarter of them is a quarter of the wait. Each pixel is the mean of the
+    four it stands for, dithered as halo's are (the grain is then two
+    pixels, and softer)."""
+    values, _ = strength(mask, w, k, pad, fade)
+    wd, ht = mask.size
+    hw, hh = half_size(mask.size)
+    out = bytearray(hw * hh)
+    for y in range(hh):
+        rows = [r * wd for r in (2 * y, 2 * y + 1) if r < ht]
+        for x in range(hw):
+            v = sum(values[r + c] for r in rows for c in (2 * x, 2 * x + 1) if c < wd) / 4
+            noise = (52.9829189 * ((0.06711056 * x + 0.00583715 * y) % 1.0)) % 1.0
+            v += (noise - 0.5) * min(DITHER, 2 * v)
+            out[y * hw + x] = 255 if v > 255 else (0 if v < 0 else int(v + 0.5))
+    return Image.frombytes("L", (hw, hh), bytes(out))
+
+
+def doubled(mask, size):
+    """A half-size halo as the watch draws it: at twice its size, smoothed
+    (drawBitmap2's transform, FILTER_MODE_BILINEAR), and cut to its cell."""
+    return mask.resize((mask.width * 2, mask.height * 2), Image.BILINEAR).crop((0, 0) + tuple(size))
+
+
 # Where a watch cannot tint a bitmap (no 8-bit alpha in its bitmaps: the
 # Forerunner 165 and 70) the halo is three bitmap fonts laid over each
 # other. A font's mask has four levels (0, 1/3, 2/3, 1), so the first is
@@ -184,18 +217,24 @@ def metrics(w):
 def digit_mask(c, light, w, kind):
     """One digit's tubes of one light (edge_runs.UL or LR) on a `w` px
     screen: "core" (the lit tube), "glow" (its halo) or "thin" (standby);
-    for a watch that cannot tint, "layer0" to "layer2" (the halo's three
-    font layers) and "core4" (the core in a font's four levels). The cell
-    is the digit's box with a pad all round: metrics()'s `pad` for a halo,
+    "half" (the halo at half size, as the watch's picture holds it) and
+    "soft" (that picture as the watch draws it, at twice its size); for a
+    watch that cannot tint, "layer0" to "layer2" (the halo's three font
+    layers) and "core4" (the core in a font's four levels). The cell is
+    the digit's box with a pad all round: metrics()'s `pad` for a halo,
     `core_pad` for the others."""
     m = metrics(w)
-    soft = kind == "glow" or kind.startswith("layer")
+    soft = kind in ("glow", "half", "soft") or kind.startswith("layer")
     pad = m["pad"] if soft else m["core_pad"]
     size = (m["adv"][c] + 2 * pad, m["h"] + 2 * pad)
+    if kind == "soft":
+        return doubled(digit_mask(c, light, w, "half"), size)
     paths = [[(pad + x * m["em"], pad + y * m["em"]) for x, y in p] for lt, p in er.digit(c)[1] if lt == light]
     mask = tube(paths, size, (er.THIN if kind == "thin" else er.TUBE) * w)
     if kind == "glow":
         return halo(mask, w, GLOW, pad)
+    if kind == "half":
+        return half_halo(mask, w, GLOW, pad)
     if soft:
         return _digit_layers(c, light, w)[int(kind[-1])]
     return four(mask) if kind in ("thin", "core4") else mask
@@ -216,14 +255,16 @@ def _padded(mask, by):
 
 @lru_cache(maxsize=None)
 def letter_mask(c, w, kind):
-    """One letter of the date's lettering: "core" or "glow", or "layer0" to
-    "layer2" and "core4" as digit_mask's; its cell is the letter's box with
-    metrics()'s `letter_pad` all round."""
+    """One letter of the date's lettering: "core" or "glow", "half" and
+    "soft", or "layer0" to "layer2" and "core4", as digit_mask's; its cell
+    is the letter's box with metrics()'s `letter_pad` all round."""
     m = metrics(w)
     pad, lh = m["letter_pad"], m["letter"]
     if kind.startswith("layer"):
         return _letter_layers(c, w)[int(kind[-1])]
     size = (m["letter_adv"][c] + 2 * pad, lh + 2 * pad)
+    if kind == "soft":
+        return doubled(letter_mask(c, w, "half"), size)
     # the tube's centre line runs inside the letter's box, half a tube in
     t = DATE_TUBE * w
     a = er.LETTERS[c][0]
@@ -232,6 +273,8 @@ def letter_mask(c, w, kind):
     mask = tube(paths, size, t)
     if kind == "glow":
         return halo(mask, w, DATE_GLOW, pad, 0.6)
+    if kind == "half":
+        return half_halo(mask, w, DATE_GLOW, pad, 0.6)
     return four(mask) if kind == "core4" else mask
 
 
@@ -316,7 +359,7 @@ def passes(plain):
     (kind, halo or core, percent of the tube's colour)."""
     if plain:
         return [(f"layer{n}", "halo", round(level * 100)) for n, level in enumerate(LAYERS)] + [("core4", "core", 100)]
-    return [("glow", "halo", 100), ("core", "core", 100)]
+    return [("soft", "halo", 100), ("core", "core", 100)]      # the halos as the watch draws them: half-size pictures, doubled
 
 
 def face(st, hide=()):
@@ -509,12 +552,12 @@ def digits_sheet(path, w=454, scale=2):
     sheet = Image.new("RGB", (10 * cw, 2 * ch), (0, 0, 0))
     for k, c in enumerate("0123456789"):
         x = k * cw + (cw - m["adv"][c]) // 2
-        for row, kinds in enumerate((("glow", "core"), ("thin",))):
+        for row, kinds in enumerate((("soft", "core"), ("thin",))):
             y = row * ch + pad
             for kind in kinds:
-                p = m["pad"] if kind == "glow" else m["core_pad"]
+                p = m["pad"] if kind == "soft" else m["core_pad"]
                 for light in (er.UL, er.LR):
-                    colour = {"glow": cols[light], "core": core(cols[light]), "thin": standby(cols[light])}[kind]
+                    colour = {"soft": cols[light], "core": core(cols[light]), "thin": standby(cols[light])}[kind]
                     cell = Image.new("RGB", sheet.size, colour)
                     mask = Image.new("L", sheet.size, 0)
                     mask.paste(digit_mask(c, light, w, kind), (x - p, y - p))

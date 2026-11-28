@@ -154,7 +154,7 @@ module Lib {
         // How many alarms are set. The watch tells apps the count only,
         // never the times.
         function alarms() as Number {
-            var settings = System.getDeviceSettings();
+            var settings = Device.settings();
             return (settings has :alarmCount) ? settings.alarmCount : 0;
         }
 

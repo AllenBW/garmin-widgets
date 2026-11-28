@@ -138,6 +138,55 @@ function testTimingLog(logger as Logger) as Boolean {
     return true;
 }
 
+// Lib.Timing: standby frames are counted while the watch sleeps and
+// their line comes once the next wake has settled
+(:test)
+function testTimingStandby(logger as Logger) as Boolean {
+    var log = new Lib.Timing.Log("Field test");
+    log.frame(System.getTimer(), true);
+    log.standby(System.getTimer());
+    log.standby(System.getTimer());
+    Test.assertEqualMessage(log.asleep(), 2, "two standby frames wait for their line");
+    log.wake();
+    log.frame(System.getTimer(), false);
+    Test.assertEqualMessage(log.asleep(), 2, "they wait until the wake has settled");
+    log.frame(System.getTimer(), true);
+    Test.assertEqualMessage(log.asleep(), 0, "then the line is written and the count starts again");
+    return true;
+}
+
+// Lib.Device: the watch is asked for its settings once, however many
+// readings want one, until forget() or its keep runs out
+(:test)
+function testDeviceSettingsKept(logger as Logger) as Boolean {
+    Lib.Device.forget();
+    var before = Lib.Device.asked;
+    var first = Lib.Device.settings();
+    var second = Lib.Device.settings();
+    Test.assertEqualMessage(Lib.Device.asked, before + 1, "two readings, one ask");
+    Test.assertMessage(first.screenWidth == second.screenWidth, "the same settings");
+    Lib.Device.forget();
+    Lib.Device.settings();
+    Test.assertEqualMessage(Lib.Device.asked, before + 2, "asked again once forgotten");
+    return true;
+}
+
+// A start and two updates of the face ask the watch for its settings once
+// (four times and three an update before, at 27 ms each on the fenix 8)
+(:test)
+function testFieldAsksForSettingsOnce(logger as Logger) as Boolean {
+    var settings = System.getDeviceSettings();
+    var dc = (Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight}).get() as Graphics.BufferedBitmap).getDc();
+    Lib.Device.forget();
+    var before = Lib.Device.asked;
+    var view = new FieldView();
+    view.onLayout(dc);
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    Test.assertEqualMessage(Lib.Device.asked, before + 1, "one ask for a start and two updates");
+    return true;
+}
+
 // The history and the forecast are read once a minute, not on every update
 //: Body Battery, stress, the day's high and
 // low, the footer's weather and the pressure history

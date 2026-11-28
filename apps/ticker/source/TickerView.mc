@@ -193,13 +193,13 @@ class TickerView extends WatchUi.WatchFace {
 
     // Whether (x, y) is on the time, where a hold steps the look
     function onTime(x as Number, y as Number) as Boolean {
-        var w = System.getDeviceSettings().screenWidth;
+        var w = Lib.Device.settings().screenWidth;
         return y >= Y0[TIME_BAND] * w && y <= Y1[TIME_BAND] * w;
     }
 
     // The complication a hold at (x, y) opens: a thin tape's centre reading's, else null
     function targetAt(x as Number, y as Number) as Complications.Type? {
-        var w = System.getDeviceSettings().screenWidth;
+        var w = Lib.Device.settings().screenWidth;
         if ((x - w / 2.0).abs() > PITCH * w / 2.0) {
             return null;
         }

@@ -59,16 +59,32 @@ class EdgeTube {
 // digit (it loaded ten sheets and tinted some fifty draws each time); a
 // struck tube becomes the kept one and a dying one is drawn from the old.
 // Where the pool refuses, the sheets as before, logged, tried again a
-// minute on. A start's first frame is the numerals alone, from their
-// sheets; the date comes the frame after, then the numerals' pictures one
-// a frame while nothing moves. A wake with nothing changed draws nothing
-// again.
+// minute on. A wake with nothing changed draws nothing again.
+//
+// What a start waits for is the watch decoding a sheet, which it does when
+// the sheet is first drawn and by the sheet's pixels (some 8 ms and 1.2 ms
+// a thousand pixels on the fenix 8; the eight sheets of four numerals were
+// 0.7 s in one frame). So:
+// - a start shows the time at once and then lights it. Its first frame is
+//   the numerals as standby's thin tubes, where the lit ones will stand:
+//   a font, nothing decoded, no bitmap made. Then one piece of work a
+//   frame: a numeral's two sheets decoded, once, into its kept pictures,
+//   and that numeral lit while the rest stay thin; then the date's; those
+//   frames are drawn straight to the screen (a picture costs a quarter
+//   there of what it does into a bitmap), and the lit face's bitmap is laid
+//   on the frame after the last, from the kept pictures. A new look, or a
+//   minute nothing strikes, lights the same way;
+// - the halos' sheets are at half size, a quarter of the pixels, drawn at
+//   twice that and smoothed (numeral, letters): a blur has nothing finer
+//   in it. The cores are as large as they are drawn, in cells that hold
+//   the tube and no more.
 //
 // The Forerunner 165 and 70 cannot tint a bitmap, and their bitmaps keep
 // one bit of alpha. For them (the functions marked :plain; monkey.jungle)
 // everything is a font: a halo is three layers of four levels each, drawn
 // in the tube's colour at Layout.LAYERS percent, dithered offline so the
-// three make one smooth halo (designs/preview_edge.py, layered).
+// three make one smooth halo (designs/preview_edge.py, layered). Their
+// start is the thin tubes too, then the lit face whole from the fonts.
 //
 // The strike (Lib.Strike): on a wake, a numeral that changed since the face
 // was last seen lit flickers on as a tube lights, and the date if the day
@@ -150,9 +166,15 @@ class EdgeView extends WatchUi.WatchFace {
     private var _noWords as Boolean = false;
     (:tinted)
     private var _wordsFailed as Number = 0;
-    private var _late as Boolean = true;          // a start's first frame: the numerals alone
-    private var _dated as Boolean = false;        // the lit face's bitmap shows the date (or the look's name)
-    private var _lays as Number = 0;              // how often the lit face was laid whole (the tests')
+    private var _late as Boolean = true;          // a start's first frame: the thin tubes, and nothing decoded
+    private var _lays as Number = 0;              // how often the lit face's bitmap was laid (the tests')
+    private var _loads as Number = 0;             // and how many sheets were loaded
+    (:tinted)
+    private var _ids as Array<ResourceId>? = null;                    // the sheets' (sheet)
+    (:tinted)
+    private var _twice as Graphics.AffineTransform? = null;           // a half-size halo's way to the screen (soft)
+    (:tinted)
+    private var _spare as Array<Number>? = null;                      // the largest sheet's size (ready)
     private var _log as Lib.Timing.Log;           // how quickly it lights, for the watch's log
 
     function initialize() {
@@ -160,7 +182,7 @@ class EdgeView extends WatchUi.WatchFace {
         WatchFace.initialize();
         _burnIn = Lib.Aod.required();
         _pacer = new Lib.Motion.Pacer(FRAME, MOST_FRAMES);
-        _w = System.getDeviceSettings().screenWidth;
+        _w = Lib.Device.settings().screenWidth;
         _t = Layout.table(_w);
         _adv = Layout.advances(_w);
         _letterAdv = Layout.letters(_w);
@@ -197,7 +219,7 @@ class EdgeView extends WatchUi.WatchFace {
         _minute = clock.min;
         var was = _hours + ":" + _minutes + ":" + _date;
         var hour = clock.hour;
-        if (System.getDeviceSettings().is24Hour) {
+        if (Lib.Device.settings().is24Hour) {
             _hours = hour.format("%02d");
         } else {
             hour = hour % 12;
@@ -312,14 +334,24 @@ class EdgeView extends WatchUi.WatchFace {
         return n;
     }
 
+    // For the tests: how many numerals the time has
+    function numerals() as Number {
+        return _hours.length() + _minutes.length();
+    }
+
     function keptDate() as Boolean {
         var w = _words;
         return w != null && w.halo != null;
     }
 
-    // For the tests: how often the lit face has been laid whole
+    // For the tests: how often the lit face's bitmap has been laid, and
+    // how many sheets have been loaded
     function lays() as Number {
         return _lays;
+    }
+
+    function loads() as Number {
+        return _loads;
     }
 
     // For the tests: the power mode, and frames of a set length in place of
@@ -380,7 +412,21 @@ class EdgeView extends WatchUi.WatchFace {
         _motion += (frame != null) ? frame : step;
         refresh();
         if (!_awake && _burnIn) {
-            drawThin(dc);
+            drawThin(dc, true);
+            _pacer.want(false);
+            return;
+        }
+        var texts = [_hours, _minutes, _date] as Array<String>;
+        if (_late) {
+            // A start's first frame: the time at once, as the thin tubes
+            // standby draws, where the lit numerals will stand. A font:
+            // nothing is decoded and no bitmap made. The light comes over
+            // the frames after.
+            _late = false;
+            drawThin(dc, false);
+            _shown = texts;
+            _log.frame(started, false);
+            WatchUi.requestUpdate();
             _pacer.want(false);
             return;
         }
@@ -389,8 +435,7 @@ class EdgeView extends WatchUi.WatchFace {
         if (lit == null) {
             _titled = titled;
             drawLit(dc);
-            _log.frame(started, !_late);
-            later();
+            _log.frame(started, true);
             _pacer.want(false);
             return;
         }
@@ -398,7 +443,6 @@ class EdgeView extends WatchUi.WatchFace {
         // What changed: since the face was last seen, on a wake; since the
         // last frame, while awake. A strike needs frames, so nothing is
         // struck until the face is known to be awake.
-        var texts = [_hours, _minutes, _date] as Array<String>;
         var hold = strikeAt();
         if (hold >= 0) {
             if (_tubes.size() == 0) {
@@ -425,42 +469,39 @@ class EdgeView extends WatchUi.WatchFace {
         if (_tubes.size() > 0 && (_motion >= _until || titled != _titled)) {
             settle();
         }
-        // While nothing moves, one piece of work a frame: the date's pictures
-        // made (and laid over the numerals, where the bitmap has no date),
-        // or a numeral's (the face laid again from them once all are kept)
-        var more = false;
-        var over = false;
-        if ((_tubes.size() == 0 || hold >= 0) && !_late) {     // (or a capture's strike, held)
+        // While nothing moves, one piece of work a frame, so that no frame
+        // decodes more than two sheets: a numeral's pictures made, or the
+        // date's (a look's name first: it is what a hold is answered with)
+        var worked = false;
+        if (_tubes.size() == 0 || hold >= 0) {       // (or a capture's strike, held)
             if (titled != _titled) {
                 _titled = titled;
                 _dirty = true;
             }
-            if (wordsDue()) {
-                makeWords();
-                if (_dated) {
-                    _dirty = true;
-                } else {
-                    over = _words != null;
-                }
-            } else if (!_dirty && numeralsDue()) {
-                keepNumerals(1);
-                _dirty = !numeralsDue();
+            if (titled && wordsDue()) {
+                worked = makeWords();
+            } else if (numeralsDue()) {
+                worked = keepNumerals(1);
+            } else if (wordsDue()) {
+                worked = makeWords();
             }
-            more = wordsDue() || numeralsDue();
         }
-        if (_dirty || titled != _titled) {
-            _titled = titled;
-            drawLit(lit.getDc());
-            _dirty = false;
-        } else if (over) {
-            // the date over the numerals: its light doesn't reach their cores (designs/preview_edge.py)
-            var w = _words as EdgeTube;
-            var ldc = lit.getDc();
-            ldc.drawBitmap(w.x, w.y, w.halo as BufferedBitmap);
-            ldc.drawBitmap(w.x, w.y, w.core as BufferedBitmap);
-            _dated = true;
+        if (worked) {
+            // Still lighting: what is made so far straight to the screen,
+            // the rest thin, and the bitmap left for the frame after the
+            // last picture (it is laid once, with nothing to decode)
+            drawLit(dc);
+            _dirty = true;
+            WatchUi.requestUpdate();      // the next picture
+        } else {
+            if (_dirty || titled != _titled) {
+                _titled = titled;
+                drawLit(lit.getDc());
+                _lays++;
+                _dirty = false;
+            }
+            dc.drawBitmap(0, 0, lit);
         }
-        dc.drawBitmap(0, 0, lit);
         strike(dc);
         if (_tubes.size() > 0) {
             var took = System.getTimer() - started;
@@ -471,25 +512,8 @@ class EdgeView extends WatchUi.WatchFace {
             _drawn += took;
             _slowest = (took > _slowest) ? took : _slowest;
         }
-        if (more) {
-            WatchUi.requestUpdate();      // the next picture
-        }
-        _log.frame(started, (_tubes.size() == 0 || hold >= 0) && !_late && !more);
-        later();
+        _log.frame(started, (_tubes.size() == 0 || hold >= 0) && !worked);
         _pacer.want(_tubes.size() > 0 && hold < 0);
-    }
-
-    // The frame after a start's first: the date, which that frame left out,
-    // laid over it once its pictures are made; or, where they won't be, the
-    // face drawn again with it
-    private function later() as Void {
-        if (_late) {
-            _late = false;
-            if (!wordsDue()) {
-                _dirty = true;
-            }
-            WatchUi.requestUpdate();
-        }
     }
 
     // The lit face's bitmap; null when the graphics pool has no room for one
@@ -525,38 +549,35 @@ class EdgeView extends WatchUi.WatchFace {
     // The face awake, all but the tubes a strike is drawing: every halo
     // first, then the cores over them, as the preview lays them
     // (designs/preview_edge.py, face). Each numeral and the date from its
-    // kept pictures (keepNumerals, makeWords); where the pool had no room,
-    // the numeral from its sheet and the date from the lettering's, each
-    // loaded and let go (the halos are the largest thing the face has). The
-    // date not in a start's first frame.
+    // kept pictures (keepNumerals, makeWords). A numeral whose pictures are
+    // still to be made is the thin tube standby draws, and the date is left
+    // out, so that nothing is decoded here that will be decoded again; only
+    // where the pool had no room for them, the numeral from its sheet and
+    // the date from the lettering's, each loaded and let go.
     (:tinted)
     private function drawLit(dc as Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
         var hours = _colors[0];
         var minutes = _colors[1];
-        var detail = _colors[2];
         var line = _titled ? Lib.Neon.title(_look) : _date;
-        var words = !_late && (_titled || !_hidden[DATE]);
+        var words = _titled || !_hidden[DATE];
         var kept = _words;
         if (kept != null && (!kept.text.equals(line) || kept.halo == null || kept.core == null)) {
             kept = null;
         }
-        var direct = words && kept == null;
-        var text = lines(line);
-        _dated = words;
-        _lays++;
+        var direct = words && kept == null && (_lit == null || _noWords);
         tubes(dc, true, hours, minutes);
         if (words && kept != null) {
             dc.drawBitmap(kept.x, kept.y, kept.halo as BufferedBitmap);
         } else if (direct) {
-            letters(dc, WatchUi.loadResource(Rez.Drawables.LettersGlow) as BitmapResource, text, detail, 0, 0);
+            letters(dc, true, lines(line), _colors[2], 0, 0);
         }
         tubes(dc, false, Lib.Neon.core(hours), Lib.Neon.core(minutes));
         if (words && kept != null) {
             dc.drawBitmap(kept.x, kept.y, kept.core as BufferedBitmap);
         } else if (direct) {
-            letters(dc, WatchUi.loadResource(Rez.Drawables.LettersCore) as BitmapResource, text, Lib.Neon.core(detail), 0, 0);
+            letters(dc, false, lines(line), Lib.Neon.core(_colors[2]), 0, 0);
         }
     }
 
@@ -564,7 +585,7 @@ class EdgeView extends WatchUi.WatchFace {
     // wanted, and not yet made
     (:tinted)
     private function wordsDue() as Boolean {
-        if (_late || (!_titled && _hidden[DATE]) || _lit == null) {
+        if ((!_titled && _hidden[DATE]) || _lit == null) {
             return false;
         }
         if (_noWords) {
@@ -583,14 +604,16 @@ class EdgeView extends WatchUi.WatchFace {
     }
 
     // The date, or the look's name, made into its two pictures (as a
-    // strike's date is), the old ones let go first
+    // strike's date is), the old ones let go first; false where the pool
+    // had no room
     (:tinted)
-    private function makeWords() as Void {
+    private function makeWords() as Boolean {
         var since = System.getTimer();
         var t = new EdgeTube(-1, _titled ? Lib.Neon.title(_look) : _date, 0, 0, DATE, 0, false);
         t.titled = _titled;
         _words = null;
-        if (ready([t] as Array<EdgeTube>)) {
+        var made = ready([t] as Array<EdgeTube>);
+        if (made) {
             _words = t;
         } else {
             _noWords = true;
@@ -598,24 +621,27 @@ class EdgeView extends WatchUi.WatchFace {
             System.println("Edge: no room to keep the date's pictures: drawn from the lettering");
         }
         _log.part += System.getTimer() - since;
+        return made;
     }
 
     (:plain)
-    private function makeWords() as Void {
+    private function makeWords() as Boolean {
+        return false;
     }
 
     // Whether a numeral on screen waits for its pictures
     (:tinted)
     private function numeralsDue() as Boolean {
-        if (_noPics && System.getTimer() - _picsFailed < RETRY) {
+        if (_lit == null || (_noPics && System.getTimer() - _picsFailed < RETRY)) {
             return false;
         }
-        var rows = [_hours, _minutes] as Array<String>;
+        var kept = _kept;
+        var hid = _hidden;
         for (var r = 0; r < 2; r++) {
-            var chars = rows[r].toCharArray();
+            var chars = ((r == 0) ? _hours : _minutes).toCharArray();
             for (var i = 0; i < chars.size() && i < 2; i++) {
-                var k = _kept[r * 2 + i];
-                if (!_hidden[r * 2 + i] && (k == null || k.digit != digit(chars[i]) || k.halo == null || k.core == null)) {
+                var k = kept[r * 2 + i];
+                if (!hid[r * 2 + i] && (k == null || k.digit != digit(chars[i]) || k.halo == null || k.core == null)) {
                     return true;
                 }
             }
@@ -629,16 +655,18 @@ class EdgeView extends WatchUi.WatchFace {
     }
 
     (:plain)
-    private function keepNumerals(most as Number) as Void {
+    private function keepNumerals(most as Number) as Boolean {
+        return false;
     }
 
     // The pictures of the numerals on screen, made for up to `most` not
-    // kept (a strike makes its own); places a row doesn't have let go
+    // kept (a strike makes its own); places a row doesn't have let go.
+    // False where none was made: the pool had no room.
     (:tinted)
-    private function keepNumerals(most as Number) as Void {
+    private function keepNumerals(most as Number) as Boolean {
         if (_noPics) {
             if (System.getTimer() - _picsFailed < RETRY) {
-                return;
+                return false;
             }
             _noPics = false;
         }
@@ -663,9 +691,10 @@ class EdgeView extends WatchUi.WatchFace {
             }
         }
         if (missing.size() == 0) {
-            return;
+            return false;
         }
-        if (ready(missing)) {
+        var made = ready(missing);
+        if (made) {
             for (var j = 0; j < missing.size(); j++) {
                 _kept[missing[j].seed] = missing[j];
             }
@@ -675,6 +704,7 @@ class EdgeView extends WatchUi.WatchFace {
             System.println("Edge: no room to keep the numerals' pictures: drawn from their sheets");
         }
         _log.part += System.getTimer() - since;
+        return made;
     }
 
     // The same on a watch that cannot tint a bitmap: each halo as three
@@ -687,7 +717,7 @@ class EdgeView extends WatchUi.WatchFace {
         var minutes = _colors[1];
         var detail = _colors[2];
         var text = _titled ? lines(Lib.Neon.title(_look)) : [_date] as Array<String>;
-        var words = !_late && (_titled || !_hidden[DATE]);      // the date not in a start's first frame
+        var words = _titled || !_hidden[DATE];
         var fonts = (_fonts.size() > 0) ? _fonts : plainFonts();
         for (var n = 0; n < Layout.LAYERS.size(); n++) {
             var level = Layout.LAYERS[n];
@@ -713,64 +743,133 @@ class EdgeView extends WatchUi.WatchFace {
                 WatchUi.loadResource(Rez.Fonts.LettersCore) as FontResource] as Array<FontType>;
     }
 
-    // The hours over the minutes from the digits' sheets, halos or cores,
-    // leaving out the numerals a strike is drawing
+    // The hours over the minutes, halos or cores, leaving out the numerals
+    // a strike is drawing: each from its kept picture; one not made yet as
+    // its thin tube (with the cores, over its neighbours' halos); from its
+    // sheet only where the pictures will not be made
     (:tinted)
     private function tubes(dc as Dc, halos as Boolean, upper as Number, lower as Number) as Void {
-        var rows = [_hours, _minutes] as Array<String>;
-        var pad = _t[halos ? Layout.PAD : Layout.CORE_PAD];
+        var t = _t;
+        var adv = _adv;
+        var kept = _kept;
+        var hid = _hidden;
+        var sheets = _lit == null || _noPics;
+        var dim = null as Array<Number>?;       // the thin tubes' colours, if any is drawn
+        var pad = t[halos ? Layout.PAD : Layout.CORE_PAD];
         for (var r = 0; r < 2; r++) {
-            var chars = rows[r].toCharArray();
-            var x = _t[Layout.CX] - rowWidth(chars) / 2 - pad;
-            var y = _t[Layout.Y0 + r] - pad;
+            var chars = ((r == 0) ? _hours : _minutes).toCharArray();
+            var x = t[Layout.CX] - rowWidth(chars) / 2 - pad;
+            var y = t[Layout.Y0 + r] - pad;
             for (var i = 0; i < chars.size(); i++) {
                 var d = digit(chars[i]);
                 var p = r * 2 + i;
-                if (!_hidden[p]) {
-                    var k = _kept[p];
+                if (!hid[p]) {
+                    var k = kept[p];
                     var picture = (k != null && k.digit == d) ? (halos ? k.halo : k.core) : null;
                     if (picture != null) {
                         dc.drawBitmap(x, y, picture);
-                    } else {
+                    } else if (sheets) {
                         numeral(dc, halos, d, x, y, upper, lower);
+                    } else if (!halos) {
+                        if (dim == null) {
+                            dim = [Lib.Neon.standby(_colors[0]), Lib.Neon.standby(_colors[1])] as Array<Number>;
+                        }
+                        glyphs(dc, thin(), d, x, y, dim[0], dim[1]);
                     }
                 }
-                x += _adv[d];
+                x += adv[d];
             }
         }
+    }
+
+    // A sheet, loaded: the digits' halos (0 to 9), their cores (10 to 19),
+    // the lettering's halos and cores (20, 21). The table is made once: a
+    // name in Rez is found by a search each time it is read.
+    (:tinted)
+    private function sheet(n as Number) as BitmapResource {
+        var ids = _ids;
+        if (ids == null) {
+            ids = [Rez.Drawables.Glow0, Rez.Drawables.Glow1, Rez.Drawables.Glow2, Rez.Drawables.Glow3, Rez.Drawables.Glow4,
+                   Rez.Drawables.Glow5, Rez.Drawables.Glow6, Rez.Drawables.Glow7, Rez.Drawables.Glow8, Rez.Drawables.Glow9,
+                   Rez.Drawables.Core0, Rez.Drawables.Core1, Rez.Drawables.Core2, Rez.Drawables.Core3, Rez.Drawables.Core4,
+                   Rez.Drawables.Core5, Rez.Drawables.Core6, Rez.Drawables.Core7, Rez.Drawables.Core8, Rez.Drawables.Core9,
+                   Rez.Drawables.LettersGlow, Rez.Drawables.LettersCore] as Array<ResourceId>;
+            _ids = ids;
+        }
+        _loads++;
+        return WatchUi.loadResource(ids[n]) as BitmapResource;
+    }
+
+    // How a sheet of halos is drawn: at twice its size, smoothed, in `color`.
+    // The halos are baked at half size (a blur has nothing finer in it, and
+    // the watch decodes a sheet by its pixels); the picture set at x, y
+    // lies from there to twice its width and height.
+    (:tinted)
+    private function soft(color as Number) as {:tintColor as Graphics.ColorType, :filterMode as Graphics.FilterMode,
+                                                :transform as Graphics.AffineTransform} {
+        var twice = _twice;
+        if (twice == null) {
+            twice = new Graphics.AffineTransform();
+            twice.setToScale(2.0, 2.0);
+            _twice = twice;
+        }
+        return {:tintColor => color, :filterMode => Graphics.FILTER_MODE_BILINEAR, :transform => twice};
     }
 
     // One numeral from its sheet of halos or of cores, the cell's corner at
     // x, y: the sheet's left cell is the tubes facing the upper left, its
     // right cell those facing the lower right; a cell is the digit's box
-    // with the pad all round. The tint colours the white mask. (drawBitmap2
-    // draws the chosen part where it lies in the whole bitmap set at x, y,
-    // so a cell goes at x less its place in the sheet.)
+    // with the pad all round. The tint colours the white mask.
+    // A sheet of cores is as large as it is drawn. (drawBitmap2 draws the
+    // chosen part where it lies in the whole bitmap set at x, y, so a cell
+    // goes at x less its place in the sheet.)
+    // A sheet of halos is at half size, an odd cell's half rounded up: the
+    // whole sheet is drawn at twice its size with the cell wanted on the
+    // numeral's place, and the clip keeps the other cell off the screen.
+    // Every halo ends in nothing at its cell's edges (designs/gen_edge.py
+    // checks it), so the smoothing blends nothing in from the cell beside.
     (:tinted)
     private function numeral(dc as Dc, halos as Boolean, d as Number, x as Number, y as Number, upper as Number, lower as Number) as Void {
-        var ids = halos
-            ? [Rez.Drawables.Glow0, Rez.Drawables.Glow1, Rez.Drawables.Glow2, Rez.Drawables.Glow3, Rez.Drawables.Glow4,
-               Rez.Drawables.Glow5, Rez.Drawables.Glow6, Rez.Drawables.Glow7, Rez.Drawables.Glow8, Rez.Drawables.Glow9]
-            : [Rez.Drawables.Core0, Rez.Drawables.Core1, Rez.Drawables.Core2, Rez.Drawables.Core3, Rez.Drawables.Core4,
-               Rez.Drawables.Core5, Rez.Drawables.Core6, Rez.Drawables.Core7, Rez.Drawables.Core8, Rez.Drawables.Core9];
-        var sheet = WatchUi.loadResource(ids[d]) as BitmapResource;
-        var cell = _adv[d] + 2 * _t[halos ? Layout.PAD : Layout.CORE_PAD];
-        dc.drawBitmap2(x, y, sheet, {:bitmapX => 0, :bitmapWidth => cell, :tintColor => upper});
-        dc.drawBitmap2(x - cell, y, sheet, {:bitmapX => cell, :bitmapWidth => cell, :tintColor => lower});
+        var t = _t;
+        var pad = t[halos ? Layout.PAD : Layout.CORE_PAD];
+        var cell = _adv[d] + 2 * pad;
+        var sheet = sheet(halos ? d : 10 + d);
+        if (halos) {
+            dc.setClip(x, y, cell, t[Layout.H] + 2 * pad);
+            dc.drawBitmap2(x, y, sheet, soft(upper));
+            dc.drawBitmap2(x - (cell + 1) / 2 * 2, y, sheet, soft(lower));
+            dc.clearClip();
+        } else {
+            dc.drawBitmap2(x, y, sheet, {:bitmapX => 0, :bitmapWidth => cell, :tintColor => upper});
+            dc.drawBitmap2(x - cell, y, sheet, {:bitmapX => cell, :bitmapWidth => cell, :tintColor => lower});
+        }
     }
 
-    // Standby: the thin tubes alone, shifted each minute
-    private function drawThin(dc as Dc) as Void {
+    // Standby: the thin tubes alone, shifted each minute. And a start's
+    // first frame (not `shifted`): the same tubes where the lit numerals
+    // will stand, so the time is there before anything is decoded.
+    private function drawThin(dc as Dc, shifted as Boolean) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
+        var dx = 0;
+        var dy = 0;
+        if (shifted) {
+            var minute = _minutes.toNumber();
+            var off = Lib.Aod.offset((minute != null) ? minute : 0, _t[Layout.SHIFT]);
+            dx = off[0];
+            dy = off[1];
+        }
+        digits(dc, thin(), _t[Layout.CORE_PAD], dx, dy, Lib.Neon.standby(_colors[0]), Lib.Neon.standby(_colors[1]), true);
+    }
+
+    // The thin tubes' font, loaded once and held
+    private function thin() as FontType {
         var thin = _thin;
         if (thin == null) {
             thin = WatchUi.loadResource(Rez.Fonts.EdgeThin) as FontResource;
             _thin = thin;
         }
-        var minute = _minutes.toNumber();
-        var off = Lib.Aod.offset((minute != null) ? minute : 0, _t[Layout.SHIFT]);
-        digits(dc, thin, _t[Layout.CORE_PAD], off[0], off[1], Lib.Neon.standby(_colors[0]), Lib.Neon.standby(_colors[1]), true);
+        return thin;
     }
 
     // The hours over the minutes from a font (standby's thin tubes; a
@@ -850,32 +949,56 @@ class EdgeView extends WatchUi.WatchFace {
     }
 
     // The date, or a title's lines, centred on the date's place and moved
-    // by dx, dy, from a sheet of the lettering (halos or cores): a grid of
-    // cells, each the widest letter by the letters' height with the pad
-    // all round
+    // by dx, dy, from the lettering's sheet of halos or of cores: a grid of
+    // cells, each the widest letter by the letters' height with a pad all
+    // round. The cores' sheet is as large as it is drawn, its pad the
+    // cores'. The halos' is at half size with the letters' pad, a cell's
+    // half rounded up: the whole sheet is drawn at twice its size with the
+    // letter's cell on the letter's place, clipped to it (as numeral does).
     (:tinted)
-    private function letters(dc as Dc, sheet as BitmapResource, text as Array<String>, color as Number, dx as Number, dy as Number) as Void {
-        var h = _t[Layout.LETTER];
-        var pad = _t[Layout.LETTER_PAD];
-        var gap = _t[Layout.LETTER_GAP];
-        var step = h + _t[Layout.LINE_GAP];
-        var cw = _t[Layout.LETTER_CELL] + 2 * pad;
-        var ch = h + 2 * pad;
-        var y = (_w - text.size() * step + _t[Layout.LINE_GAP]) / 2 - pad + dy;
+    private function letters(dc as Dc, halos as Boolean, text as Array<String>, color as Number, dx as Number, dy as Number) as Void {
+        var t = _t;
+        var adv = _letterAdv;
+        var h = t[Layout.LETTER];
+        var pad = t[halos ? Layout.LETTER_PAD : Layout.CORE_PAD];
+        var gap = t[Layout.LETTER_GAP];
+        var space = t[Layout.SPACE];
+        var cols = Layout.LETTER_COLS;
+        var step = h + t[Layout.LINE_GAP];
+        var high = h + 2 * pad;
+        var cw = t[Layout.LETTER_CELL] + 2 * pad;      // the grid's step where the sheet is drawn
+        var ch = high;
+        var options = null;
+        if (halos) {
+            cw = (cw + 1) / 2 * 2;
+            ch = (ch + 1) / 2 * 2;
+            options = soft(color);
+        }
+        var sheet = sheet(halos ? 20 : 21);
+        var top = (_w - text.size() * step + t[Layout.LINE_GAP]) / 2 - pad + dy;
         for (var k = 0; k < text.size(); k++) {
             var chars = text[k].toCharArray();
-            var x = _t[Layout.DATE_X] - lineWidth(chars) / 2 - pad + dx;
+            var x = t[Layout.DATE_X] - lineWidth(chars) / 2 - pad + dx;
+            var y = top + k * step;
             for (var i = 0; i < chars.size(); i++) {
                 var g = letter(chars[i]);
                 if (g >= 0) {
-                    var bx = (g % Layout.LETTER_COLS) * cw;
-                    var by = (g / Layout.LETTER_COLS) * ch;
-                    dc.drawBitmap2(x - bx, y + k * step - by, sheet, {
-                        :bitmapX => bx, :bitmapY => by, :bitmapWidth => _letterAdv[g] + 2 * pad, :bitmapHeight => ch,
-                        :tintColor => color});
+                    var bx = (g % cols) * cw;
+                    var by = (g / cols) * ch;
+                    if (options != null) {
+                        dc.setClip(x, y, adv[g] + 2 * pad, high);
+                        dc.drawBitmap2(x - bx, y - by, sheet, options);
+                    } else {
+                        dc.drawBitmap2(x - bx, y - by, sheet, {
+                            :bitmapX => bx, :bitmapY => by, :bitmapWidth => adv[g] + 2 * pad, :bitmapHeight => high,
+                            :tintColor => color});
+                    }
                 }
-                x += ((g < 0) ? _t[Layout.SPACE] : _letterAdv[g]) + gap;
+                x += ((g < 0) ? space : adv[g]) + gap;
             }
+        }
+        if (options != null) {
+            dc.clearClip();
         }
     }
 
@@ -1009,6 +1132,7 @@ class EdgeView extends WatchUi.WatchFace {
             return;
         }
         drawLit(lit.getDc());
+        _lays++;
         _dirty = false;
         _tubes = tubes;
         _until = born + Lib.Strike.LONGEST;
@@ -1049,53 +1173,52 @@ class EdgeView extends WatchUi.WatchFace {
     // app (it cannot be caught), where a bitmap that cannot be made only
     // throws: so every picture is made first, with a bitmap the size of the
     // largest sheet held beside them, and only then, that one let go, are
-    // the sheets loaded, one at a time, into the room it kept.
+    // the sheets loaded, one at a time, into the room it kept. (The table
+    // and the colours are read into locals: a member or a module's name is
+    // a search each time on the watch.)
     (:tinted)
     private function ready(tubes as Array<EdgeTube>) as Boolean {
-        var hours = _colors[0];
-        var minutes = _colors[1];
-        var detail = _colors[2];
+        var t = _t;
+        var adv = _adv;
         var n = tubes.size();
-        var kept = null;
+        var h = t[Layout.H];
+        var glowPad = t[Layout.PAD];
+        var corePad = t[Layout.CORE_PAD];
+        var spare = _spare;
+        if (spare == null) {
+            spare = largest();
+            _spare = spare;
+        }
+        var held = null;
         try {
-            var pad = _t[Layout.LETTER_PAD];
-            var wideMost = Layout.LETTER_COLS * (_t[Layout.LETTER_CELL] + 2 * pad);      // the lettering's sheet
-            var highMost = 4 * (_t[Layout.LETTER] + 2 * pad);
-            var glowWide = 2 * (_adv[0] + 2 * _t[Layout.PAD]);                             // the widest digit's
-            var glowHigh = _t[Layout.H] + 2 * _t[Layout.PAD];
-            if (glowWide * glowHigh > wideMost * highMost) {
-                wideMost = glowWide;
-                highMost = glowHigh;
-            }
-            kept = Graphics.createBufferedBitmap({:width => wideMost, :height => highMost}).get();
+            held = Graphics.createBufferedBitmap({:width => spare[0], :height => spare[1]}).get();
             for (var i = 0; i < n; i++) {
-                var t = tubes[i];
+                var tube = tubes[i];
+                var box = null as Array<Number>?;
+                if (tube.digit < 0) {
+                    box = wordsBox(lettering(tube));
+                    tube.x = box[0];
+                    tube.y = box[1];
+                }
                 for (var pass = 0; pass < 2; pass++) {
-                    pad = _t[(pass == 0) ? Layout.PAD : Layout.CORE_PAD];
-                    var wide = _adv[(t.digit < 0) ? 0 : t.digit] + 2 * pad;
-                    var high = _t[Layout.H] + 2 * pad;
-                    if (t.digit < 0) {
-                        var box = wordsBox(lettering(t));
-                        t.x = box[0];
-                        t.y = box[1];
-                        wide = box[2];
-                        high = box[3];
-                    }
+                    var pad = (pass == 0) ? glowPad : corePad;
+                    var wide = (box != null) ? box[2] : adv[tube.digit] + 2 * pad;
+                    var high = (box != null) ? box[3] : h + 2 * pad;
                     var ref = Graphics.createBufferedBitmap({:width => wide, :height => high});
                     var b = ref.get();
                     if (!(b instanceof BufferedBitmap)) {
                         throw new Lang.InvalidValueException("no bitmap");
                     }
                     if (pass == 0) {
-                        t.halo = b;
-                        t.haloRef = ref;
+                        tube.halo = b;
+                        tube.haloRef = ref;
                     } else {
-                        t.core = b;
-                        t.coreRef = ref;
+                        tube.core = b;
+                        tube.coreRef = ref;
                     }
                 }
             }
-            if (kept == null) {
+            if (held == null) {
                 throw new Lang.InvalidValueException("no bitmap");
             }
         } catch (e) {
@@ -1108,28 +1231,57 @@ class EdgeView extends WatchUi.WatchFace {
             }
             return false;
         }
-        kept = null;        // the room the sheets are loaded into
+        held = null;        // the room the sheets are loaded into
+        var colors = _colors;
+        var clear = Graphics.COLOR_TRANSPARENT;
         for (var i = 0; i < n; i++) {
-            var t = tubes[i];
+            var tube = tubes[i];
             for (var pass = 0; pass < 2; pass++) {
                 var halos = pass == 0;
-                var b = halos ? t.halo : t.core;
+                var b = halos ? tube.halo : tube.core;
                 if (b == null) {
                     continue;
                 }
                 var dc = b.getDc();
-                dc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(clear, clear);
                 dc.clear();
-                if (t.digit < 0) {
+                if (tube.digit < 0) {
                     // the date (or a look's name, in its lines) stands at the date's place: moved to the picture's corner
-                    letters(dc, WatchUi.loadResource(halos ? Rez.Drawables.LettersGlow : Rez.Drawables.LettersCore) as BitmapResource,
-                            lettering(t), halos ? detail : Lib.Neon.core(detail), -t.x, -t.y);
+                    letters(dc, halos, lettering(tube), halos ? colors[2] : Lib.Neon.core(colors[2]), -tube.x, -tube.y);
+                } else if (halos) {
+                    numeral(dc, true, tube.digit, 0, 0, colors[0], colors[1]);
                 } else {
-                    numeral(dc, halos, t.digit, 0, 0, halos ? hours : Lib.Neon.core(hours), halos ? minutes : Lib.Neon.core(minutes));
+                    numeral(dc, false, tube.digit, 0, 0, Lib.Neon.core(colors[0]), Lib.Neon.core(colors[1]));
                 }
             }
         }
         return true;
+    }
+
+    // The largest sheet's width and height, as the pool holds it: the
+    // lettering's halos, the widest digit's halos (both at half size) or
+    // its cores
+    (:tinted)
+    private function largest() as Array<Number> {
+        var t = _t;
+        var pad = t[Layout.LETTER_PAD];
+        var wide = Layout.LETTER_COLS * ((t[Layout.LETTER_CELL] + 2 * pad + 1) / 2);
+        var high = 4 * ((t[Layout.LETTER] + 2 * pad + 1) / 2);
+        pad = t[Layout.PAD];
+        var w = 2 * ((_adv[0] + 2 * pad + 1) / 2);
+        var h = (t[Layout.H] + 2 * pad + 1) / 2;
+        if (w * h > wide * high) {
+            wide = w;
+            high = h;
+        }
+        pad = t[Layout.CORE_PAD];
+        w = 2 * (_adv[0] + 2 * pad);
+        h = t[Layout.H] + 2 * pad;
+        if (w * h > wide * high) {
+            wide = w;
+            high = h;
+        }
+        return [wide, high] as Array<Number>;
     }
 
     // A :plain watch draws a struck tube from its fonts each frame: they are

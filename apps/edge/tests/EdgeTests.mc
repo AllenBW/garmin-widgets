@@ -15,15 +15,37 @@ module EdgeTesting {
         return (Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight, :colorDepth => 16}).get()
                 as Graphics.BufferedBitmap).getDc();
     }
+
+    // Frames until every numeral on screen and the date have their
+    // pictures, no frame loading more than two sheets: how many it took
+    (:tinted)
+    function light(view as EdgeView, dc as Dc) as Number {
+        var frames = 0;
+        while ((view.keptNumerals() < view.numerals() || !view.keptDate()) && frames < 10) {
+            var loaded = view.loads();
+            view.onUpdate(dc);
+            Test.assertMessage(view.loads() - loaded <= 2, "no frame decodes more than two sheets");
+            frames++;
+        }
+        return frames;
+    }
+
+    // Frames enough for the face to settle with everything lit
+    function settle(view as EdgeView, dc as Dc) as Void {
+        for (var i = 0; i < 7; i++) {
+            view.onUpdate(dc);
+        }
+    }
 }
 
-// The pictures are kept: a start's first frame lays
-// the numerals from their sheets, the frame after the date's pictures go
-// over them, then a numeral's pictures a frame, and the face is laid again
-// from them; a wake with nothing changed lays nothing, a minute lays it
-// from the kept pictures and the struck one's
-(:test)
-function testEdgeKeepsPictures(logger as Logger) as Boolean {
+// A start shows the time at once and then lights it. The first frame is
+// the thin tubes: no sheet loaded, no bitmap laid. Then a numeral a frame,
+// its two sheets loaded once; then the date's two; and on the frame after,
+// the bitmap, laid once from the kept pictures with nothing loaded. A wake
+// with nothing changed lays nothing; a minute loads the struck numeral's
+// sheets and no other.
+(:test, :tinted)
+function testEdgeStartLightsInSteps(logger as Logger) as Boolean {
     var dc = EdgeTesting.dc();
     var view = new EdgeView();
     view.onLayout(dc);
@@ -32,34 +54,100 @@ function testEdgeKeepsPictures(logger as Logger) as Boolean {
     var started = System.getTimer();
     view.onUpdate(dc);
     logger.debug("the first frame: " + (System.getTimer() - started) + " ms");
-    Test.assertEqualMessage(view.keptNumerals(), 0, "the first frame: the numerals from their sheets");
-    Test.assertMessage(!view.keptDate(), "and no date");
-    var frames = 0;
+    Test.assertEqualMessage(view.loads(), 0, "the first frame decodes nothing");
+    Test.assertEqualMessage(view.keptNumerals(), 0, "the numerals are thin tubes");
+    Test.assertEqualMessage(view.lays(), 0, "and no bitmap is laid");
     var most = 0;
-    while ((view.keptNumerals() < 4 || !view.keptDate()) && frames < 10) {
+    for (var n = 1; n <= 4; n++) {
         started = System.getTimer();
         view.onUpdate(dc);
         var took = System.getTimer() - started;
         most = (took > most) ? took : most;
-        frames++;
+        Test.assertEqualMessage(view.keptNumerals(), n, "a numeral a frame");
+        Test.assertEqualMessage(view.loads(), 2 * n, "its two sheets, each once");
+        Test.assertMessage(!view.keptDate(), "the date after the numerals");
     }
-    logger.debug("the pictures kept over " + frames + " more frames, " + most + " ms the slowest");
-    Test.assertEqualMessage(frames, 5, "the date, then a numeral a frame");
-    Test.assertEqualMessage(view.lays(), 2, "laid in the first frame and again from the kept pictures");
+    started = System.getTimer();
+    view.onUpdate(dc);
+    logger.debug("a numeral's frame: " + most + " ms the slowest; the date's: " + (System.getTimer() - started) + " ms");
+    Test.assertMessage(view.keptDate(), "then the date");
+    Test.assertEqualMessage(view.loads(), 10, "the lettering's two sheets");
+    Test.assertEqualMessage(view.lays(), 0, "all of it straight to the screen so far");
+    started = System.getTimer();
+    view.onUpdate(dc);
+    logger.debug("the bitmap laid: " + (System.getTimer() - started) + " ms");
+    Test.assertEqualMessage(view.lays(), 1, "the bitmap laid on the frame after, once");
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.lays(), 1, "a settled face lays nothing");
+    Test.assertEqualMessage(view.loads(), 10, "and loads nothing: every sheet was decoded once");
+
     view.setAwake(false);
     view.onUpdate(dc);
     view.setAwake(true);
     view.onUpdate(dc);
     view.onUpdate(dc);
-    Test.assertEqualMessage(view.lays(), 2, "a wake with nothing changed lays nothing");
+    Test.assertEqualMessage(view.lays(), 1, "a wake with nothing changed lays nothing");
+    Test.assertEqualMessage(view.loads(), 10, "and loads nothing");
     view.setTime("10", "38", "TUE 15");
     view.onUpdate(dc);
     Test.assertEqualMessage(view.striking(), 2, "the 7 dies, the 8 is struck");
+    Test.assertEqualMessage(view.loads(), 12, "the 8's two sheets");
     while (view.striking() > 0) {
         view.onUpdate(dc);
     }
     view.onUpdate(dc);
     Test.assertEqualMessage(view.keptNumerals(), 4, "the struck 8 kept");
+    Test.assertEqualMessage(view.loads(), 12, "and never loaded again");
+    return true;
+}
+
+// Whatever leaves numerals without their pictures lights the same way, a
+// numeral a frame and never more than two sheets in one: a new look (every
+// picture is in the old colours), and a start with a one-numeral hour
+(:test, :tinted)
+function testEdgeLightsAFrameAtATime(logger as Logger) as Boolean {
+    var dc = EdgeTesting.dc();
+    var view = new EdgeView();
+    view.onLayout(dc);
+    view.setFrame(50);
+    view.setTime("9", "41", "SUN 6");
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.loads(), 0, "the first frame decodes nothing");
+    var frames = EdgeTesting.light(view, dc);
+    Test.assertEqualMessage(frames, 3 + 1, "three numerals, then the date");
+    Test.assertEqualMessage(view.loads(), 8, "each sheet once");
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.lays(), 1, "then the bitmap");
+
+    view.setTubes([1, 6, 11] as Array<Number>);
+    Test.assertEqualMessage(view.keptNumerals(), 0, "a new look: the pictures are in the old colours");
+    frames = EdgeTesting.light(view, dc);
+    Test.assertEqualMessage(frames, 3 + 1, "lit again a numeral a frame, then the date");
+    Test.assertEqualMessage(view.loads(), 16, "each sheet once more");
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.lays(), 2, "and the bitmap laid from them");
+    return true;
+}
+
+// A watch that cannot tint draws from fonts and keeps no pictures: its
+// start is the thin tubes too, then the lit face whole
+(:test, :plain)
+function testEdgePlainStart(logger as Logger) as Boolean {
+    var dc = EdgeTesting.dc();
+    var view = new EdgeView();
+    view.onLayout(dc);
+    view.setTime("10", "37", "TUE 15");
+    var started = System.getTimer();
+    view.onUpdate(dc);
+    logger.debug("the first frame: " + (System.getTimer() - started) + " ms");
+    Test.assertEqualMessage(view.lays(), 0, "the first frame is the thin tubes: no bitmap laid");
+    started = System.getTimer();
+    view.onUpdate(dc);
+    logger.debug("the lit face, from the fonts: " + (System.getTimer() - started) + " ms");
+    Test.assertEqualMessage(view.lays(), 1, "then the lit face");
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.lays(), 1, "once");
     return true;
 }
 
@@ -73,10 +161,11 @@ function testEdgeDrawsEveryMode(logger as Logger) as Boolean {
     // Whatever the simulator provides
     var started = System.getTimer();
     view.onUpdate(dc);
-    logger.debug("awake, the bitmap made and drawn: " + (System.getTimer() - started) + " ms");
+    logger.debug("a start's first frame, the thin tubes: " + (System.getTimer() - started) + " ms");
+    EdgeTesting.settle(view, dc);
     started = System.getTimer();
     view.onUpdate(dc);
-    logger.debug("awake, the blit alone: " + (System.getTimer() - started) + " ms");
+    logger.debug("awake and settled, the blit alone: " + (System.getTimer() - started) + " ms");
 
     var times = [["10", "37"], ["00", "00"], ["11", "11"], ["23", "59"], ["9", "41"], ["1", "08"], ["12", "34"],
                  ["20", "56"], ["4", "27"]] as Array<Array<String>>;

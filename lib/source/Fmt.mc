@@ -92,7 +92,7 @@ module Lib {
             var secs = wrapDay(secondsSinceMidnight);
             var hour = secs / 3600;
             var min = (secs / 60) % 60;
-            if (!System.getDeviceSettings().is24Hour) {
+            if (!Device.settings().is24Hour) {
                 hour = hour % 12;
                 if (hour == 0) {
                     hour = 12;
@@ -122,14 +122,14 @@ module Lib {
 
         // Centimetres -> "3.2" or "2.0" (no unit), following the device setting
         function distanceValue(cm as Number) as String {
-            var metric = System.getDeviceSettings().distanceUnits == System.UNIT_METRIC;
+            var metric = Device.settings().distanceUnits == System.UNIT_METRIC;
             var value = metric ? cm / 100000.0 : cm / 160934.4;
             return value.format("%.1f");
         }
 
         // "km" or "mi", following the device setting
         function distanceUnit() as String {
-            return (System.getDeviceSettings().distanceUnits == System.UNIT_METRIC) ? "km" : "mi";
+            return (Device.settings().distanceUnits == System.UNIT_METRIC) ? "km" : "mi";
         }
 
         // Celsius -> "18°" or "64°", following the device setting
@@ -144,12 +144,12 @@ module Lib {
 
         // "°C" or "°F", following the device setting
         function temperatureUnit() as String {
-            return (System.getDeviceSettings().temperatureUnits == System.UNIT_METRIC) ? "°C" : "°F";
+            return (Device.settings().temperatureUnits == System.UNIT_METRIC) ? "°C" : "°F";
         }
 
         // Celsius -> "18" or "64" (no unit), following the device setting
         function temperatureValue(celsius as Numeric) as String {
-            var metric = System.getDeviceSettings().temperatureUnits == System.UNIT_METRIC;
+            var metric = Device.settings().temperatureUnits == System.UNIT_METRIC;
             var value = metric ? celsius : celsius * 9.0 / 5.0 + 32.0;
             return Math.round(value).toNumber().toString();
         }

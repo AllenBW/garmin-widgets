@@ -11,7 +11,8 @@ the watch lays the very masks the preview does:
   of its halos (glow_<d>.png) and one of its cores (core_<d>.png), the
   tubes facing the upper left in the left cell and those facing the lower
   right in the right; and the date's lettering (A to Z, 0 to 9, a hyphen)
-  as a grid of halos and one of cores
+  as a grid of halos and one of cores. The halos are at half size, and
+  the watch draws them at twice that, smoothed
 - apps/edge/resources-round-<w>x<w>/fonts/: standby's thin tubes as a
   BMFont (edge_thin: "0" to "9" the upper left tubes, "A" to "J" the
   lower right), with fonts.xml
@@ -26,6 +27,14 @@ halo's strength, and the watch draws it tinted with the tube's own colour
 white (Lib.Neon.core). A bitmap font would be smaller, but a font's mask
 has four levels at most (two bits, with antialias="true"; one without):
 enough for a thin tube, steps in a halo.
+
+The watch decodes a picture when it first draws it, and that is what a
+start waits for: some 8 ms and 1.2 ms for every thousand pixels on the
+fenix 8, whatever the packing. So the sheets hold no more pixels than the
+light needs: a halo is a blur, and at half size (a quarter of the pixels),
+drawn at twice that and smoothed, it is within a few 255ths of itself
+(preview_edge.half_halo, doubled); the cores stay as they are, sharp, in
+cells that hold the tube and no more.
 
     python3 -I designs/gen_edge.py
 
@@ -99,6 +108,27 @@ def write_fonts(folder, lines, note):
     (folder / "fonts.xml").write_text("\n".join(xml) + "\n")
 
 
+def clear_edged(cells, name):
+    """The half-size halos, each checked to end in nothing at every edge of
+    its cell: the watch smooths as it draws them at twice their size, and
+    would otherwise blend in the next cell's edge, or the sheet's."""
+    for c in cells:
+        edge = c.crop((0, 0, c.width, 1)).tobytes() + c.crop((0, c.height - 1, c.width, c.height)).tobytes() \
+            + c.crop((0, 0, 1, c.height)).tobytes() + c.crop((c.width - 1, 0, c.width, c.height)).tobytes()
+        assert not any(edge), f"{name}: a halo reaches its cell's edge; it needs a gutter"
+    return cells
+
+
+def tight(mask, pad, by):
+    """A core's mask cut from its halo's cell (the box with `pad` all
+    round) to the box with `by` all round: the tube and nothing else."""
+    box = (pad - by, pad - by, mask.width - pad + by, mask.height - pad + by)
+    inside = Image.new("L", mask.size, 0)
+    inside.paste(mask.crop(box), box[:2])
+    assert inside.tobytes() == mask.tobytes(), "a core reaches outside its tight cell"
+    return mask.crop(box)
+
+
 def write_sheet(folder, name, cells, cols):
     """A sheet of masks as a bitmap: white, the mask its alpha, so
     drawBitmap2's tint colours it. The cells are one size, in a grid."""
@@ -126,18 +156,27 @@ def write_resources():
                "         white bitmaps whose alpha is the mask and which drawBitmap2's tint colours (so they are packed",
                "         as PNG: a paletted bitmap takes no tint). Each digit has a sheet of its halos and one of its",
                "         cores, the tubes facing the upper left in the left cell and the lower right in the right;",
-               "         the date's lettering has a grid of halos and one of cores, A to Z, 0 to 9 and a hyphen. -->"]
-        total = 0
+               "         the date's lettering has a grid of halos and one of cores, A to Z, 0 to 9 and a hyphen. The",
+               "         halos are at half size (the watch draws them at twice that, smoothed): a picture's first",
+               "         draw costs by its pixels. -->"]
+        m = pe.metrics(w)
+        said = []
         for kind in ("glow", "core"):
+            sizes = []
             for c in DIGITS:
-                size = write_sheet(folder, f"{kind}_{c}", [pe.digit_mask(c, light, w, kind) for light in (er.UL, er.LR)], 2)
+                cells = [pe.digit_mask(c, light, w, "half" if kind == "glow" else kind) for light in (er.UL, er.LR)]
+                sizes.append(write_sheet(folder, f"{kind}_{c}", clear_edged(cells, f"glow_{c}") if kind == "glow" else cells, 2))
                 xml.append(f'    <bitmap id="{kind.capitalize()}{c}" filename="{kind}_{c}.png" packingFormat="png"/>')
-                total += size[0] * size[1]
-            size = write_sheet(folder, f"letters_{kind}", [pe.letter_mask(c, w, kind) for c in LETTERS], LETTER_COLS)
+            if kind == "glow":
+                cells = clear_edged([pe.letter_mask(c, w, "half") for c in LETTERS], "letters_glow")
+            else:
+                cells = [tight(pe.letter_mask(c, w, kind), m["letter_pad"], m["core_pad"]) for c in LETTERS]
+            size = write_sheet(folder, f"letters_{kind}", cells, LETTER_COLS)
             xml.append(f'    <bitmap id="Letters{kind.capitalize()}" filename="letters_{kind}.png" packingFormat="png"/>')
+            said.append(f"a digit's {kind} sheet {max(sizes)[0]}x{max(sizes)[1]} at most, the lettering's {size[0]}x{size[1]}")
         xml.append("</drawables>")
         (folder / "tubes.xml").write_text("\n".join(xml) + "\n")
-        print(f"{w}: the digits' sheets {total} px in all, the lettering's {size[0]}x{size[1]}")
+        print(f"{w}: " + "; ".join(said))
     for w in PLAIN:
         folder = APP / f"resources-plain-{w}x{w}" / "fonts"
         lines = [write_font(folder, "edge_thin", digit_glyphs(w, "thin"))]
@@ -166,7 +205,9 @@ def write_layout():
     s += "    // pad round a digit's box in the glow font's cells and in the core and thin fonts', the date's\n"
     s += "    // centre, its letters' height, the pad of their cells, the gap between letters, a space, the gap\n"
     s += "    // between a title's two lines, standby's step, the widest letter (the lettering's sheets are grids\n"
-    s += f"    // {LETTER_COLS} cells wide, a cell the widest letter by the letters' height with the pad all round)\n"
+    s += f"    // {LETTER_COLS} cells wide, a cell the widest letter by the letters' height with a pad all round: the letters'\n"
+    s += "    // pad in the halos' sheet, which is at half size like the digits' halos (an odd cell rounded up),\n"
+    s += "    // and the cores' pad in the cores')\n"
     s += "    enum Field { " + ", ".join(FIELDS) + " }\n"
     s += f"    const LETTER_COLS = {LETTER_COLS};\n"
     s += "    // Where a watch cannot tint a bitmap, a halo is three font layers in the tube's colour at these percents\n"

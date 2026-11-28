@@ -3,7 +3,9 @@
          white bitmaps whose alpha is the mask and which drawBitmap2's tint colours (so they are packed
          as PNG: a paletted bitmap takes no tint). Each digit has a sheet of its halos and one of its
          cores, the tubes facing the upper left in the left cell and the lower right in the right;
-         the date's lettering has a grid of halos and one of cores, A to Z, 0 to 9 and a hyphen. -->
+         the date's lettering has a grid of halos and one of cores, A to Z, 0 to 9 and a hyphen. The
+         halos are at half size (the watch draws them at twice that, smoothed): a picture's first
+         draw costs by its pixels. -->
     <bitmap id="Glow0" filename="glow_0.png" packingFormat="png"/>
     <bitmap id="Glow1" filename="glow_1.png" packingFormat="png"/>
     <bitmap id="Glow2" filename="glow_2.png" packingFormat="png"/>

@@ -283,7 +283,7 @@ class SignView extends WatchUi.WatchFace {
         _motion += (frame != null) ? frame : step;
         var fixed = _fixed;
         var moment = (fixed != null) ? fixed : now();
-        var is24 = (fixed != null) ? _fixed24 : System.getDeviceSettings().is24Hour;
+        var is24 = (fixed != null) ? _fixed24 : Lib.Device.settings().is24Hour;
         var hours = SignText.hours(moment[0], is24);
         var minutes = SignText.minutes(moment[1]);
         if (held() || (!_awake && _burnIn)) {

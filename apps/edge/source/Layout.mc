@@ -7,7 +7,9 @@ module Layout {
     // pad round a digit's box in the glow font's cells and in the core and thin fonts', the date's
     // centre, its letters' height, the pad of their cells, the gap between letters, a space, the gap
     // between a title's two lines, standby's step, the widest letter (the lettering's sheets are grids
-    // 10 cells wide, a cell the widest letter by the letters' height with the pad all round)
+    // 10 cells wide, a cell the widest letter by the letters' height with a pad all round: the letters'
+    // pad in the halos' sheet, which is at half size like the digits' halos (an odd cell rounded up),
+    // and the cores' pad in the cores')
     enum Field { H, Y0, Y1, CX, PAD, CORE_PAD, DATE_X, LETTER, LETTER_PAD, LETTER_GAP, SPACE, LINE_GAP, SHIFT, LETTER_CELL }
     const LETTER_COLS = 10;
     // Where a watch cannot tint a bitmap, a halo is three font layers in the tube's colour at these percents

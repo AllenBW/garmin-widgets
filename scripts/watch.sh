@@ -7,7 +7,12 @@
 #   scripts/watch.sh queue [dir ...]       build every app in apps/ (and in each extra
 #                                          checkout given) into watch-queue/, newest copy wins
 #   scripts/watch.sh flush                 copy the whole queue onto the watch, then empty it
-#   scripts/watch.sh push <app> [device]   build and copy one app onto the watch now
+#   scripts/watch.sh push <app> [device] [monkeyc args]
+#                                          build and copy one app onto the watch now;
+#                                          --release is the build the store gets, -k adds
+#                                          the profiler (the watch then writes NAME.PRF
+#                                          beside the log, for the simulator's profiler)
+#   scripts/watch.sh send <file.prg> [NAME] copy a program built elsewhere onto the watch
 #   scripts/watch.sh ls                    list GARMIN/Apps and GARMIN/Apps/LOGS
 #   scripts/watch.sh logs [dir]            download GARMIN/Apps/LOGS/* (default watch-logs/)
 #   scripts/watch.sh rm <NAME.PRG|NAME.TXT> delete one file from Apps or Apps/LOGS
@@ -174,10 +179,15 @@ flush)
     echo "queue emptied. Unplug the watch to let it install everything."
     ;;
 push)
-    APP="${2:?usage: scripts/watch.sh push <app> [device]}"
-    DEVICE="${3:-$DEVICE_DEFAULT}"
+    APP="${2:?usage: scripts/watch.sh push <app> [device] [monkeyc args]}"
+    DEVICE="$DEVICE_DEFAULT"
+    shift 2
+    if [ $# -ge 1 ] && [ "${1#-}" = "$1" ]; then
+        DEVICE="$1"
+        shift
+    fi
     NAME="$(echo "$APP" | tr '[:lower:]' '[:upper:]')"
-    "$ROOT/scripts/build.sh" "$APP" "$DEVICE"
+    "$ROOT/scripts/build.sh" "$APP" "$DEVICE" "$@"
     STAGE="$(mktemp -d)"
     cp "$ROOT/apps/$APP/bin/$APP.prg" "$STAGE/$NAME.PRG"
     printf '\n' > "$STAGE/$NAME.TXT"
@@ -186,6 +196,20 @@ push)
     send "$STAGE/$NAME.TXT" "$LOGS_PATH"
     rm -rf "$STAGE"
     show | grep -E "$NAME\.(PRG|TXT)" || { echo "push failed: $NAME not listed" >&2; exit 1; }
+    echo "Unplug the watch to let it install $NAME.PRG."
+    ;;
+send)
+    PRG="${2:?usage: scripts/watch.sh send <file.prg> [NAME]}"
+    [ -f "$PRG" ] || { echo "no such file: $PRG" >&2; exit 1; }
+    NAME="${3:-$(basename "${PRG%.*}" | tr '[:lower:]' '[:upper:]')}"
+    STAGE="$(mktemp -d)"
+    cp "$PRG" "$STAGE/$NAME.PRG"
+    printf '\n' > "$STAGE/$NAME.TXT"
+    wait_for_mtp
+    send "$STAGE/$NAME.PRG" "$APPS_PATH"
+    send "$STAGE/$NAME.TXT" "$LOGS_PATH"
+    rm -rf "$STAGE"
+    show | grep -E "$NAME\.(PRG|TXT)" || { echo "send failed: $NAME not listed" >&2; exit 1; }
     echo "Unplug the watch to let it install $NAME.PRG."
     ;;
 ls)

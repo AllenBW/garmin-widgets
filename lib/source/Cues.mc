@@ -33,7 +33,7 @@ module Lib {
         // The watch's buttons (System.BUTTON_INPUT_*), read once
         function buttons() as Number {
             if (_buttons == null) {
-                var settings = System.getDeviceSettings();
+                var settings = Device.settings();
                 _buttons = (settings has :inputButtons && settings.inputButtons != null) ? settings.inputButtons : 0xFFFF;
             }
             return _buttons as Number;

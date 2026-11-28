@@ -131,7 +131,7 @@ module Lib {
                 case SUN:
                     return sun();
                 case NOTIFICATIONS:
-                    return [System.getDeviceSettings().notificationCount.toString(), "", null, null, 0];
+                    return [Device.settings().notificationCount.toString(), "", null, null, 0];
                 case RECOVERY: {
                     // a field the Venu 3 has no symbol for: `has`, or a crash
                     var info = ActivityMonitor.getInfo();
@@ -352,7 +352,7 @@ module Lib {
                 var sample = SensorHistory.getElevationHistory({:period => 1, :order => SensorHistory.ORDER_NEWEST_FIRST}).next();
                 metres = (sample != null && sample.data != null) ? (sample.data as Numeric).toFloat() : null;
             }
-            var feet = System.getDeviceSettings().elevationUnits == System.UNIT_STATUTE;
+            var feet = Device.settings().elevationUnits == System.UNIT_STATUTE;
             if (metres == null) {
                 return ["--", "", null, null, 0];
             }
@@ -376,7 +376,7 @@ module Lib {
                 return other(id, false);
             }
             var trend = pressureTrend();
-            if (System.getDeviceSettings().elevationUnits == System.UNIT_STATUTE) {   // the same setting as altitude
+            if (Device.settings().elevationUnits == System.UNIT_STATUTE) {   // the same setting as altitude
                 return [(pa / 3386.39).format("%.2f"), "INHG", null, null, trend];
             }
             return [Math.round(pa / 100.0).toNumber().toString(), "HPA", null, null, trend];

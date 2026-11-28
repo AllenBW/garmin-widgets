@@ -11,7 +11,7 @@ module Lib {
 
         // True when the device enforces burn-in protection (AMOLED/MicroLED).
         function required() as Boolean {
-            var settings = System.getDeviceSettings();
+            var settings = Device.settings();
             return (settings has :requiresBurnInProtection) && settings.requiresBurnInProtection;
         }
 

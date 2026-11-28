@@ -183,6 +183,7 @@ class FieldView extends WatchUi.WatchFace {
 
         if (!_awake && _burnIn) {
             drawAlwaysOn(dc);
+            _log.standby(started);
         } else {
             drawActive(dc);
             _log.frame(started, true);
@@ -445,7 +446,7 @@ class FieldView extends WatchUi.WatchFace {
     // pressure falling (red triangle + "hPa"), phone disconnected (red dot),
     // do not disturb (circle with a bar).
     private function drawSignals(dc as Dc, cx as Number, y as Number, w as Number) as Void {
-        var settings = System.getDeviceSettings();
+        var settings = Lib.Device.settings();
         var phoneOff = !settings.phoneConnected;
         var dnd = (settings has :doNotDisturb) && settings.doNotDisturb;
         var rain = _rainChance;
@@ -530,7 +531,7 @@ class FieldView extends WatchUi.WatchFace {
         if (temp.length() > 0) {
             parts.add(temp);
         }
-        var n = System.getDeviceSettings().notificationCount;
+        var n = Lib.Device.settings().notificationCount;
         if (n > 0) {
             parts.add(n.toString() + (withSky ? (n == 1 ? " notification" : " notifications") : " notif"));
         }
