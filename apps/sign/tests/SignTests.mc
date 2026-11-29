@@ -130,7 +130,10 @@ function testSignStrike(logger as Logger) as Boolean {
     view.setAwake(true);
     var started = System.getTimer();
     view.onUpdate(dc);
-    logger.debug("the frame a strike begins on: " + (System.getTimer() - started) + " ms");
+    logger.debug("a wake's first frame, what stands: " + (System.getTimer() - started) + " ms");
+    if (view.striking() == 0) {
+        view.onUpdate(dc);        // a wake's first frame is what stands; the strike begins on the frame after
+    }
     Test.assertEqualMessage(view.striking(), 2, "10:29 to 10:37: the two minutes' numerals");
     var frames = 0;
     var most = 0;
@@ -166,6 +169,9 @@ function testSignStrike(logger as Logger) as Boolean {
     view.setMoment([10, 0, 4, 16] as Array<Number>, false);
     view.setAwake(true);
     view.onUpdate(dc);
+    if (view.striking() == 0) {
+        view.onUpdate(dc);        // a wake's first frame is what stands; the strike begins on the frame after
+    }
     Test.assertEqualMessage(view.striking(), 4 + 5, "every numeral and the date's five letters");
     frames = 0;
     most = 0;
@@ -241,6 +247,19 @@ function testSignKeepsPictures(logger as Logger) as Boolean {
     }
     view.onUpdate(dc);
     Test.assertEqualMessage(SignTesting.joined(view.kept()), "9 9 10", "the 7 let go");
+
+    // a wake that finds a new minute: what stands first, nothing loaded; the
+    // 9 loaded and struck on the frame after
+    view.setAwake(false);
+    view.onUpdate(dc);
+    view.setMoment([10, 39, 3, 15] as Array<Number>, true);
+    view.setAwake(true);
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.striking(), 0, "a wake's first frame strikes nothing yet");
+    Test.assertEqualMessage(view.kept()[2], 10, "and loads nothing");
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.striking(), 1, "the 9 is struck on the frame after");
+    Test.assertEqualMessage(view.kept()[2], 11, "loaded for its strike");
     return true;
 }
 

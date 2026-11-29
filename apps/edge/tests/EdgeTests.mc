@@ -16,6 +16,15 @@ module EdgeTesting {
                 as Graphics.BufferedBitmap).getDc();
     }
 
+    // A wake's frames up to the one its strike begins on: a tinting watch
+    // draws what stands first and strikes in the frame after
+    function wake(view as EdgeView, dc as Dc) as Void {
+        view.onUpdate(dc);
+        if (view.striking() == 0) {
+            view.onUpdate(dc);
+        }
+    }
+
     // Frames until every numeral on screen and the date have their
     // pictures, no frame loading more than two sheets: how many it took
     (:tinted)
@@ -99,6 +108,26 @@ function testEdgeStartLightsInSteps(logger as Logger) as Boolean {
     view.onUpdate(dc);
     Test.assertEqualMessage(view.keptNumerals(), 4, "the struck 8 kept");
     Test.assertEqualMessage(view.loads(), 12, "and never loaded again");
+
+    // a wake that finds a new minute: what stands first, straight to the
+    // screen with nothing decoded and nothing laid; the 9 in the frame after
+    view.setAwake(false);
+    view.onUpdate(dc);
+    view.setTime("10", "39", "TUE 15");
+    view.setAwake(true);
+    var laid = view.lays();
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.striking(), 0, "a wake's first frame strikes nothing yet");
+    Test.assertEqualMessage(view.loads(), 12, "decodes nothing");
+    Test.assertEqualMessage(view.lays(), laid, "and lays no bitmap");
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.striking(), 1, "the 9 is struck in the frame after");
+    Test.assertEqualMessage(view.loads(), 14, "its two sheets");
+    while (view.striking() > 0) {
+        view.onUpdate(dc);
+    }
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.keptNumerals(), 4, "and kept");
     return true;
 }
 
@@ -171,7 +200,7 @@ function testEdgeDrawsEveryMode(logger as Logger) as Boolean {
                  ["20", "56"], ["4", "27"]] as Array<Array<String>>;
     for (var i = 0; i < times.size(); i++) {
         view.setTime(times[i][0], times[i][1], "WED 30");
-        view.onUpdate(dc);
+        EdgeTesting.wake(view, dc);       // (awake since the last time's standby: a wake that finds this one)
         view.setAwake(false);
         started = System.getTimer();
         view.onUpdate(dc);
@@ -188,7 +217,7 @@ function testEdgeDrawsEveryMode(logger as Logger) as Boolean {
         view.onUpdate(dc);
         view.setTime(times[i][0], times[i][1], (i % 2 == 0) ? "WED 30" : "THU 31");
         view.setAwake(true);
-        view.onUpdate(dc);
+        EdgeTesting.wake(view, dc);
         Test.assertMessage(view.striking() > 0, "something changed, so something is struck");
         var frames = 0;
         while (view.striking() > 0 && frames < 60) {
@@ -222,8 +251,8 @@ function testEdgeStrike(logger as Logger) as Boolean {
     Test.assertEqualMessage(view.striking(), 0, "standby never animates");
     view.setAwake(true);
     var started = System.getTimer();
-    view.onUpdate(dc);
-    logger.debug("the frame a strike of two numerals begins on: " + (System.getTimer() - started) + " ms");
+    EdgeTesting.wake(view, dc);
+    logger.debug("the frames a strike of two numerals begins on: " + (System.getTimer() - started) + " ms");
     Test.assertEqualMessage(view.striking(), 2, "10:29 to 10:37: the two minutes' numerals");
     var frames = 0;
     var most = 0;
@@ -262,8 +291,8 @@ function testEdgeStrike(logger as Logger) as Boolean {
     view.setTime("10", "00", "WED 16");
     view.setAwake(true);
     started = System.getTimer();
-    view.onUpdate(dc);
-    logger.debug("the frame a strike of four numerals and the date begins on: " + (System.getTimer() - started) + " ms");
+    EdgeTesting.wake(view, dc);
+    logger.debug("the frames a strike of four numerals and the date begins on: " + (System.getTimer() - started) + " ms");
     Test.assertEqualMessage(view.striking(), 4 + 1, "every numeral, and the date as one tube");
     frames = 0;
     most = 0;
@@ -315,7 +344,7 @@ function testEdgeStrike(logger as Logger) as Boolean {
     view.onUpdate(dc);
     view.setTime("00", "07", "THU 17");
     view.setAwake(true);
-    view.onUpdate(dc);
+    EdgeTesting.wake(view, dc);
     Test.assertEqualMessage(view.striking(), 1, "one numeral");
     view.reloadSettings();
     view.onUpdate(dc);

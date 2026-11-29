@@ -155,6 +155,41 @@ function testTimingStandby(logger as Logger) as Boolean {
     return true;
 }
 
+// Lib.Timing: a start's lines are written at once; a wake's are kept, so
+// that no frame of the wake waits for the log, and written a second after
+// it has settled
+(:test)
+function testTimingWakeLinesKept(logger as Logger) as Boolean {
+    var log = new Lib.Timing.Log("Field test");
+    log.frame(System.getTimer(), true);
+    Test.assertEqualMessage(log.kept(), 0, "a start's lines are written as they come");
+    log.wake();
+    log.frame(System.getTimer(), false);
+    log.frame(System.getTimer(), true);
+    Test.assertEqualMessage(log.kept(), 2, "a wake's first frame and its settling wait");
+    log.frame(System.getTimer(), true);
+    Test.assertEqualMessage(log.kept(), 2, "and are not written in the frame after");
+
+    var lines = new Lib.Timing.Lines();
+    lines.keep("Field test: a kept line");
+    lines.write("Field test", 5000);
+    Test.assertEqualMessage(lines.waiting(), 1, "nothing is written while the wake is timed");
+    lines.settled(5000);
+    lines.write("Field test", 5999);
+    Test.assertEqualMessage(lines.waiting(), 1, "nor within a second of its settling");
+    lines.wake();
+    lines.write("Field test", 7000);
+    Test.assertEqualMessage(lines.waiting(), 1, "nor once the next wake has begun");
+    lines.settled(7000);
+    lines.write("Field test", 8000);
+    Test.assertEqualMessage(lines.waiting(), 0, "a second after, they are written");
+    for (var i = 0; i < 40; i++) {
+        lines.keep("Field test: one of many");
+    }
+    Test.assertEqualMessage(lines.waiting(), lines.MOST, "no more are kept than MOST");
+    return true;
+}
+
 // Lib.Device: the watch is asked for its settings once, however many
 // readings want one, until forget() or its keep runs out
 (:test)
@@ -168,6 +203,11 @@ function testDeviceSettingsKept(logger as Logger) as Boolean {
     Lib.Device.forget();
     Lib.Device.settings();
     Test.assertEqualMessage(Lib.Device.asked, before + 2, "asked again once forgotten");
+    Lib.Device.last();
+    Test.assertEqualMessage(Lib.Device.asked, before + 2, "the last known are had without asking");
+    Lib.Device.forget();
+    Lib.Device.last();
+    Test.assertEqualMessage(Lib.Device.asked, before + 3, "and asked for when none is known");
     return true;
 }
 

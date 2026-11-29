@@ -143,6 +143,9 @@ class EdgeView extends WatchUi.WatchFace {
     private var _shown as Array<String>? = null;  // the hours, the minutes and the date as last drawn lit
     private var _seen as Array<String>? = null;   // and as they stood when the face last slept
     private var _waking as Boolean = false;
+    private var _met as Boolean = false;          // this wake's first frame was drawn before the changed numerals' pictures were made
+    private var _is24 as Boolean = false;
+    private var _ask as Number = 0;               // a wake: 2 until its first frame (drawn with the settings as last known), 1 until they are asked for afresh
     private var _tubes as Array<EdgeTube> = [] as Array<EdgeTube>;    // struck or dying now
     private var _hidden as Array<Boolean> = [false, false, false, false, false] as Array<Boolean>;   // left out of the bitmap: they are _tubes
     private var _until as Number = 0;             // the motion clock when the strike is over
@@ -213,13 +216,34 @@ class EdgeView extends WatchUi.WatchFace {
 
     private function refresh() as Void {
         var clock = System.getClockTime();
+        var set = null;
+        if (_ask == 1 && !_waking && _tubes.size() == 0) {
+            // The wake is over: the settings afresh, and the time again if
+            // 12 or 24 hours was changed while the face slept
+            _ask = 0;
+            set = Lib.Device.settings();
+            if (set.is24Hour != _is24) {
+                _minute = -1;
+            }
+        }
         if (clock.min == _minute || _fixed) {
             return;
         }
         _minute = clock.min;
         var was = _hours + ":" + _minutes + ":" + _date;
         var hour = clock.hour;
-        if (Lib.Device.settings().is24Hour) {
+        if (_ask == 2) {
+            // A wake's first frame: the watch takes 27 ms and more to say
+            // what it said a minute ago (Lib.Device)
+            _ask = 1;
+            set = Lib.Device.last();
+        } else if (set == null) {
+            // Asleep, as last known too: asked after a pause the watch took
+            // 170 to 190 ms to answer, and standby asked every minute
+            set = _awake ? Lib.Device.settings() : Lib.Device.last();
+        }
+        _is24 = set.is24Hour;
+        if (_is24) {
             _hours = hour.format("%02d");
         } else {
             hour = hour % 12;
@@ -394,6 +418,8 @@ class EdgeView extends WatchUi.WatchFace {
     function onExitSleep() as Void {
         _awake = true;
         _waking = true;
+        _met = false;
+        _ask = 2;
         _minute = -1;
         _log.wake();
         _pacer.onExitSleep();
@@ -444,6 +470,13 @@ class EdgeView extends WatchUi.WatchFace {
         // last frame, while awake. A strike needs frames, so nothing is
         // struck until the face is known to be awake.
         var hold = strikeAt();
+        if (_waking && !_met && hold < 0 && titled == _titled && _pacer.proven() && meet(dc, texts, titled)) {
+            _met = true;
+            _log.frame(started, false);
+            WatchUi.requestUpdate();      // the struck numerals' pictures, and the strike
+            _pacer.want(false);
+            return;
+        }
         if (hold >= 0) {
             if (_tubes.size() == 0) {
                 _motion = 0;
@@ -514,6 +547,39 @@ class EdgeView extends WatchUi.WatchFace {
         }
         _log.frame(started, (_tubes.size() == 0 || hold >= 0) && !worked);
         _pacer.want(_tubes.size() > 0 && hold < 0);
+    }
+
+    // A wake that finds the time changed: its first frame is what still
+    // stands, from the kept pictures and straight to the screen, the
+    // numerals that changed left out (dark, as their strike begins). Their
+    // pictures are made in the frame after: nothing is decoded and the
+    // bitmap is not laid before the face is seen lit. (A wake's first frame
+    // that did both took 350 to 660 ms on the fēnix 8.) False when nothing
+    // changed, and nothing is drawn.
+    (:tinted)
+    private function meet(dc as Dc, texts as Array<String>, titled as Boolean) as Boolean {
+        var seen = _seen;
+        if (seen == null || (seen[0].equals(texts[0]) && seen[1].equals(texts[1]) && (titled || seen[2].equals(texts[2])))) {
+            return false;
+        }
+        var hide = [false, false, false, false, !titled && !seen[2].equals(texts[2])] as Array<Boolean>;
+        for (var r = 0; r < 2; r++) {
+            var which = changed(seen[r], texts[r]);
+            for (var k = 0; k < which.size(); k++) {
+                hide[r * 2 + which[k]] = true;
+            }
+        }
+        _hidden = hide;
+        drawLit(dc);
+        _hidden = [false, false, false, false, false] as Array<Boolean>;
+        return true;
+    }
+
+    // A :plain watch draws from fonts it would load for this frame and
+    // again for the strike: it begins the strike at once
+    (:plain)
+    private function meet(dc as Dc, texts as Array<String>, titled as Boolean) as Boolean {
+        return false;
     }
 
     // The lit face's bitmap; null when the graphics pool has no room for one
@@ -1299,8 +1365,9 @@ class EdgeView extends WatchUi.WatchFace {
         if (_tubes.size() > 0) {
             if (_frames > 1) {
                 // the watch's log (GARMIN/Apps/LOGS): what a strike cost there
-                System.println("Edge: a strike of " + _tubes.size() + " tubes, " + _frames + " frames in " + (System.getTimer() - _since)
-                               + " ms, drawing " + (_drawn / _frames) + " ms a frame, " + _slowest + " at most");
+                // (kept and written when no frame waits for it: Lib.Timing.Lines)
+                _log.note("Edge: a strike of " + _tubes.size() + " tubes, " + _frames + " frames in " + (System.getTimer() - _since)
+                    + " ms, drawing " + (_drawn / _frames) + " ms a frame, " + _slowest + " at most");
             }
             _frames = 0;
             _drawn = 0;

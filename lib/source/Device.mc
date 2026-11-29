@@ -33,6 +33,15 @@ module Lib {
             return held;
         }
 
+        // The settings as last asked for, however old (asked for now if
+        // never): for a wake's first frame, which should not wait 27 ms
+        // and more to hear again what it knew a minute ago. Whoever draws
+        // with these asks afresh, with settings(), in a frame after.
+        function last() as System.DeviceSettings {
+            var held = _held;
+            return (held != null) ? held : settings();
+        }
+
         // Ask afresh at the next call (the owner changed a setting)
         function forget() as Void {
             _held = null;

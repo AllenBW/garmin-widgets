@@ -109,6 +109,8 @@ class SignView extends WatchUi.WatchFace {
     private var _shown as Array<String>?;             // the hours, the minutes and the date as last drawn lit
     private var _seen as Array<String>?;              // and as they stood when the face last slept
     private var _waking as Boolean = false;
+    private var _met as Boolean = false;              // this wake's first frame was drawn before the changed numerals' pictures were made
+    private var _stale as Boolean = false;            // a wake: the watch's settings are as last known until nothing moves
     private var _tubes as Array<SignTube> = [] as Array<SignTube>;   // the tubes being struck or dying
     private var _hidden as Array<Boolean> = [false, false, false, false, false] as Array<Boolean>;   // left out of the bitmap
     private var _until as Number = 0;                 // the motion clock when the last of them settles
@@ -266,6 +268,8 @@ class SignView extends WatchUi.WatchFace {
     function onExitSleep() as Void {
         _awake = true;
         _waking = true;
+        _met = false;
+        _stale = true;
         _log.wake();
         _pacer.onExitSleep();
         WatchUi.requestUpdate();
@@ -283,7 +287,7 @@ class SignView extends WatchUi.WatchFace {
         _motion += (frame != null) ? frame : step;
         var fixed = _fixed;
         var moment = (fixed != null) ? fixed : now();
-        var is24 = (fixed != null) ? _fixed24 : Lib.Device.settings().is24Hour;
+        var is24 = (fixed != null) ? _fixed24 : is24Hour();
         var hours = SignText.hours(moment[0], is24);
         var minutes = SignText.minutes(moment[1]);
         if (held() || (!_awake && _burnIn)) {
@@ -325,8 +329,25 @@ class SignView extends WatchUi.WatchFace {
             begin(["09", "26", texts[2]] as Array<String>, texts, false, titled);
             _motion = hold;       // struck at 0, seen at `hold`, and never settling
         } else if (_waking) {
-            _waking = false;
             var seen = _seen;
+            if (!_met && seen != null && _pacer.proven() && titled == _titled
+                && !(seen[0].equals(hours) && seen[1].equals(minutes) && (titled || seen[2].equals(texts[2])))) {
+                // A wake that finds the time changed: its first frame is what
+                // still stands, from the pictures kept and straight to the
+                // screen, the numerals that changed left out (dark, as their
+                // strike begins). Their pictures are made, and the bitmap
+                // drawn, in the frame after: nothing is decoded before the
+                // face is seen lit.
+                _met = true;
+                _hidden = hides(seen, texts, titled);
+                lit(dc, texts, titled);
+                _hidden = [false, false, false, false, false] as Array<Boolean>;
+                WatchUi.requestUpdate();
+                _log.frame(started, false);
+                _pacer.want(false);
+                return;
+            }
+            _waking = false;
             _seen = null;
             if (seen != null && _pacer.proven()) {
                 begin(seen, texts, false, titled);
@@ -703,6 +724,36 @@ class SignView extends WatchUi.WatchFace {
 
     // ------------------------------------------------------------ the strike
 
+    // 12 or 24 hours. A wake's frames take it as the watch last said until
+    // nothing moves, and then it is asked afresh: asked as it woke, the
+    // fēnix 8 took 40 to 250 ms to answer (27 awake), in the frame that
+    // lights the face.
+    private function is24Hour() as Boolean {
+        if (!_awake) {
+            return Lib.Device.last().is24Hour;    // standby asks nothing: a wake asks afresh once it is over
+        }
+        if (_stale) {
+            if (_waking || _tubes.size() > 0) {
+                return Lib.Device.last().is24Hour;
+            }
+            _stale = false;
+        }
+        return Lib.Device.settings().is24Hour;
+    }
+
+    // What a strike from `old` to `fresh` leaves out of the face: the
+    // numerals that differ, and the date if it does (begin)
+    private function hides(old as Array<String>, fresh as Array<String>, titled as Boolean) as Array<Boolean> {
+        var hide = [false, false, false, false, !titled && !old[2].equals(fresh[2])] as Array<Boolean>;
+        for (var r = 0; r < 2; r++) {
+            var which = SignText.changed(old[r], fresh[r]);
+            for (var k = 0; k < which.size(); k++) {
+                hide[r * 2 + which[k]] = true;
+            }
+        }
+        return hide;
+    }
+
     // The face changed from `old` to `fresh` (hours, minutes, date): every
     // numeral that differs is struck, and the date if it does. With `death`
     // (the face was awake) the old tubes die first. The tubes hold their
@@ -764,8 +815,9 @@ class SignView extends WatchUi.WatchFace {
         if (_tubes.size() > 0) {
             if (_frames > 1) {
                 // the watch's log (GARMIN/Apps/LOGS): what a strike cost there
-                System.println("Sign: a strike of " + _tubes.size() + " tubes, " + _frames + " frames in " + (System.getTimer() - _since)
-                               + " ms, drawing " + (_drawn / _frames) + " ms a frame, " + _slowest + " at most");
+                // (kept and written when no frame waits for it: Lib.Timing.Lines)
+                _log.note("Sign: a strike of " + _tubes.size() + " tubes, " + _frames + " frames in " + (System.getTimer() - _since)
+                    + " ms, drawing " + (_drawn / _frames) + " ms a frame, " + _slowest + " at most");
             }
             _frames = 0;
             _drawn = 0;
