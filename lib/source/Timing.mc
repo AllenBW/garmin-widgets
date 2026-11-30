@@ -18,10 +18,27 @@ module Lib {
     // The same lines come out of the simulator, to compare a change.
     // A wake's lines are kept and written a second after it has settled
     // (Lines): the frame they tell of must not wait for them.
+    //
+    // All of it is for development: a release build (the store's package,
+    // scripts/package.sh builds with -r) gets the (:release) stubs below,
+    // which keep no time, build no line and print nothing. A face's own
+    // lines go through say(), or a (:debug) function of its own where the
+    // line is built often (the owner, 2026-11-29: "strips all logging but
+    // keep it in there for dev work").
     (:timing)
     module Timing {
 
         const SLOW = 100;        // ms: a frame worth a line of its own
+
+        // A line for the log, in a development build only
+        (:debug)
+        function say(text as String) as Void {
+            System.println(text);
+        }
+
+        (:release)
+        function say(text as String) as Void {
+        }
 
         // Lines for the log, kept and written later. Once the log has been
         // idle about a second (a sleep, a pause) the fēnix 8 takes 160 to
@@ -29,6 +46,7 @@ module Lib {
         // another; and a frame is not seen until onUpdate returns. So a
         // wake's lines wait here, and are written in a frame a second after
         // the face has settled, when nothing on it is changing.
+        (:debug)
         class Lines {
             const HOLD = 1000;       // ms after settled()
             const MOST = 16;         // lines kept: a wake cut short by the next sleep keeps its own for later
@@ -89,6 +107,7 @@ module Lib {
             }
         }
 
+        (:debug)
         class Log {
             var part as Number = 0;              // this frame's ms in the face's own costly part (a border, the loads)
             private var _name as String;
@@ -189,6 +208,62 @@ module Lib {
                         _asleepLit = 0;
                     }
                 }
+            }
+        }
+
+        // A release build's: the same calls, and nothing done
+        (:release)
+        class Lines {
+            function keep(line as String) as Void {
+            }
+
+            function waiting() as Number {
+                return 0;
+            }
+
+            function wake() as Void {
+            }
+
+            function settled(now as Number) as Void {
+            }
+
+            function later(line as String, now as Number) as Void {
+            }
+
+            function write(name as String, now as Number) as Void {
+            }
+        }
+
+        (:release)
+        class Log {
+            var part as Number = 0;
+
+            function initialize(name as String) {
+            }
+
+            function wake() as Void {
+            }
+
+            function note(line as String) as Void {
+            }
+
+            function kept() as Number {
+                return 0;
+            }
+
+            function timing() as Boolean {
+                return false;
+            }
+
+            function standby(started as Number) as Void {
+            }
+
+            function asleep() as Number {
+                return 0;
+            }
+
+            function frame(started as Number, settled as Boolean) as Void {
+                part = 0;
             }
         }
     }

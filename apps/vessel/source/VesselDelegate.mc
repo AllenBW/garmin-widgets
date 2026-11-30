@@ -64,6 +64,6 @@ class VesselDelegate extends WatchUi.WatchFaceDelegate {
 
     // The firmware calls this when onUpdate takes too long in low power mode
     function onPowerBudgetExceeded(powerInfo as WatchFacePowerInfo) as Void {
-        System.println("Vessel: power budget exceeded");
+        Lib.Timing.say("Vessel: power budget exceeded");
     }
 }

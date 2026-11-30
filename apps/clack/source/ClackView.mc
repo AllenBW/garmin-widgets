@@ -703,12 +703,18 @@ class ClackView extends WatchUi.WatchFace {
 
     (:sample)
     private function note(s as String) as Void {
-        System.println("clack: " + s);
+        Lib.Timing.say("clack: " + s);
     }
 
-    // Both builds: the watch writes it to GARMIN/Apps/LOGS/CLACK.TXT
+    // Both builds, in development: the watch writes it to
+    // GARMIN/Apps/LOGS/CLACK.TXT. A release build writes nothing (Lib.Timing)
+    (:debug)
     private function log(s as String) as Void {
-        System.println("clack: " + s);
+        Lib.Timing.say("clack: " + s);
+    }
+
+    (:release)
+    private function log(s as String) as Void {
     }
 
     // Nothing moving and nothing left to make: no flip, none queued or
@@ -1078,7 +1084,7 @@ class ClackView extends WatchUi.WatchFace {
         }
         _frames++;
         if (_frames % 64 == 0) {
-            System.println("clack: " + _frames + " frames, gap avg/max " + (_gapSum / 63) + "/" + _gapMax + " ms, draw avg/max "
+            Lib.Timing.say("clack: " + _frames + " frames, gap avg/max " + (_gapSum / 63) + "/" + _gapMax + " ms, draw avg/max "
                            + (_drawSum / 64) + "/" + _drawMax + " ms; " + _moving + " moving, their draw max " + _moveMax + " ms");
             _gapSum = 0;
             _gapMax = 0;

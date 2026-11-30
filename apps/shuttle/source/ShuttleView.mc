@@ -662,7 +662,7 @@ class ShuttleView extends WatchUi.WatchFace {
             _drawMax = (draw > _drawMax) ? draw : _drawMax;
         }
         if (!busy && _moveFrames > 0) {
-            System.println("shuttle: move of " + _moveFrames + " frames in " + (started - _moveStart) + " ms, draw avg/max "
+            Lib.Timing.say("shuttle: move of " + _moveFrames + " frames in " + (started - _moveStart) + " ms, draw avg/max "
                            + (_drawSum / _moveFrames) + "/" + _drawMax + " ms, gap max " + _gapMax + " ms");
             _moveFrames = 0;
         }

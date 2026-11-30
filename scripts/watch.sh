@@ -9,7 +9,9 @@
 #   scripts/watch.sh flush                 copy the whole queue onto the watch, then empty it
 #   scripts/watch.sh push <app> [device] [monkeyc args]
 #                                          build and copy one app onto the watch now;
-#                                          --release is the build the store gets, -k adds
+#                                          --release is the build the store gets: quiet,
+#                                          no timing and no log lines (Lib.Timing), so
+#                                          a wrist reading is a push without it; -k adds
 #                                          the profiler (the watch then writes NAME.PRF
 #                                          beside the log, for the simulator's profiler)
 #   scripts/watch.sh send <file.prg> [NAME] copy a program built elsewhere onto the watch

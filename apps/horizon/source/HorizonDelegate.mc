@@ -33,6 +33,6 @@ class HorizonDelegate extends WatchUi.WatchFaceDelegate {
 
     // The firmware calls this when onUpdate takes too long in low power mode
     function onPowerBudgetExceeded(powerInfo as WatchFacePowerInfo) as Void {
-        System.println("Horizon: power budget exceeded");
+        Lib.Timing.say("Horizon: power budget exceeded");
     }
 }

@@ -123,7 +123,7 @@ class SoundMic {
             }
             _since++;
             if (_ended || _since > NO_DATA) {
-                System.println("sound: no window for " + _since + " s after " + windows + " (ended " + _ended + ", state " + state() + ")");
+                SoundLog.say("sound: no window for " + _since + " s after " + windows + " (ended " + _ended + ", state " + state() + ")");
                 leave("The microphone stopped sending sound");
             }
             return;
@@ -170,12 +170,12 @@ class SoundMic {
     private function log() as Void {
         var code = _captureError;
         if (code != null) {
-            System.println("sound: capture error " + code);
+            SoundLog.say("sound: capture error " + code);
             _captureError = null;
         }
         var fault = _fault;
         if (fault != null && faults > 0) {
-            System.println("sound: error reading a window (" + faults + " so far): " + fault);
+            SoundLog.say("sound: error reading a window (" + faults + " so far): " + fault);
             _fault = "";
         }
     }
@@ -202,10 +202,10 @@ class SoundMic {
             }
             _port.start();
             enter(MIC_RUNNING);
-            System.println("sound: capturing at " + hertz + " Hz, window " + settings[:windowSize] + " B");
+            SoundLog.say("sound: capturing at " + hertz + " Hz, window " + settings[:windowSize] + " B");
         } catch (e) {
             var m = e.getErrorMessage();
-            System.println("sound: start failed: " + (m == null ? "?" : m));
+            SoundLog.say("sound: start failed: " + (m == null ? "?" : m));
             leave("The microphone would not start");
         }
     }
@@ -217,7 +217,7 @@ class SoundMic {
         }
         error = why;
         phase = MIC_DONE;
-        System.println("sound: leaving the microphone alone: " + why);
+        SoundLog.say("sound: leaving the microphone alone: " + why);
     }
 
     private function stop() as Void {

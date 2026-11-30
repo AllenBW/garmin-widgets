@@ -56,6 +56,6 @@ class FieldDelegate extends WatchUi.WatchFaceDelegate {
     // The firmware calls this when onUpdate takes too long in low power mode.
     // The simulator shows it in the console; on the watch the face is blanked.
     function onPowerBudgetExceeded(powerInfo as WatchFacePowerInfo) as Void {
-        System.println("Field: power budget exceeded");
+        Lib.Timing.say("Field: power budget exceeded");
     }
 }

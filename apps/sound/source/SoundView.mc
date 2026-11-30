@@ -56,7 +56,7 @@ class SoundView extends WatchUi.View {
     private var _sinceStart as Number = 0;         // seconds since the app came on screen
     private var _sinceData as Number = 0;
     private var _lastDraw as Number = 0;           // System.getTimer() at the last redraw a window asked for
-    private var _logged as Number = 0;             // windows seen at the last status line
+    (:debug) private var _logged as Number = 0;             // windows seen at the last status line
     private var _buzz as Boolean = true;
     private var _settingsLoaded as Boolean = false;
 
@@ -240,19 +240,25 @@ class SoundView extends WatchUi.View {
             logStatus();
         } catch (e) {
             var m = e.getErrorMessage();
-            System.println("sound: tick failed: " + (m == null ? "?" : m));
+            SoundLog.say("sound: tick failed: " + (m == null ? "?" : m));
         }
         WatchUi.requestUpdate();
     }
 
-    // A status line for the watch's log: the first seconds of sound, then every ten minutes
+    // A status line for the watch's log: the first seconds of sound, then
+    // every ten minutes; a development build's only (SoundLog)
+    (:release)
+    private function logStatus() as Void {
+    }
+
+    (:debug)
     private function logStatus() as Void {
         if (_seen == _logged || (_sinceStart > 5 && _sinceStart % 600 != 0)) {
             return;
         }
         _logged = _seen;
         var l = _session.level;
-        System.println("sound: " + _seen + " windows at " + _mic.hertz + " Hz, level "
+        SoundLog.say("sound: " + _seen + " windows at " + _mic.hertz + " Hz, level "
             + (l == null ? "--" : l.format("%.1f")) + (_session.overRange() ? " (over range)" : "") + ", " + _mic.faults + " faults");
     }
 

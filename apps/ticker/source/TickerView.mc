@@ -777,7 +777,7 @@ class TickerView extends WatchUi.WatchFace {
             _drawMax = (draw > _drawMax) ? draw : _drawMax;
             _charsMax = (_frameChars > _charsMax) ? _frameChars : _charsMax;
         } else if (_moveFrames > 0) {
-            System.println("ticker: move " + _moveFrames + " frames in " + (started - _moveStart) + " ms, draw max " + _drawMax
+            Lib.Timing.say("ticker: move " + _moveFrames + " frames in " + (started - _moveStart) + " ms, draw max " + _drawMax
                            + " ms, " + _charsMax + " characters a frame at most");
             _moveFrames = 0;
         }

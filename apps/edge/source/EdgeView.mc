@@ -151,10 +151,10 @@ class EdgeView extends WatchUi.WatchFace {
     private var _until as Number = 0;             // the motion clock when the strike is over
     (:plain)
     private var _fonts as Array<FontType> = [] as Array<FontType>;    // a :plain watch's fonts, held while a strike runs
-    private var _frames as Number = 0;            // the strike's frames so far, their drawing time and the slowest
-    private var _since as Number = 0;
-    private var _drawn as Number = 0;
-    private var _slowest as Number = 0;
+    (:debug) private var _frames as Number = 0;            // the strike's frames so far, their drawing time and the slowest (the log's)
+    (:debug) private var _since as Number = 0;
+    (:debug) private var _drawn as Number = 0;
+    (:debug) private var _slowest as Number = 0;
     // The numerals on screen and the date, each kept as a strike's tube's
     // two pictures in its colours (by place: the hours' two, the minutes' two)
     private var _kept as Array<EdgeTube?> = [null, null, null, null] as Array<EdgeTube?>;
@@ -536,15 +536,7 @@ class EdgeView extends WatchUi.WatchFace {
             dc.drawBitmap(0, 0, lit);
         }
         strike(dc);
-        if (_tubes.size() > 0) {
-            var took = System.getTimer() - started;
-            if (_frames == 0) {
-                _since = started;
-            }
-            _frames++;
-            _drawn += took;
-            _slowest = (took > _slowest) ? took : _slowest;
-        }
+        countStrike(started);
         _log.frame(started, (_tubes.size() == 0 || hold >= 0) && !worked);
         _pacer.want(_tubes.size() > 0 && hold < 0);
     }
@@ -600,7 +592,7 @@ class EdgeView extends WatchUi.WatchFace {
                     lit = b;
                 }
             } catch (e instanceof Lang.Exception) {
-                System.println("Edge: graphics pool: " + e.getErrorMessage());
+                Lib.Timing.say("Edge: graphics pool: " + e.getErrorMessage());
             }
             if (lit == null) {
                 _noBitmap = true;
@@ -684,7 +676,7 @@ class EdgeView extends WatchUi.WatchFace {
         } else {
             _noWords = true;
             _wordsFailed = System.getTimer();
-            System.println("Edge: no room to keep the date's pictures: drawn from the lettering");
+            Lib.Timing.say("Edge: no room to keep the date's pictures: drawn from the lettering");
         }
         _log.part += System.getTimer() - since;
         return made;
@@ -767,7 +759,7 @@ class EdgeView extends WatchUi.WatchFace {
         } else {
             _noPics = true;
             _picsFailed = System.getTimer();
-            System.println("Edge: no room to keep the numerals' pictures: drawn from their sheets");
+            Lib.Timing.say("Edge: no room to keep the numerals' pictures: drawn from their sheets");
         }
         _log.part += System.getTimer() - since;
         return made;
@@ -1288,7 +1280,7 @@ class EdgeView extends WatchUi.WatchFace {
                 throw new Lang.InvalidValueException("no bitmap");
             }
         } catch (e) {
-            System.println("Edge: no room for a strike's pictures");
+            Lib.Timing.say("Edge: no room for a strike's pictures");
             for (var i = 0; i < n; i++) {
                 tubes[i].halo = null;
                 tubes[i].haloRef = null;
@@ -1363,20 +1355,48 @@ class EdgeView extends WatchUi.WatchFace {
     // Every tube steady again, and back in the bitmap
     private function settle() as Void {
         if (_tubes.size() > 0) {
-            if (_frames > 1) {
-                // the watch's log (GARMIN/Apps/LOGS): what a strike cost there
-                // (kept and written when no frame waits for it: Lib.Timing.Lines)
-                _log.note("Edge: a strike of " + _tubes.size() + " tubes, " + _frames + " frames in " + (System.getTimer() - _since)
-                    + " ms, drawing " + (_drawn / _frames) + " ms a frame, " + _slowest + " at most");
-            }
-            _frames = 0;
-            _drawn = 0;
-            _slowest = 0;
+            noteStrike();
             _tubes = [] as Array<EdgeTube>;
             _hidden = [false, false, false, false, false] as Array<Boolean>;
             release();
             _dirty = true;
         }
+    }
+
+    // What a strike cost, for the watch's log (GARMIN/Apps/LOGS), kept and
+    // written when no frame waits for it (Lib.Timing.Lines): each of its
+    // frames counted, and the line once it has settled. A development
+    // build's only: a release build counts nothing and makes no line
+    (:debug)
+    private function countStrike(started as Number) as Void {
+        if (_tubes.size() > 0) {
+            var took = System.getTimer() - started;
+            if (_frames == 0) {
+                _since = started;
+            }
+            _frames++;
+            _drawn += took;
+            _slowest = (took > _slowest) ? took : _slowest;
+        }
+    }
+
+    (:release)
+    private function countStrike(started as Number) as Void {
+    }
+
+    (:debug)
+    private function noteStrike() as Void {
+        if (_frames > 1) {
+            _log.note("Edge: a strike of " + _tubes.size() + " tubes, " + _frames + " frames in " + (System.getTimer() - _since)
+                + " ms, drawing " + (_drawn / _frames) + " ms a frame, " + _slowest + " at most");
+        }
+        _frames = 0;
+        _drawn = 0;
+        _slowest = 0;
+    }
+
+    (:release)
+    private function noteStrike() as Void {
     }
 
     // Let a strike's fonts go (the tubes hold a tinting watch's pictures)

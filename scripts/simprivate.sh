@@ -56,7 +56,8 @@ case "${1:-}" in
         # bin (links to everything else there), since it reads version.txt
         # and the like from beside itself.
         APP="$DIR/bin/CIQPrivate.app"
-        if [ "$(cat "$DIR/sdk" 2>/dev/null)" != "$SDK" ] || [ ! -x "$APP/Contents/MacOS/ciqprivate" ]; then
+        if [ "$(cat "$DIR/sdk" 2>/dev/null)" != "$SDK" ] || [ ! -x "$APP/Contents/MacOS/ciqprivate" ] \
+            || [ "$(plutil -extract LSUIElement raw "$APP/Contents/Info.plist" 2>/dev/null)" != true ]; then
             rm -rf "$DIR/bin" "$DIR/CIQPrivate.app"
             mkdir -p "$DIR/bin"
             for f in "$SDK/bin/"*; do
@@ -65,6 +66,11 @@ case "${1:-}" in
             cp -R "$SDK/bin/ConnectIQ.app" "$APP"
             mv "$APP/Contents/MacOS/simulator" "$APP/Contents/MacOS/ciqprivate"
             plutil -replace CFBundleExecutable -string ciqprivate "$APP/Contents/Info.plist"
+            # a background app (no Dock icon, never made the active app): each
+            # test run starts one per app and watch, and every one came to the
+            # front and took the owner's keyboard from whatever they were in
+            # (2026-11-29)
+            plutil -replace LSUIElement -bool true "$APP/Contents/Info.plist"
             codesign --force --deep --sign - "$APP" 2>/dev/null   # an edited bundle must be re-signed to run
             echo "$SDK" >"$DIR/sdk"
         fi

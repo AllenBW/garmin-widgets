@@ -114,10 +114,10 @@ class SignView extends WatchUi.WatchFace {
     private var _tubes as Array<SignTube> = [] as Array<SignTube>;   // the tubes being struck or dying
     private var _hidden as Array<Boolean> = [false, false, false, false, false] as Array<Boolean>;   // left out of the bitmap
     private var _until as Number = 0;                 // the motion clock when the last of them settles
-    private var _frames as Number = 0;                // the strike's frames so far, their drawing time and the slowest
-    private var _drawn as Number = 0;
-    private var _slowest as Number = 0;
-    private var _since as Number = 0;
+    (:debug) private var _frames as Number = 0;                // the strike's frames so far, their drawing time and the slowest (the log's)
+    (:debug) private var _drawn as Number = 0;
+    (:debug) private var _slowest as Number = 0;
+    (:debug) private var _since as Number = 0;
     private var _log as Lib.Timing.Log;               // how quickly it lights, for the watch's log
 
     function initialize() {
@@ -383,15 +383,7 @@ class SignView extends WatchUi.WatchFace {
         }
         dc.drawBitmap(0, 0, bitmap);
         strike(dc);
-        if (_tubes.size() > 0) {
-            var took = System.getTimer() - started;
-            if (_frames == 0) {
-                _since = started;
-            }
-            _frames++;
-            _drawn += took;
-            _slowest = (took > _slowest) ? took : _slowest;
-        }
+        countStrike(started);
         var more = _dateDue || (still && upgradable());
         if (more) {
             WatchUi.requestUpdate();          // the next picture's bitmaps
@@ -638,7 +630,7 @@ class SignView extends WatchUi.WatchFace {
     // (until the colours change), said once in the watch's log
     private function refuse() as Void {
         if (!_refused) {
-            System.println("Sign: no room for the pictures' bitmaps: drawn from their masks");
+            Lib.Timing.say("Sign: no room for the pictures' bitmaps: drawn from their masks");
         }
         _refused = true;
     }
@@ -813,19 +805,47 @@ class SignView extends WatchUi.WatchFace {
     // Every tube steady again, and back in the bitmap
     private function settle() as Void {
         if (_tubes.size() > 0) {
-            if (_frames > 1) {
-                // the watch's log (GARMIN/Apps/LOGS): what a strike cost there
-                // (kept and written when no frame waits for it: Lib.Timing.Lines)
-                _log.note("Sign: a strike of " + _tubes.size() + " tubes, " + _frames + " frames in " + (System.getTimer() - _since)
-                    + " ms, drawing " + (_drawn / _frames) + " ms a frame, " + _slowest + " at most");
-            }
-            _frames = 0;
-            _drawn = 0;
-            _slowest = 0;
+            noteStrike();
             _tubes = [] as Array<SignTube>;
             _hidden = [false, false, false, false, false] as Array<Boolean>;
             _dirty = true;
         }
+    }
+
+    // What a strike cost, for the watch's log (GARMIN/Apps/LOGS), kept and
+    // written when no frame waits for it (Lib.Timing.Lines): each of its
+    // frames counted, and the line once it has settled. A development
+    // build's only: a release build counts nothing and makes no line
+    (:debug)
+    private function countStrike(started as Number) as Void {
+        if (_tubes.size() > 0) {
+            var took = System.getTimer() - started;
+            if (_frames == 0) {
+                _since = started;
+            }
+            _frames++;
+            _drawn += took;
+            _slowest = (took > _slowest) ? took : _slowest;
+        }
+    }
+
+    (:release)
+    private function countStrike(started as Number) as Void {
+    }
+
+    (:debug)
+    private function noteStrike() as Void {
+        if (_frames > 1) {
+            _log.note("Sign: a strike of " + _tubes.size() + " tubes, " + _frames + " frames in " + (System.getTimer() - _since)
+                + " ms, drawing " + (_drawn / _frames) + " ms a frame, " + _slowest + " at most");
+        }
+        _frames = 0;
+        _drawn = 0;
+        _slowest = 0;
+    }
+
+    (:release)
+    private function noteStrike() as Void {
     }
 
     // A frame of the strike, over the bitmap: each tube's halo, then each

@@ -526,14 +526,21 @@ class OrbView extends WatchUi.WatchFace {
 
     // ------------------------------------------------------------ the frames' cost
 
-    // Every build logs each motion to the console (on the watch,
-    // GARMIN/Apps/LOGS/ORB.TXT): its frames, how long it ran, the longest
-    // draw and the most polygons in one frame
-    private var _frames as Number = 0;
-    private var _since as Number = 0;
-    private var _drawMax as Number = 0;
-    private var _polyMax as Number = 0;
+    // Every development build logs each motion to the console (on the
+    // watch, GARMIN/Apps/LOGS/ORB.TXT): its frames, how long it ran, the
+    // longest draw and the most polygons in one frame. A release build
+    // counts nothing (Lib.Timing)
+    (:debug) private var _frames as Number = 0;
+    (:debug) private var _since as Number = 0;
+    (:debug) private var _drawMax as Number = 0;
+    (:debug) private var _polyMax as Number = 0;
 
+    // (A development build's only: a release build keeps no count)
+    (:release)
+    private function measure(started as Number, polys as Number, busy as Boolean) as Void {
+    }
+
+    (:debug)
     private function measure(started as Number, polys as Number, busy as Boolean) as Void {
         var draw = System.getTimer() - started;
         if (busy || _frames > 0) {
@@ -545,7 +552,7 @@ class OrbView extends WatchUi.WatchFace {
             _polyMax = (polys > _polyMax) ? polys : _polyMax;
         }
         if (!busy && _frames > 0) {
-            System.println("orb: motion " + _frames + " frames in " + (started - _since) + " ms, draw max " + _drawMax
+            Lib.Timing.say("orb: motion " + _frames + " frames in " + (started - _since) + " ms, draw max " + _drawMax
                            + " ms, polygons max " + _polyMax + note());
             _frames = 0;
             _drawMax = 0;
@@ -665,7 +672,7 @@ class OrbView extends WatchUi.WatchFace {
             seen[Lib.Numbers.BODY] = "83";
             seen[Lib.Numbers.TEMP] = "45°";
         }
-        System.println("orb: " + _demoName + ", stress " + _stress);
+        Lib.Timing.say("orb: " + _demoName + ", stress " + _stress);
         _asleep = seen;
         woke();
     }
@@ -693,7 +700,7 @@ class OrbView extends WatchUi.WatchFace {
         for (var r = 0; r < times; r++) {
             drawStandby(dc, inky);
         }
-        System.println("orb: standby, the inkiest readings, " + times + " times in one update: " + (System.getTimer() - started) + " ms");
+        Lib.Timing.say("orb: standby, the inkiest readings, " + times + " times in one update: " + (System.getTimer() - started) + " ms");
         return true;
     }
 
