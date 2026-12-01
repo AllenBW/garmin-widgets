@@ -67,7 +67,7 @@ thank you to everyone who buys one. Want a face to do something it doesn't? Writ
 to the address on this page and, if it can be done, I'll make it, for you
 and everyone who has it. Every face, side by side: allenbw.github.io
 
-**Field** (Watch face). Hi, I'm Allen. See what's coming at allenbw.github.io/soon, or try one at random: allenbw.github.io/random
+**Field** (Watch face). Hi, I'm Allen. See what's coming at allenbw.github.io/soon or try one at random: allenbw.github.io/random
 
 An everyday face: the time large and legible, a
 24-hour daylight ring (or steps, or battery), three readings you choose
@@ -86,7 +86,7 @@ watch, and the ring and the accent in the watch face editor (Customize)
 on the fēnix 8 and newer. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that shifts each
 minute.
 
-**Daylight** (Watch face). Hi, I'm Allen. See what's coming at allenbw.github.io/soon, or try one at random: allenbw.github.io/random
+**Daylight** (Watch face). Hi, I'm Allen. See what's coming at allenbw.github.io/soon or try one at random: allenbw.github.io/random
 
 A 24-hour sun dial. The day's light runs round
 the edge, with golden hours marked and how much light is left, plus
@@ -278,7 +278,7 @@ reading alone and larger), low light for a dark room (the same in warm
 cream), a new look each day, and back to your own. The Look setting in
 the phone app picks one too.
 
-**Blocks** (Watch face). Hi, I'm Allen. See what's coming at allenbw.github.io/soon, or try one at random: allenbw.github.io/random
+**Blocks** (Watch face). Hi, I'm Allen. See what's coming at allenbw.github.io/soon or try one at random: allenbw.github.io/random
 
 The whole screen in numbers, with no labels: the
 hours large in the upper left and the minutes in the lower right, every
@@ -383,7 +383,7 @@ your own. The Look setting in the phone app picks one too. The date on a
 leaf or under them, 12- or 24-hour with the AM/PM flag. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that draws the
 digits as outlines and shifts each minute.
 
-**Ticker** (Watch face). Hi, I'm Allen. See what's coming at allenbw.github.io/soon, or try one at random: allenbw.github.io/random
+**Ticker** (Watch face). Hi, I'm Allen. See what's coming at allenbw.github.io/soon or try one at random: allenbw.github.io/random
 
 The time as a tape of minutes across the middle,
 in block numerals, with the minute before it just showing at the edge.
