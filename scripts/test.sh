@@ -49,7 +49,9 @@ fi
 trap '"$ROOT/scripts/simlock.sh" release >/dev/null 2>&1 || true' EXIT
 
 if ! pgrep -f "ConnectIQ.app/Contents/MacOS/[s]imulator" >/dev/null 2>&1; then
-    "$SDK/bin/connectiq" &
+    # in the background (`open -g`): the SDK's connectiq brings the simulator
+    # to the front, over whatever the owner is working in, and tests need no eyes
+    open -g -a "$SDK/bin/ConnectIQ.app" 2>/dev/null || "$SDK/bin/connectiq" &
     sleep 14
 fi
 run_tests "$SDK/bin/monkeydo" "bin/$APP-test.prg" "$DEVICE" -t $TEST_NAME

@@ -57,7 +57,7 @@ case "${1:-}" in
         # and the like from beside itself.
         APP="$DIR/bin/CIQPrivate.app"
         if [ "$(cat "$DIR/sdk" 2>/dev/null)" != "$SDK" ] || [ ! -x "$APP/Contents/MacOS/ciqprivate" ] \
-            || [ "$(plutil -extract LSUIElement raw "$APP/Contents/Info.plist" 2>/dev/null)" != true ]; then
+            || [ "$(plutil -extract LSBackgroundOnly raw "$APP/Contents/Info.plist" 2>/dev/null)" != true ]; then
             rm -rf "$DIR/bin" "$DIR/CIQPrivate.app"
             mkdir -p "$DIR/bin"
             for f in "$SDK/bin/"*; do
@@ -66,17 +66,38 @@ case "${1:-}" in
             cp -R "$SDK/bin/ConnectIQ.app" "$APP"
             mv "$APP/Contents/MacOS/simulator" "$APP/Contents/MacOS/ciqprivate"
             plutil -replace CFBundleExecutable -string ciqprivate "$APP/Contents/Info.plist"
-            # a background app (no Dock icon, never made the active app): each
-            # test run starts one per app and watch, and every one came to the
-            # front and took the owner's keyboard from whatever they were in
-            # (2026-11-29)
-            plutil -replace LSUIElement -bool true "$APP/Contents/Info.plist"
+            # An app macOS will never make the active one (LSBackgroundOnly):
+            # no Dock icon, no place in the app switcher, and it cannot take
+            # the front or the keyboard, while its window still opens, draws
+            # and can be captured. A test run starts one of these per app and
+            # watch, and each took the front for about three seconds from
+            # whatever the owner was in. LSUIElement (2026-11-29) only took
+            # the Dock icon away; `open -g` alone held only while the owner
+            # was typing. Measured 2026-12-01: five starts, the front taken 0
+            # times, while other sessions' LSUIElement simulators took it in
+            # the same seconds.
+            plutil -replace LSBackgroundOnly -bool true "$APP/Contents/Info.plist"
             codesign --force --deep --sign - "$APP" 2>/dev/null   # an edited bundle must be re-signed to run
             echo "$SDK" >"$DIR/sdk"
         fi
-        (cd "$DIR/tmp" && HOME="$DIR/home" TMPDIR="$DIR/tmp/" SHELL_SERVER_PORT="$PORT" \
-            exec nohup "$APP/Contents/MacOS/ciqprivate" -ApplePersistenceIgnoreState YES >"$DIR/log" 2>&1) &
-        echo $! >"$DIR/pid"
+        # Started through `open -g`, a launch in the background, so its window
+        # opens behind the one being worked in (run straight from the shell it
+        # opened on top of everything). Not `open -j` (hidden): a hidden
+        # simulator never opens its port. A load into a running simulator
+        # never took the front, either way.
+        : >"$DIR/log"
+        if open -g -n --env HOME="$DIR/home" --env TMPDIR="$DIR/tmp/" --env SHELL_SERVER_PORT="$PORT" \
+                --stdout "$DIR/log" --stderr "$DIR/log" "$APP" --args -ApplePersistenceIgnoreState YES 2>>"$DIR/log"; then
+            for _ in $(seq 40); do
+                pgrep -f "$APP/Contents/MacOS/ciqprivate" >"$DIR/pid" 2>/dev/null && break
+                sleep 0.25
+            done
+        else
+            # where `open` can't be used (no session with a window server to ask), as before
+            (cd "$DIR/tmp" && HOME="$DIR/home" TMPDIR="$DIR/tmp/" SHELL_SERVER_PORT="$PORT" \
+                exec nohup "$APP/Contents/MacOS/ciqprivate" -ApplePersistenceIgnoreState YES >"$DIR/log" 2>&1) &
+            echo $! >"$DIR/pid"
+        fi
         echo "$PORT" >"$DIR/port"
         # A simulator macOS offers to "reopen windows" for never listens until
         # the dialog is answered: ApplePersistenceIgnoreState skips it
