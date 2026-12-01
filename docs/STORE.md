@@ -55,14 +55,16 @@ Category, then the description. Every app is free but the three Neon Pro
 faces ($2.99), with no ads and no data collected.
 
 What the faces stand for, in a paragraph, at the top of
-allenbw.github.io; each listing is to close with it as its next version
-goes out:
+allenbw.github.io. Each listing closes with a line to the site: the Neon
+faces' to allenbw.github.io/neon, every other one's to
+allenbw.github.io/soon (2026-11-30):
 
-The faces and apps here are free, with no ads and nothing collected from
-you, and their source is open for anyone to read. The Pro faces, $2.99 each, put your
-day on the neon faces and pay for the rest. Want a face to do something it
-doesn't? Write to the address on this page and I'll make it, for you and
-everyone who has it. Every face, side by side: allenbw.github.io/garmin-widgets
+Every face and app here is free but the three Neon Pro faces, with no ads
+and nothing collected from you, and the free faces' source is open for
+anyone to read. The Pros, $2.99 each, put your day on the Neon faces and
+help pay for the free ones. Want a face to do something it doesn't? Write
+to the address on this page and, if it can be done, I'll make it, for you
+and everyone who has it. Every face, side by side: allenbw.github.io
 
 **Field** (Watch face). An everyday face: the time large and legible, a
 24-hour daylight ring (or steps, or battery), three readings you choose
@@ -81,6 +83,8 @@ watch, and the ring and the accent in the watch face editor (Customize)
 on the fēnix 8 and newer. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that shifts each
 minute.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Daylight** (Watch face). A 24-hour sun dial. The day's light runs round
 the edge, with golden hours marked and how much light is left, plus
 altitude and the pressure trend (left out while you climb or descend).
@@ -96,6 +100,8 @@ light left: your own sky, high visibility in orange, then blue, then green
 setting in the phone app picks one too. Built for Garmin's round AMOLED
 watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with
 a dim always-on mode that shifts each minute.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Readiness** (Watch face). Your body metrics without opening a widget:
 Body Battery and stress as two gauges round the time, with the sleep
@@ -117,6 +123,8 @@ round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive
 and more), with a dim always-on mode that shows the time and one line of
 readings.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Night Sky** (Watch face). The real sky over you right now: the bright
 stars, the constellations, the Moon and the planets, worked out on the
 watch from your last known position. No phone needed. Choose the sky:
@@ -133,6 +141,8 @@ the phone app picks one too. Built for Garmin's round AMOLED watches
 (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim
 always-on mode of the brightest stars that shifts each minute.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Horizon** (Watch face). The bezel is the next twelve hours: the chance of
 rain each hour, dark after sunset, and where the sun sets or rises and
 your next calendar event fall. Choose the sky: Clear, Storm, Ocean, Dusk
@@ -148,6 +158,8 @@ each day, and back to your own. The Look setting in the phone app picks
 one too. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix,
 Forerunner, Venu, vívoactive and more), with a dim always-on mode that
 shifts each minute.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Forage** (Watch face). For beekeepers. Whether your bees are flying right
 now, the next good hours to open the hive (warm, calm, dry, late morning to
@@ -169,10 +181,14 @@ text white), low light for a dark room (ember and cream), a new honey
 each day, and back to your own. The Look setting in the phone app picks
 one too.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Today** (Watch face). One plain list and nothing else: the next sunrise
 or sunset, the time in 24-hour form, the date, the moon and its phase,
 heart rate, the outside temperature (in the watch's unit), distance walked
 today and any alarms set. No settings.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Strata** (Watch face). The day's readings set into a field of soil
 layers that part round each one like water round a stone. The time is
@@ -191,6 +207,8 @@ the time's colour and style and the four readings are in the watch face
 editor (Customize) on the fēnix 8 and newer too, and whichever you
 changed last is the one shown.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Rings** (Watch face). Three goal rings open to the right (steps,
 floors and Body Battery) with their numbers written along the curves,
 and the day's readings down the right side. Three colour sets. To change
@@ -203,6 +221,8 @@ setting in the phone app picks one too. Choose the colour set (Sunset,
 Berry or Forest) in the phone app, in the face's settings on the watch,
 or in the watch face editor (Customize) on the fēnix 8 and newer;
 whichever you changed last is the one shown.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Vessel** (Watch face). The time as two glasses that fill to your
 readings: the hours fill to the temperature (between today's low and
@@ -220,6 +240,8 @@ readings larger), low light for a dark room (the same in warm cream), a
 new look each day, and back to your own. The Look setting in the phone
 app picks one too.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Inscription** (Watch face). A coin: the time struck large in the
 middle, the date and five readings set round the rim in capitals inside
 a beaded edge: the weather, the barometer with its trend, heart rate,
@@ -236,6 +258,8 @@ colour, the legend larger), low light for a dark room (the same in warm
 cream), a new look each day, and back to your own. The Look setting in
 the phone app picks one too.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Overlap** (Watch face). A poster for your wrist: the hours enormous
 and quiet, cropped by the edge of the screen and tinted by your accent,
 with the minutes bright in front of them, the date and two readings
@@ -250,6 +274,8 @@ then blue, then green (white with the fluorescent colour, the first
 reading alone and larger), low light for a dark room (the same in warm
 cream), a new look each day, and back to your own. The Look setting in
 the phone app picks one too.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Blocks** (Watch face). The whole screen in numbers, with no labels: the
 hours large in the upper left and the minutes in the lower right, every
@@ -278,6 +304,8 @@ dark room, a new look each day, and back to your own. The Look setting in
 the phone app picks one too. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that draws the numbers as outlines and
 shifts each minute.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Wall** (Watch face). A wall of small digits, all taken from your readings,
 with the time as large as the screen made of the brightest of them. The key
 image among the screenshots names every number; here it is in words.
@@ -301,6 +329,8 @@ shows its name for a moment: your own colours, high visibility in orange,
 then blue, then green, low light for a dark room, a new look each day, and
 back to your own. The Look setting in the phone app picks one too. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps
 only the digits along the edges of the time.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Lockup** (Watch face). Rows of numbers stacked like a wood-type poster,
 reaching the edge of the screen all the way round, in block numerals of its
@@ -328,6 +358,8 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 that draws the date, the sun, the time and the temperature as outlines and
 shifts each minute.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Clack** (Watch face). A split-flap clock with no case: four leaves, one
 to a digit, dark plastic split by the slot with the pivot pins at its ends,
 the numbers as large as the circle allows. Each minute the leaves flip as
@@ -347,6 +379,8 @@ light (the lamp on all day), a new plastic and ink each day, and back to
 your own. The Look setting in the phone app picks one too. The date on a
 leaf or under them, 12- or 24-hour with the AM/PM flag. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that draws the
 digits as outlines and shifts each minute.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Ticker** (Watch face). The time as a tape of minutes across the middle,
 in block numerals, with the minute before it just showing at the edge.
@@ -375,6 +409,8 @@ day, and back to your own. The Look setting in the phone app picks one too. Choo
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode
 that draws the time and two readings as outlines and shifts each
 minute.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Shuttle** (Watch face). Rows of numbers stacked like a wood-type poster,
 reaching the edge of the screen all the way round, in block numerals whose
@@ -405,6 +441,8 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 that draws the date, the sun, the time and the temperature as outlines and
 shifts each minute.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Orb** (Watch face). Rows of numbers printed round a globe, crowding and
 dimming toward its edge. When a number has changed since you last looked,
 each changed digit turns like a small globe of its own, the new number
@@ -432,6 +470,8 @@ day, and back to your own. The Look setting in the phone app picks one too. Choo
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode
 that draws the date, the sun, the time and the temperature as outlines, the
 globe turning a little each minute.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Neon Sign** (Watch face). The time as a neon sign on a black wall: each
 numeral bent from one glass tube, the hours over the minutes, set a little
@@ -468,6 +508,8 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
 Venu, vívoactive and more), with a dim always-on mode that draws the tubes
 thin with no glow and shifts each minute. Not for the Forerunner 165 and 70,
 whose screens can't carry the glow.
+
+Every Neon face, free and Pro, side by side: allenbw.github.io/neon
 
 **Neon Edge** (Watch face). The time in neon, and the numbers themselves
 left dark: only their edges are lit. Enormous numerals, the hours over the
@@ -508,6 +550,8 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
 Venu, vívoactive and more), with a dim always-on mode that draws the tubes
 thin with no glow and shifts each minute.
 
+Every Neon face, free and Pro, side by side: allenbw.github.io/neon
+
 **Neon Noir** (Watch face). An analog dial in neon on black. The hands are
 loops of glowing tube, the hour hand short and the minute hand long; the
 twelve is a pair of strokes and three, six and nine one each; the date is
@@ -542,6 +586,8 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
 Venu, vívoactive and more), with a dim always-on mode that keeps the two
 hands and the twelve as thin tubes with no glow and shifts each minute. Not
 for the Forerunner 165 and 70, whose screens can't carry the glow.
+
+Every Neon face, free and Pro, side by side: allenbw.github.io/neon
 
 **Neon Noir Pro** (Watch face, $2.99). Neon Noir with six readings of your
 choosing, set into the dial's border. The rim is a sign's border in six
@@ -587,6 +633,8 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
 Venu, vívoactive and more), the Forerunner 165 and 70 included, with a dim
 always-on mode that keeps the hands and the twelve as thin tubes and shifts
 each minute.
+
+Every Neon face, free and Pro, side by side: allenbw.github.io/neon
 
 **Neon Sign Pro** (Watch face, $2.99). The Pro of Neon Sign: the same time as a
 neon sign on a black wall, each numeral bent from one glass tube, the hours
@@ -652,6 +700,8 @@ Bought it and want it to do something it doesn't? A reading it doesn't show,
 a colour, a change for your watch: write to the address on this page and I'll
 make it, for you and everyone who has it.
 
+Every Neon face, free and Pro, side by side: allenbw.github.io/neon
+
 **Neon Edge Pro** (Watch face, $2.99). Neon Edge with six readings of your
 choosing, set into a border round the time. The numerals are Edge's,
 enormous and never drawn, only their edges lit in neon tube, one colour on
@@ -701,6 +751,8 @@ Venu, vívoactive and more), the Forerunner 165 and 70 included, with a dim
 always-on mode that keeps the numerals' edges as thin tubes and shifts each
 minute.
 
+Every Neon face, free and Pro, side by side: allenbw.github.io/neon
+
 **Battery Planner** (Widget). Tells you when to charge, and how long the
 charge will take. It records the battery every half hour in the
 background, learns your drain over the last week and projects the day you
@@ -718,6 +770,8 @@ and the estimate settles over the next one or two.
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
 Venu, vívoactive and more), and for the Forerunner 955 and 255, fēnix 7 and
 7 Pro, and fēnix 8 Solar.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **ChargeLog** (Widget). ChargeLog records every charge your watch takes. On
 the charger, its glance puts the time to 100% first, then when it will be
@@ -742,21 +796,38 @@ phone, through Garmin Connect.
 Built for Garmin's round AMOLED watches on Connect IQ 5.1 or later (fēnix 8
 and 9, epix, Forerunner, Venu, vívoactive and more).
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Sun and Moon** (Widget). The next sunrise or sunset, golden and blue
 hour, and the moon's phase, worked out on the watch, offline.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Sun Compass** (Widget). A compass rose that turns with the watch, with
 today's path of the sun drawn across it: where it rises, where it is now
 and where it sets.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Sauna and Steam** (Health and fitness). Times a sauna or steam-room
 visit round by round. Your heart-rate recovery is measured after each
-round, the coaching follows the published guidance, every button has its
-job written beside it, and the visit is saved to Garmin Connect. Rounds
-start and end on their own: the watch's thermometer notices when it warms
-as you go in and cools as you come out. To mark the door yourself, turn
-off "Notice going in", "Notice going out" or both in the app's settings on
-your phone; LAP marks the door by hand at any time.
+round, and the coaching follows the published guidance for each kind of
+heat. Every button has its job written beside it, each kind has its own
+plan and weekly goal, and the visit is saved to Garmin Connect as an
+activity.
+
+Rounds start and end on their own: the watch's own thermometer notices
+when it warms as you go in and cools as you come out. To mark the door
+yourself instead, turn off "Notice going in", "Notice going out" or both
+in the app's settings on your phone. LAP marks the door by hand at any
+time.
+
+The glance shows your last visit and how the week is going.
+
+Coaching is general guidance, not medical advice. Free, no ads, no data
+collected. Open source: https://github.com/AllenBW/garmin-widgets
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Tally** (Tools). Buttons you make, one tap to log, and the pattern
 they draw. Set up to twelve buttons on your phone (Garmin Connect, the
@@ -773,10 +844,12 @@ time, so a habit lines up as a spoke ("usually 7:55, 12 of 14 days"); a
 strip of what came before; and which buttons tend to come before one,
 against the days it didn't happen. The glance shows the newest entry and
 how long ago. Optionally every entry also goes to a Google Sheet of your
-own, with a summary for sharing (setup guide: github.com/AllenBW/garmin-
-widgets/tree/main/apps/tally/sheet). The entries stay on your watch and
+own, with a summary for sharing (setup guide:
+github.com/AllenBW/garmin-widgets/tree/main/apps/tally/sheet). The entries stay on your watch and
 in your own sheet; nothing else is collected. It shows what happened
 together, not what caused what, and is not a medical device.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
 
 **Stretching God** (Health and fitness). Guided stretching with a coach
 on your wrist. Thirty-nine stretches, each drawn as a figure that eases
@@ -800,6 +873,8 @@ promised about injury or soreness). Educational use only, not medical
 advice or treatment: stop if anything hurts, and check with a clinician
 first if you are injured, pregnant or recovering from surgery.
 
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
+
 **Sound Level** (Tools). Experimental. An approximate sound level meter
 from the watch microphone: the level in decibels coloured by how loud it
 is, NIOSH's daily limit at that level (85 dB for 8 hours, half the time
@@ -809,3 +884,5 @@ number that is too low. It listens only while open, and never records,
 stores or sends audio. Not a calibrated instrument and not a medical
 device; calibrate it against a phone meter from the menu. If the
 microphone stops sending sound, press BACK and open the app again.
+
+More faces from the same maker, and what's coming next: allenbw.github.io/soon
