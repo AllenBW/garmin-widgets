@@ -596,6 +596,7 @@ and sunset, notifications, recovery, VO2 max, sleep score, pressure and your
 next calendar event, most with a mark of their own; it begins with steps,
 heart rate, sunset, altitude, weather and Body Battery. Press and hold a reading to open it.
 To start again from those, choose Reset to defaults in the face's settings.
+When the face comes back from a glance, an app or an activity, it shows the time at once and lights the whole sign in one go; to watch it light tube by tube instead, choose Lighting: Step by step in the face's settings.
 
 A run is lit only where a reading has a goal or a level: your steps, floors and
 intensity minutes toward your goal, the battery and Body Battery as they run
@@ -646,6 +647,7 @@ next calendar event, most with a mark of their own, and in the watch face
 editor other apps' readings too.
 Press and hold a reading to open it. To start again from the face's own
 readings and colours, choose Reset to defaults in the face's settings.
+When the face comes back from a glance, an app or an activity, it shows the time at once and lights the whole sign in one go; to watch it light tube by tube instead, choose Lighting: Step by step in the face's settings.
 
 A run is lit only where a reading has a goal or a level: your steps, floors and
 intensity minutes toward your goal, the battery and Body Battery as they run
@@ -711,6 +713,7 @@ and sunset, notifications, recovery, VO2 max, sleep score, pressure and your
 next calendar event, most with a mark of their own; it begins with steps,
 heart rate, sunset, altitude, weather and Body Battery. Press and hold a reading to open it.
 To start again from those, choose Reset to defaults in the face's settings.
+When the face comes back from a glance, an app or an activity, it shows the time at once and lights the whole sign in one go; to watch it light tube by tube instead, choose Lighting: Step by step in the face's settings.
 
 A run is lit only where a reading has a goal or a level: your steps, floors and
 intensity minutes toward your goal, the battery and Body Battery as they run
