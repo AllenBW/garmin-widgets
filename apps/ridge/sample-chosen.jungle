@@ -1,0 +1,2 @@
+# The sample moment with all three readings changed: steps, Body Battery, the next calendar event (see monkey.jungle)
+base.excludeAnnotations = live;nightshot;glowshot;standbyshot;allslots;fewer

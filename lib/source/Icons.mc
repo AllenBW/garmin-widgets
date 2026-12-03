@@ -6,8 +6,9 @@ module Lib {
 
     // The readings' icons: each `s` tall, centred on (cx, cy), in one colour,
     // filled where it can be and in 3 px lines where it can't, so they carry
-    // about the same ink. The same shapes as the faces' preview scripts. Draws the kinds
-    // in Slots, so a face links slots too.
+    // about the same ink. The same shapes as the faces' preview scripts.
+    // draw() takes a kind from Slots and needs slots linked too; the shapes
+    // themselves need nothing else.
     (:icons)
     module Icons {
 
@@ -25,7 +26,10 @@ module Lib {
 
         // The icon for a reading kind. `way` (Slots.Reading's) picks sunrise
         // over sunset and the barometer's arrow, `night` the moon over the sun
-        // in the weather, `level` the battery's fill.
+        // in the weather, `level` the battery's fill. Linked with slots only:
+        // a face that draws an icon or two by name (Ridge's sun and weather)
+        // links icons alone.
+        (:slots)
         function draw(dc as Dc, kind as Number, cx as Float, cy as Float, s as Float, color as Number,
                       night as Boolean, way as Number, level as Number) as Void {
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);

@@ -1,0 +1,2 @@
+# The mockup's moment in place of the clock and the altimeter (see monkey.jungle)
+base.excludeAnnotations = live;standbyshot;lowshot;nightshot

@@ -1,0 +1,2 @@
+# The sample moment held in standby (no readings there) (see monkey.jungle)
+base.excludeAnnotations = live;nightshot;glowshot;awakeshot;fewer;chosen

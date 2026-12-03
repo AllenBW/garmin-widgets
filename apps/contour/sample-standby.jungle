@@ -1,0 +1,3 @@
+# The mockup's moment held in low power mode, which the simulator cannot be
+# put in: the standby look (see monkey.jungle)
+base.excludeAnnotations = live;awakeshot;lowshot;nightshot

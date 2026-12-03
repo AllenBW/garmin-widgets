@@ -352,7 +352,7 @@ module Lib {
                 var sample = SensorHistory.getElevationHistory({:period => 1, :order => SensorHistory.ORDER_NEWEST_FIRST}).next();
                 metres = (sample != null && sample.data != null) ? (sample.data as Numeric).toFloat() : null;
             }
-            var feet = Device.settings().elevationUnits == System.UNIT_STATUTE;
+            var feet = Device.flag(Device.FEET);
             if (metres == null) {
                 return ["--", "", null, null, 0];
             }
@@ -376,7 +376,7 @@ module Lib {
                 return other(id, false);
             }
             var trend = pressureTrend();
-            if (Device.settings().elevationUnits == System.UNIT_STATUTE) {   // the same setting as altitude
+            if (Device.flag(Device.FEET)) {   // the same setting as altitude
                 return [(pa / 3386.39).format("%.2f"), "INHG", null, null, trend];
             }
             return [Math.round(pa / 100.0).toNumber().toString(), "HPA", null, null, trend];

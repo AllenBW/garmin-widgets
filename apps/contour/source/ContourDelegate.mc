@@ -1,0 +1,54 @@
+import Toybox.Application.WatchFaceConfig;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.WatchUi;
+
+// Watch faces get one gesture: press and hold. A hold on a reading opens
+// its widget (Lib.Readings); anywhere else it steps to the next look
+// (Lib.Look).
+class ContourDelegate extends WatchUi.WatchFaceDelegate {
+
+    private var _view as ContourView;
+
+    function initialize(view as ContourView) {
+        WatchFaceDelegate.initialize();
+        _view = view;
+    }
+
+    function onPress(clickEvent as ClickEvent) as Boolean {
+        var at = clickEvent.getCoordinates();
+        if (!Extras.onHold(at[0], at[1])) {
+            Lib.Look.next();
+            _view.reloadSettings();
+        }
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    // The editor changed the map's colours or a reading: the colours win
+    // over the phone app's settings until they are next changed
+    // (Theme.chosen); of the readings, only the slots the editor changed
+    function onWatchFaceConfigEdited(options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?,
+                                                 :committed as Boolean}) as Void {
+        Theme.changedInEditor();
+        _view.reloadSettings();
+        Extras.editorEdited();
+        WatchUi.requestUpdate();
+    }
+
+    // In the editor: a tap on the row selects the reading's slot
+    function onTap(clickEvent as WatchUi.ClickEvent) as Boolean {
+        var xy = clickEvent.getCoordinates();
+        var slot = Extras.slotAt(xy[0], xy[1]);
+        if (slot == null || !(self has :setSelectedComplication)) {
+            return false;
+        }
+        setSelectedComplication(slot as Number);
+        return true;
+    }
+
+    // The firmware calls this when onUpdate takes too long in low power mode
+    function onPowerBudgetExceeded(powerInfo as WatchFacePowerInfo) as Void {
+        Lib.Timing.say("Contour: power budget exceeded");
+    }
+}

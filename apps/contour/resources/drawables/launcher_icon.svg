@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Contour launcher icon: black disc, a summit's contours round it, every fifth in topo brown -->
+  <circle cx="32" cy="32" r="31" fill="#000000"/>
+  <g fill="none" stroke-linejoin="round">
+    <path d="M32 21 C38 21 41 26 42 31 C43 37 38 41 32 41 C26 41 21 38 22 31 C23 25 27 21 32 21 Z" stroke="#ECEAE4" stroke-width="2.4"/>
+    <path d="M32 15 C41 14 47 22 48 30 C49 40 41 46 32 46 C22 46 15 40 16 31 C17 22 24 15 32 15 Z" stroke="#6E6C66" stroke-width="1.6"/>
+    <path d="M31 9 C44 8 53 18 54 30 C55 43 44 52 32 52 C18 52 9 43 10 31 C11 18 20 9 31 9 Z" stroke="#CC8042" stroke-width="2"/>
+    <path d="M32 3 C47 3 59 14 60 30 C61 46 48 58 32 58 C15 58 3 46 4 31 C5 15 17 3 32 3 Z" stroke="#46453F" stroke-width="1.4"/>
+  </g>
+</svg>

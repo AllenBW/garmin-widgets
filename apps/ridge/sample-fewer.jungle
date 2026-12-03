@@ -1,0 +1,2 @@
+# The sample moment with the right reading and the bottom line None (every reading is optional) (see monkey.jungle)
+base.excludeAnnotations = live;nightshot;glowshot;standbyshot;allslots;chosen

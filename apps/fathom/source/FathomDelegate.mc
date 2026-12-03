@@ -1,0 +1,54 @@
+import Toybox.Application.WatchFaceConfig;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.WatchUi;
+
+// Watch faces get one gesture: press and hold. Extras is asked first (a
+// face built on this one may take a hold on one of its own things);
+// otherwise a hold steps to the next look (Lib.Look), its name standing
+// where the Sun's label is for a moment.
+class FathomDelegate extends WatchUi.WatchFaceDelegate {
+
+    private var _view as FathomView;
+
+    function initialize(view as FathomView) {
+        WatchFaceDelegate.initialize();
+        _view = view;
+    }
+
+    function onPress(clickEvent as ClickEvent) as Boolean {
+        var at = clickEvent.getCoordinates();
+        if (!Extras.onHold(at[0], at[1])) {
+            Lib.Look.next();
+            _view.reloadSettings();
+        }
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    // The editor changed the colour set: it wins over the phone app's
+    // settings until they are next changed, setting by setting (Sets)
+    function onWatchFaceConfigEdited(options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?,
+                                                 :committed as Boolean}) as Void {
+        Sets.changedInEditor();
+        _view.reloadSettings();
+        Extras.editorEdited();
+        WatchUi.requestUpdate();
+    }
+
+    // In the editor: a tap on the row selects the reading's slot
+    function onTap(clickEvent as WatchUi.ClickEvent) as Boolean {
+        var xy = clickEvent.getCoordinates();
+        var slot = Extras.slotAt(xy[0], xy[1]);
+        if (slot == null || !(self has :setSelectedComplication)) {
+            return false;
+        }
+        setSelectedComplication(slot as Number);
+        return true;
+    }
+
+    // The firmware calls this when onUpdate takes too long in low power mode
+    function onPowerBudgetExceeded(powerInfo as WatchFacePowerInfo) as Void {
+        Lib.Timing.say("Fathom: power budget exceeded");
+    }
+}

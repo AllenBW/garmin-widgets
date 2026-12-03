@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Map launcher icon: black disc, contour lines round a summit lit from the south-east
+       (bright and heavy on the slopes that face it, faint on the rest), the Sun at the rim -->
+  <defs><clipPath id="disc"><circle cx="32" cy="32" r="31"/></clipPath></defs>
+  <circle cx="32" cy="32" r="31" fill="#000000"/>
+  <g clip-path="url(#disc)" fill="none" stroke-linecap="round">
+    <path d="M24 30 C24 24 30 21 35 23 C40 25 41 31 37 34 C33 37 24 36 24 30 Z" stroke="#5A3F22" stroke-width="1.6"/>
+    <path d="M34 37 C38 36 41 33 41 29" stroke="#E8A050" stroke-width="2.4"/>
+    <path d="M16 31 C15 21 25 13 35 15 C45 17 51 27 47 37 C43 46 30 47 22 43 C18 41 16 36 16 31 Z" stroke="#4A3420" stroke-width="1.4"/>
+    <path d="M22 43 C30 47 43 46 47 37" stroke="#F0B060" stroke-width="2.8"/>
+    <path d="M7 34 C5 18 20 5 36 7 C52 9 61 25 56 42 C51 56 32 60 18 53" stroke="#3E2C1A" stroke-width="1.4"/>
+    <path d="M18 53 C32 60 51 56 56 42" stroke="#D69652" stroke-width="2.2"/>
+  </g>
+  <circle cx="50" cy="55" r="5.5" fill="#000000"/>
+  <circle cx="50" cy="55" r="4" fill="#FFB03C"/>
+</svg>

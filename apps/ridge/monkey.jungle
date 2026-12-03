@@ -1,0 +1,23 @@
+project.manifest = manifest.xml
+
+# Unit tests (tests/) are annotated (:test) and only compiled with --unit-test
+base.sourcePath = source;tests
+
+# Shared code: the Lib barrel at the repo root (lib/). Only the annotated
+# sub-modules listed here are compiled into this app.
+base.barrelPath = ../../lib/monkey.jungle
+base.Lib.annotations = aod;look;watchmenu;fmt;ink;solar;sunpath;sky;moonpath;location;slots;daily;sun;icons;readings;timing
+
+# What a build leaves out:
+# - sample: the sample moment in place of the clock, the location and the
+#   elevation history (sample.jungle: 10:37 on Tuesday 15 December 2026 at
+#   39.1 N 77.6 W; sample-night.jungle: 21:05 the same day, the Moon up;
+#   sample-glow.jungle: 16:10, the golden hour; sample-standby.jungle: 10:37
+#   held in standby, which the simulator cannot be put into):
+#     CIQ_JUNGLE="monkey.jungle;sample.jungle" scripts/build.sh ridge <device>
+#   Normal builds leave the samples out.
+# - fewer, chosen: the readings' sample builds for the store screens
+#   (sample-fewer.jungle: the right reading and the bottom line None;
+#   sample-chosen.jungle: steps, Body Battery and the next calendar event);
+#   every other build has (:allslots), the readings as chosen.
+base.excludeAnnotations = sample;nightshot;glowshot;standbyshot;fewer;chosen

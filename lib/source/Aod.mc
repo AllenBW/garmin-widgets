@@ -11,8 +11,7 @@ module Lib {
 
         // True when the device enforces burn-in protection (AMOLED/MicroLED).
         function required() as Boolean {
-            var settings = Device.settings();
-            return (settings has :requiresBurnInProtection) && settings.requiresBurnInProtection;
+            return Device.flag(Device.BURN_IN);   // as kept, on a start: a face's initialize should not wait 30 ms
         }
 
         // Offset for this minute: visits every cell of a 5x5 grid once in 25

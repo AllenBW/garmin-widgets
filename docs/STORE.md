@@ -745,6 +745,138 @@ Venu, vívoactive and more), the Forerunner 165 and 70 included, with a dim
 always-on mode that keeps the numerals' edges as thin tubes and shifts each
 minute.
 
+
+**Contour** (Watch face). Hi, I'm Allen. Contour is one of three Terrain faces: allenbw.github.io/terrain
+
+The time as high ground on a topographic map, lit
+from where the Sun really is. Contour lines run round the digits like the
+ground round a summit, wandering as real terrain does and merging in the
+saddles between the numbers, and the digits stand solid on the summit, in
+cream. The map is north up, and the light falls on it from the Sun's true
+bearing for where you are: the slopes that face the Sun turn amber and
+their heavier lines grow bolder, the slopes turned away fall dark, and the
+Sun itself rides the rim of the watch at that bearing, so the lit side
+swings round the time from sunrise to sunset. Low, the Sun and its light go
+orange; after dusk the Moon lights the map in blue-grey, as strongly as it
+is lit tonight, and with neither up the map rests in grey.
+
+In the map's head a small rising or setting sun counts down to the next
+one (6H 11M). Under the map sit two readings, to begin with your elevation
+and your heart rate. Choose any reading the watch has for each of the
+three, other apps' included (a third other than the Sun stands as a line
+under the two): in the watch face editor (Customize), in the face's
+settings on the watch, or in the phone app; whichever you changed last is
+the one shown. Every reading is optional: leave one empty and nothing is
+drawn there. Press and hold a reading to open it.
+
+Sunlit is the map it begins with. Four more are the colours a topographic
+map prints its contours in, every fifth line an index contour in that
+colour and no light on them: Topo (brown, for ground), Glacier (blue, for
+ice), Forest (green) and Rock (pale grey). Choose one under Map colours,
+and if you like a colour of the time's own under Time colour (snow, cream,
+lemon, coral, rose, lilac, sky or seafoam, or the map's own), in the phone
+app's settings, in the face's settings on the watch, or in the watch face
+editor. To change the look, press and hold the face away from the readings:
+each hold moves to the next of your map colours, high visibility in orange,
+blue or green, low light, and a new map each day, and the look's name shows
+for a moment over the map's foot.
+
+Needs your location once, from the phone or a GPS fix; until then the map
+is unlit and shows no Sun rather than a wrong one. Built for Garmin's round
+AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and
+more), with a dim always-on mode that keeps only the digits' outline and
+the first index contour, and shifts each minute.
+One of the Terrain faces: Contour, Ridge and Fathom.
+
+**Ridge** (Watch face). Made by Allen. Ridge has two Terrain siblings: allenbw.github.io/terrain
+
+The Sun where it really is in your sky, over the
+mountain you climbed today, in a land that takes the colours of the hour.
+The Sun stands at its true height and bearing for where you are: low and
+brief in December, high in June. A small chevron beside it points up while
+it climbs and down once it sinks, turning at your solar noon, and the dotted
+arc is today's whole path, the part to come brighter. Beside the arc a small
+rising or setting sun counts down to the next one (6H 11M); Clock time under
+Sunrise and sunset in the settings shows the time of it instead. Under 12
+degrees the Sun goes orange, and after it sets the Moon stands in the sky
+among a few stars, in tonight's real phase and leaning the way it really
+leans. The Sun and the Moon stay under the time, never over it.
+
+The land is four ranges of ridges under a black sky, paler with distance. By
+day they are in your colours; as the Sun comes down they turn gold, then
+dusk's violet, then the night's blue, and at dawn coral. The mountain in
+front is the height you have been over the last day, from the watch's
+altimeter, ending in a dot where you are now with your elevation written
+beside it, and the day's high point named under its summit: a morning on the
+hill is a mountain, a day at a desk is level ground.
+
+Under the mountain sit two readings, to begin with your heart rate and the
+weather's temperature. The third reading is the Sun's count to begin with.
+Choose any reading the watch has for each of the three, other apps'
+included (a third other than the Sun stands as a line under the two): in
+the watch face editor (Customize), in the face's settings on the watch, or
+in the phone app; whichever you changed last is the one shown. Every reading is optional:
+leave one empty and nothing is drawn there. Press and hold a reading to open
+it.
+
+To change the look, press and hold the face away from the readings: your
+colours, high visibility in orange, blue or green, low light, or a new set
+of colours each day. Twelve sets colour the land and the time (Slate, Pine,
+Dusk, Glacier, Sandstone, Moss, Basalt, Lagoon, Indigo, Heather, Aurora and
+Alpenglow), and the Sun stays amber and the Moon pale in all of them; high
+visibility and low light keep their colours at every hour. The time can have
+a colour of its own: snow, cream, lemon, coral, rose, lilac, sky or seafoam,
+or the set's own. Choose a set and the time's colour in the phone app's
+settings, in the face's settings on the watch, or in the watch face editor.
+
+Needs your location once, from the phone or a GPS fix; until then it shows
+no Sun rather than a wrong one, and the land in its day's colours. Built for
+Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
+vívoactive and more), the Forerunner 165 and 70 included, with a dim
+always-on mode that keeps only the time's outline, the mountain as one thin
+line and a ring where the Sun is, and shifts each minute; the readings rest
+while it is dim.
+One of the Terrain faces: Contour, Ridge and Fathom.
+
+**Fathom** (Watch face). Hi, I'm Allen. This is one of my Terrain faces: allenbw.github.io/terrain
+
+The time under the sea, with the real Sun's light
+coming down through the water. The light enters the surface on the side of
+the sky the Sun is on for where you are, and slants down at the angle water
+really bends it to: long slanting shafts in the morning and the evening,
+straight down when the Sun stands ahead of you at noon, leaning the other way
+as the afternoon goes on. It reaches deeper the higher the Sun stands, goes
+orange and shallow as the Sun gets low, and a glint lies on the surface where
+it comes in, with a small chevron above it that points up while the Sun
+climbs and down once it sinks. After sunset a last orange glint lies on the
+surface where the Sun went down; then at night the shafts are the Moon's, in
+its own blue-grey and as strong as tonight's real phase. Over the surface,
+beside the chevron, a small rising or setting sun counts down to the next
+one (6H 11M); for the time itself (16:48), choose Clock time under Sunrise
+and sunset in the phone app's settings or the face's settings on the watch.
+Below, the sea floor in three lines, the nearest brightest.
+Under the sea floor sit two readings, to begin with your heart rate and the
+weather's temperature. The third reading is the Sun's count to begin with.
+Choose any reading the watch has for each of the three, other apps'
+included (a third other than the Sun stands as a line under the two): in
+the watch face editor (Customize), in the face's settings on the watch, or
+in the phone app; whichever you changed last is the one shown. Every
+reading is optional: leave one empty and nothing is drawn there. Press and
+hold a reading to open it.
+To change the look, press and hold the face away from the readings: your colours, high visibility in orange, blue or green, low light, or a new set of colours each day.
+The four sets are Shoal, Kelp, Abyss and Coral; they colour the surface, the
+sea floor and the time, and the light stays the Sun's amber and the Moon's
+blue-grey in all of them. The time can have a colour of its own: snow, cream,
+lemon, coral, rose, lilac, sky or seafoam, or the set's own. Choose a set and
+the time's colour in the phone app's settings, in the face's settings on the
+watch, or in the watch face editor.
+Needs your location once, from the phone or a GPS fix; until then it shows
+dark water and no light rather than a wrong one. Built for Garmin's round
+AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and
+more), with a dim always-on mode that keeps only the time's outline, the
+surface and the nearest line of the sea floor, and shifts each minute.
+One of the Terrain faces: Contour, Ridge and Fathom.
+**Battery Planner** (Widget). Tells you when to charge, and how long the
 **Battery Planner** (Widget). Hello from Allen. More, and what's coming: allenbw.github.io/soon
 
 Tells you when to charge, and how long the

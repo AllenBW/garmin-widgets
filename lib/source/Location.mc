@@ -18,12 +18,26 @@ module Lib {
 
         const LAT_KEY = "lat";
         const LON_KEY = "lon";
+        const KEY = "where";             // [lat, lon]: one read, where the two keys were two (a read is 5 ms on the fēnix 8)
 
         function get() as [Float, Float]? {
             var fresh = live();
             if (fresh != null) {
                 remember(fresh);
                 return fresh;
+            }
+            return saved();
+        }
+
+        // The place as saved, without asking the watch: for a face's first
+        // frame, which should not wait on the weather (21 ms the first time
+        // on the fēnix 8) and the save's check; get() in a frame after.
+        // Saved as one record; an app that saved it as two keys before
+        // reads those until it next saves.
+        function saved() as [Float, Float]? {
+            var where = Storage.getValue(KEY);
+            if (where instanceof Array && where.size() == 2 && where[0] instanceof Float && where[1] instanceof Float) {
+                return [where[0] as Float, where[1] as Float];
             }
             var lat = Storage.getValue(LAT_KEY);
             var lon = Storage.getValue(LON_KEY);
@@ -64,13 +78,12 @@ module Lib {
         // storage writes are slow flash writes, and sun times move only
         // seconds over that distance, so a drive does not write every minute
         function remember(where as [Float, Float]) as Void {
-            var lat = Storage.getValue(LAT_KEY);
-            var lon = Storage.getValue(LON_KEY);
-            if (lat instanceof Float && lon instanceof Float && (lat - where[0]).abs() < 0.05 && (lon - where[1]).abs() < 0.05) {
+            var was = Storage.getValue(KEY);
+            if (was instanceof Array && was.size() == 2 && was[0] instanceof Float && was[1] instanceof Float
+                && ((was[0] as Float) - where[0]).abs() < 0.05 && ((was[1] as Float) - where[1]).abs() < 0.05) {
                 return;
             }
-            Storage.setValue(LAT_KEY, where[0]);
-            Storage.setValue(LON_KEY, where[1]);
+            Storage.setValue(KEY, [where[0], where[1]] as Array<Application.Storage.ValueType>);
         }
     }
 }

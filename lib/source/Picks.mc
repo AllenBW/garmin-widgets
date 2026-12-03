@@ -1,0 +1,196 @@
+import Toybox.Application;
+import Toybox.Application.WatchFaceConfig;
+import Toybox.Complications;
+import Toybox.Lang;
+
+module Lib {
+
+    // Which of the two choices each of the three readings shows: the phone
+    // app's (or the watch menu's) Reading1 to Reading3, or the watch face
+    // editor's slot, kept slot by slot. A review of the Neon Pro faces found
+    // that one shared source, set by
+    // any editor edit, a colour or a cancel, emptied every reading (the editor
+    // reports no complication in a slot it was never given), and that a phone
+    // change of one reading undid the editor's choice of another; Ridge Pro had
+    // both. So, in Storage:
+    // the editor's three slots when last looked at (ED_SEEN, a type each, -1
+    // for empty), the phone's three properties likewise (PH_SEEN), and, per
+    // slot, the editor's choice that wins (TAKE: a type, -1 for None), or null
+    // where the phone's does. An editor edit takes only the slots it changed; a
+    // phone change gives back only the slots it changed. (Ridge's first, then
+    // every Terrain face's, with Readings.)
+    (:readings)
+    module Picks {
+
+        const COUNT = 3;
+        const ED_SEEN = "RdEdSeen";
+        const PH_SEEN = "RdPhSeen";
+        const TAKE = "RdTake";
+
+        // The readings as chosen: the phone's (0, unset, is the slot's default),
+        // with the editor's taken slots over them; null for None
+        function chosen(defaults as Array<Number>) as Array<Complications.Id?> {
+            if (!(Application.Storage.getValue(TAKE) instanceof Array)) {   // there from the first start on: one read, not two
+                start();
+            }
+            var ids = [] as Array<Complications.Id?>;
+            var phone = phoneTypes();
+            for (var n = 0; n < defaults.size(); n++) {
+                var type = phone[n];
+                ids.add((type < 0) ? null : new Complications.Id(((type > 0) ? type : defaults[n]) as Complications.Type));
+            }
+            var take = takes();
+            var editor = null;
+            for (var n = 0; n < ids.size() && n < COUNT; n++) {
+                var t = take[n];
+                if (t == null) {
+                    continue;
+                }
+                if (t < 0) {
+                    ids[n] = null;
+                    continue;
+                }
+                if (editor == null) {
+                    editor = editorIds();
+                }
+                // the editor's own id where it still holds that choice: another
+                // app's complication is known by more than its type (0)
+                var id = (editor != null) ? editor[n] : null;
+                if (id != null && (id.getType() as Number) == t) {
+                    ids[n] = id;
+                } else {
+                    ids[n] = (t > 0) ? new Complications.Id(t as Complications.Type) : null;
+                }
+            }
+            return ids;
+        }
+
+        // The first time (no record): both sides recorded as they stand,
+        // nothing taken
+        function start() as Void {
+            if (Application.Storage.getValue(ED_SEEN) == null) {
+                var editor = editorTypes();
+                store(ED_SEEN, (editor != null) ? editor : [-1, -1, -1] as Array<Number>);
+                store(PH_SEEN, phoneTypes());
+            }
+            if (!(Application.Storage.getValue(TAKE) instanceof Array)) {
+                store(TAKE, [null, null, null] as Array<Number?>);   // nothing taken; written, so a start reads it alone
+            }
+        }
+
+        // From onWatchFaceConfigEdited, committed or not
+        function editorEdited() as Void {
+            var editor = editorTypes();
+            if (editor != null) {
+                edited(editor);
+            }
+        }
+
+        // The editor's slots are now `now`: each that differs from when last
+        // looked at is taken from the phone
+        function edited(now as Array<Number>) as Void {
+            var seen = Application.Storage.getValue(ED_SEEN);
+            if (!(seen instanceof Array)) {
+                start();
+                return;
+            }
+            var take = takes();
+            for (var n = 0; n < COUNT; n++) {
+                if (n >= seen.size() || !now[n].equals(seen[n])) {
+                    take[n] = now[n];
+                }
+            }
+            store(TAKE, take);
+            store(ED_SEEN, now);
+        }
+
+        // From onSettingsChanged (the phone app, or the watch's menu)
+        function phoneChanged() as Void {
+            changed(phoneTypes());
+        }
+
+        // The Reading properties are now `now`: each that differs from when
+        // last looked at gives its slot back to the phone
+        function changed(now as Array<Number>) as Void {
+            var seen = Application.Storage.getValue(PH_SEEN);
+            if (!(seen instanceof Array)) {
+                start();
+                return;
+            }
+            var take = takes();
+            for (var n = 0; n < COUNT; n++) {
+                if (n >= seen.size() || !now[n].equals(seen[n])) {
+                    take[n] = null;
+                }
+            }
+            store(TAKE, take);
+            store(PH_SEEN, now);
+        }
+
+        // A slot record into Storage (a type each, or null)
+        function store(key as String, values as Object) as Void {
+            Application.Storage.setValue(key, values as Array<Application.Storage.ValueType>);
+        }
+
+        // Which slots the editor has taken: a type, -1 None, or null
+        function takes() as Array<Number?> {
+            var out = [null, null, null] as Array<Number?>;
+            var take = Application.Storage.getValue(TAKE);
+            if (take instanceof Array) {
+                for (var n = 0; n < COUNT && n < take.size(); n++) {
+                    var t = take[n];
+                    out[n] = (t instanceof Number) ? t : null;
+                }
+            }
+            return out;
+        }
+
+        // The three Reading properties as they stand: a type, -1 None, 0 unset
+        function phoneTypes() as Array<Number> {
+            var out = [] as Array<Number>;
+            for (var n = 0; n < COUNT; n++) {
+                var type = null;
+                try {
+                    type = Application.Properties.getValue("Reading" + (n + 1));
+                } catch (e) {
+                    type = null;
+                }
+                out.add((type instanceof Number) ? type : 0);
+            }
+            return out;
+        }
+
+        // The editor's three slots: a type each, -1 for empty; null with no editor
+        function editorTypes() as Array<Number>? {
+            var ids = editorIds();
+            if (ids == null) {
+                return null;
+            }
+            var out = [] as Array<Number>;
+            for (var n = 0; n < COUNT; n++) {
+                var id = ids[n];
+                out.add((id != null) ? id.getType() as Number : -1);
+            }
+            return out;
+        }
+
+        // The editor's three slots' complications; null with no editor
+        function editorIds() as Array<Complications.Id?>? {
+            if (!(Application has :WatchFaceConfig)) {
+                return null;
+            }
+            var out = [null, null, null] as Array<Complications.Id?>;
+            var config = WatchFaceConfig.getSettings(null);
+            var refs = (config != null) ? config.complicationSettings : null;
+            if (refs != null) {
+                for (var i = 0; i < refs.size(); i++) {
+                    var slot = refs[i].uniqueIdentifier;
+                    if (slot != null && slot >= 1 && slot <= COUNT) {
+                        out[slot - 1] = refs[i].complicationId;
+                    }
+                }
+            }
+            return out;
+        }
+    }
+}

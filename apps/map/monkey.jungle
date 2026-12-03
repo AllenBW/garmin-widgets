@@ -1,0 +1,24 @@
+project.manifest = manifest.xml
+
+# Unit tests (tests/) are annotated (:test) and only compiled with --unit-test
+base.sourcePath = source;tests
+
+# Shared code: the Lib barrel at the repo root (lib/). Only the annotated
+# sub-modules listed here are compiled into this app.
+base.barrelPath = ../../lib/monkey.jungle
+base.Lib.annotations = aod;look;watchmenu;fmt;ink;solar;sunpath;sky;moonpath;location;timing
+
+# What a build leaves out:
+# - sample: the sample moment in place of the clock and the location
+#   (sample.jungle: 10:37 on Tuesday 15 December 2026 at 39.1 N 77.6 W;
+#   sample-night.jungle: 21:05 the same day, the Moon up; sample-glow.jungle:
+#   17:05, the afterglow; sample-standby.jungle: 10:37 held in standby,
+#   which the simulator cannot be put into):
+#     CIQ_JUNGLE="monkey.jungle;sample.jungle" scripts/build.sh map <device>
+#   Normal builds leave the samples out.
+# - pro: the paid face's Extras, which lives in its own folder and compiles
+#   this source with its own in place of source/ExtrasFree.mc (:free).
+# The land is one paletted picture per screen width (designs/gen_terrain.py
+# map), packed as a palette, which every watch here can hold, the three that
+# cannot pack PNG included: so there is no plain build.
+base.excludeAnnotations = sample;nightshot;glowshot;standbyshot;pro
