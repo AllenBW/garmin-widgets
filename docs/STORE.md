@@ -583,171 +583,204 @@ for the Forerunner 165 and 70, whose screens can't carry the glow.
 
 **Neon Noir Pro** (Watch face, $2.99). Hi, I'm Allen. Thanks for liking this enough to look at the Pro. Its siblings: https://allenbw.github.io/neonpro
 
-Neon Noir with six readings of your
-choosing, set into the dial's border. The rim is a sign's border in six
-runs of tube: each run breaks for its reading, bent from the same tube as
-the date, and lights as far as the reading has got, so steps fill toward
-your goal and the battery empties as it goes; a reading with no goal keeps
-its run as unlit glass. The hands are Noir's, whole, and never cross a
-reading.
+Neon Noir with six readings of your choosing, set into the dial's border.
+Each of the six is yours to choose from up to 20 readings, or to leave
+empty; the hour hand, the minute hand and the markers each take one of
+sixteen tubes; and there are six looks.
 
-Choose any reading the watch has for each of the six, other apps' included:
-in the watch face editor (Customize), in the face's settings on the watch,
-or in the phone app. Heart rate, steps, battery, Body Battery, stress, temperature, weather,
-calories, floors, intensity minutes, altitude, Pulse Ox, respiration, sunrise
-and sunset, notifications, recovery, VO2 max, sleep score, pressure and your
-next calendar event, most with a mark of their own; it begins with steps,
-heart rate, sunset, altitude, weather and Body Battery. Press and hold a reading to open it.
-To start again from those, choose Reset to defaults in the face's settings.
-When the face comes back from a glance, an app or an activity, it shows the time at once and lights the whole sign in one go; to watch it light tube by tube instead, choose Lighting: Step by step in the face's settings.
+Neon Noir, the same dial without the readings, is free; so are Neon Sign and
+Neon Edge. This is the one to buy if you want your day on it. Neon Noir:
+https://apps.garmin.com/apps/e463d238-7076-4949-9756-d3f59285d203
 
-A run is lit only where a reading has a goal or a level: your steps, floors and
-intensity minutes toward your goal, the battery and Body Battery as they run
-down, the sleep score and stress. Heart rate, sunrise and sunset, altitude and
-the others keep their run as unlit glass.
+The rim is a sign's border in six runs of tube: each run breaks for its
+reading, bent from the same tube as the date, and lights as far as the
+reading has got, so steps fill toward your goal and the battery empties as
+it goes; a reading with no goal keeps its run as unlit glass. The hands are
+Noir's, whole, and never cross a reading.
 
-Every reading is optional. Leave any of the six empty (None in the phone
-app or the face's settings, nothing in the watch face editor) and nothing is
+Choose the readings in the phone app or on the watch: in the watch face
+editor (Customize) where the watch has one, in the face's settings where it
+doesn't. Heart rate, steps, watch battery, Body Battery, stress, temperature
+(also listed as Weather), calories, floors climbed, intensity minutes,
+altitude, Pulse Ox, respiration, sunrise and sunset, notifications, recovery
+time, VO2 max for running, VO2 max for cycling, sleep score, pressure and
+the time of your next calendar event, most with a mark of their own; in the
+watch face editor, other apps' readings too. It begins with steps, heart
+rate, sunrise and sunset, altitude, temperature and Body Battery. Press and
+hold a reading to open it. To start again from those, choose Reset to
+defaults in the face's settings.
+
+When the face comes back from a glance, an app or an activity, it shows the
+time at once and lights the whole sign in one go; to watch it light tube by
+tube instead, choose Lighting: Step by step in the face's settings.
+
+A run is lit only where a reading has a goal or a level: your steps, floors
+and intensity minutes toward your goal, the battery and Body Battery as they
+run down, the sleep score and stress. Heart rate, sunrise and sunset,
+altitude and the others keep their run as unlit glass.
+
+Every reading is optional. Leave any of the six empty (None in the phone app
+or the face's settings, nothing in the watch face editor) and nothing is
 drawn there, not even its run of tube: keep six, keep two at three and nine,
 keep one, or none at all and the dial is Noir's. A reading your watch can't
-give (the sleep score on a watch that doesn't keep one) is left empty in
-the same way.
+give (the sleep score on a watch that doesn't keep one) is left empty in the
+same way.
+
+When you raise your wrist the hands sweep from where you last saw them to
+the time now, and a new date comes on with a flicker, as a tube does.
 
 Every colour is one a sign shop can make: sixteen tubes for the hour hand,
 the minute hand and the markers. To change the look, press and hold the
-dial away from the readings: your own tubes, high visibility as a white
+dial, away from the readings: your own tubes, high visibility as a white
 sign with red, blue or green, low light for a dark room, and a new set each
-day (Downtown, Motel, Arcade, Diner, Rain, Orchid, Last Call).
+day (Downtown, Motel, Arcade, Diner, Rain, Orchid, Last Call). Feet or
+metres, °F or °C, as your watch is set.
 
-Neon Noir, the same dial without the readings, is free; so are Neon Sign
-and Neon Edge. This is the one to buy if you want your day on it.
-
-Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+Bought it and want it to do something it doesn't? A reading it doesn't show,
+a colour, a change for your watch: write to the address on this page and
+I'll make it, for you and everyone who has it.
 
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
-Venu, vívoactive and more), the Forerunner 165 and 70 included, with a dim
-always-on mode that keeps the hands and the twelve as thin tubes and shifts
-each minute.
+Venu, vívoactive and more), the Forerunner 165 and 70 included (Neon Noir
+itself is not made for those two), with a dim always-on mode that keeps the
+hands and the twelve alone, as thin tubes, and shifts each minute.
 
 **Neon Sign Pro** (Watch face, $2.99). Hi, I'm Allen. Thank you for appreciating what I make. The other Neon Pros: https://allenbw.github.io/neonpro
 
-The Pro of Neon Sign: the same time as a
-neon sign on a black wall, each numeral bent from one glass tube, the hours
-over the minutes, and six readings round it, every one of them a tube too.
-Four go down the right of the face, a small bent mark and a number each. Two more can
-break the border of tube round the rim, at six and at nine, as a sign's
-border breaks for a word (the one at nine starts empty, so the sign opens on
-the left), and that border is lit as far as the reading has
-got: your steps towards your goal, your battery as it runs down. The day and
-date are bent round the rim at twelve.
+The Pro of Neon Sign: the same time as a neon sign on a black wall, each
+numeral bent from one glass tube, the hours over the minutes, and six
+readings round it, every one of them a tube too. Each of the six is yours to
+choose from up to 20 readings, or to leave empty; the hours, the minutes and
+the date each take one of sixteen tubes; and there are six looks.
 
-You choose the six readings, on the watch or on the phone: in the watch face
-editor (Customize), in the face's settings on the watch, or in the phone
-app. Heart rate, steps, battery, Body Battery, stress, temperature, weather, calories,
-floors, intensity minutes, altitude, Pulse Ox, respiration, sunrise and
-sunset, notifications, recovery, VO2 max, sleep score, pressure and your
-next calendar event, most with a mark of their own, and in the watch face
-editor other apps' readings too.
-Press and hold a reading to open it. To start again from the face's own
-readings and colours, choose Reset to defaults in the face's settings.
-When the face comes back from a glance, an app or an activity, it shows the time at once and lights the whole sign in one go; to watch it light tube by tube instead, choose Lighting: Step by step in the face's settings.
+Neon Sign, the same sign without the readings, is free; so are Neon Noir and
+Neon Edge. This is the one to buy if you want your day on it. Neon Sign:
+https://apps.garmin.com/apps/549071dd-005d-4d20-8505-b4926b390ae8
 
-A run is lit only where a reading has a goal or a level: your steps, floors and
-intensity minutes toward your goal, the battery and Body Battery as they run
-down, the sleep score and stress. Heart rate, sunrise and sunset, altitude and
-the others keep their run as unlit glass.
+Four readings go down the right of the face, a small bent mark and a number
+each. Two more can break the border of tube round the rim, at six and at
+nine, and that border is lit as far as the reading has got. The day and date
+are bent round the rim at twelve.
 
-Every reading is optional. Leave any of the six empty (None in the phone
-app or the face's settings, nothing in the watch face editor) and nothing is
-drawn there, not even its run of tube. It starts with the one at nine empty, so the
-sign keeps its readings to the right and below and the left side open; add it
-back if you like, keep
-only the four down the side, or none at all. A reading your watch can't
-give (the sleep score on a watch that doesn't keep one) is left empty in
-the same way.
+Choose the readings in the phone app or on the watch: in the watch face
+editor (Customize) where the watch has one, in the face's settings where it
+doesn't. Heart rate, steps, watch battery, Body Battery, stress, temperature
+(also listed as Weather), calories, floors climbed, intensity minutes,
+altitude, Pulse Ox, respiration, sunrise and sunset, notifications, recovery
+time, VO2 max for running, VO2 max for cycling, sleep score, pressure and
+the time of your next calendar event, most with a mark of their own; in the
+watch face editor, other apps' readings too. Press and hold a reading to
+open it. To start again from the face's own readings and colours, choose
+Reset to defaults in the face's settings.
+
+When the face comes back from a glance, an app or an activity, it shows the
+time at once and lights the whole sign in one go; to watch it light tube by
+tube instead, choose Lighting: Step by step in the face's settings.
+
+Only the two readings on the rim have a run, lit only where the reading has
+a goal or a level: your steps, floors and intensity minutes toward your
+goal, the battery and Body Battery as they run down, the sleep score and
+stress. Any other reading keeps its run as unlit glass.
+
+Leave any of the six empty (None in the phone app or the face's settings,
+nothing in the watch face editor) and nothing is drawn there, not even its
+run of tube. It starts with the one at nine empty, the left side of the sign
+open; add it back, keep only the four down the side, or none at all. A
+reading your watch can't give (the sleep score on a watch that doesn't keep
+one) is left empty in the same way.
 
 When you raise your wrist, any numeral that changed since you last looked
 comes on the way a tube lights: a stutter, a dim glow, then full. When the
 minute turns while you watch, the old numeral flickers out and the new one
 lights in its place.
 
-Every colour is one a sign shop can make. On the watch, in the face's
-settings or the watch face editor, or in the phone app, choose a tube for the
-hours, one for the minutes and one for the date, from sixteen tubes: rose,
-turquoise, amber, ruby, neon red, orange, coral, magenta, purple, lavender,
-cobalt, horizon blue, green, lemon, warm white and snow white.
+Every colour is one a sign shop can make. The sixteen tubes, chosen where
+the readings are: rose, turquoise, amber, ruby, neon red, orange, coral,
+magenta, purple, lavender, cobalt, horizon blue, green, lemon, warm white
+and snow white.
 
-To change the look, press and hold the time. Each hold moves to the next
-look and shows its name for a moment: your own tubes, high visibility as a
-white sign with red, then blue, then green, low light for a dark room, a new
-set each day (Downtown, Motel, Arcade, Diner, Rain, Orchid, Last Call), and
-back to your own. The Look setting in the phone app picks one too. 12- or
-24-hour, as your watch is set.
-
-Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
-Venu, vívoactive and more), the Forerunner 165 and 70 included, with a dim
-always-on mode that draws the numerals thin with no glow and shifts each
-minute.
-
-Neon Sign, the same sign without the readings, is free; so are Neon Noir
-and Neon Edge. This is the one to buy if you want your day on it.
+To change the look, press and hold the face, away from the readings. Each
+hold moves to the next and shows its name for a moment: your own tubes, high
+visibility as a white sign with red, then blue, then green, low light for a
+dark room, and a new set each day (Downtown, Motel, Arcade, Diner, Rain,
+Orchid, Last Call). The Look setting picks one too. 12- or 24-hour, feet or
+metres, °F or °C, as your watch is set.
 
 Bought it and want it to do something it doesn't? A reading it doesn't show,
-a colour, a change for your watch: write to the address on this page and I'll
-make it, for you and everyone who has it.
+a colour, a change for your watch: write to the address on this page and
+I'll make it, for you and everyone who has it.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
+Venu, vívoactive and more), the Forerunner 165 and 70 included (Neon Sign
+itself is not made for them), with a dim always-on mode that draws the
+numerals alone, thin with no glow, and shifts each minute.
 
 **Neon Edge Pro** (Watch face, $2.99). From Allen: thank you for the support, it means a lot. All the Neon Pros: https://allenbw.github.io/neonpro
 
-Neon Edge with six readings of your
-choosing, set into a border round the time. The numerals are Edge's,
-enormous and never drawn, only their edges lit in neon tube, one colour on
-the edges facing the upper left and another on those facing the lower
-right. Round them the rim is a sign's border in six runs of tube: each run
-breaks for its reading and lights as far as the reading has got, so steps
-fill toward your goal and the battery empties as it goes; a reading with no
-goal keeps its run as unlit glass. The date is bent round the rim at
-twelve, from the same tube.
+Neon Edge with six readings of your choosing, set into a border round the
+time. Each of the six is yours to choose from up to 20 readings, or to leave
+empty; the upper-left edges, the lower-right edges and the date each take
+one of sixteen tubes; and there are six looks.
 
-Choose any reading the watch has for each of the six, other apps' included:
-in the watch face editor (Customize), in the face's settings on the watch,
-or in the phone app. Heart rate, steps, battery, Body Battery, stress, temperature, weather,
-calories, floors, intensity minutes, altitude, Pulse Ox, respiration, sunrise
-and sunset, notifications, recovery, VO2 max, sleep score, pressure and your
-next calendar event, most with a mark of their own; it begins with steps,
-heart rate, sunset, altitude, weather and Body Battery. Press and hold a reading to open it.
-To start again from those, choose Reset to defaults in the face's settings.
-When the face comes back from a glance, an app or an activity, it shows the time at once and lights the whole sign in one go; to watch it light tube by tube instead, choose Lighting: Step by step in the face's settings.
+Neon Edge, the same numerals without the readings, is free; so are Neon Sign
+and Neon Noir. This is the one to buy if you want your day on it. Neon Edge:
+https://apps.garmin.com/apps/dc81e858-10b9-46a6-8a01-0c01572033f0
 
-A run is lit only where a reading has a goal or a level: your steps, floors and
-intensity minutes toward your goal, the battery and Body Battery as they run
-down, the sleep score and stress. Heart rate, sunrise and sunset, altitude and
-the others keep their run as unlit glass.
+The numerals are Edge's, enormous and never drawn, only their edges lit in
+neon tube, one colour on the edges facing the upper left and another on
+those facing the lower right. Round them the rim is a sign's border in six
+runs of tube: each run breaks for its reading and lights as far as the
+reading has got, so steps fill toward your goal and the battery empties as
+it goes; a reading with no goal keeps its run as unlit glass. The date is
+bent round the rim at twelve, from the same tube.
+
+Choose the readings in the phone app or on the watch: in the watch face
+editor (Customize) where the watch has one, in the face's settings where it
+doesn't. Heart rate, steps, watch battery, Body Battery, stress, temperature
+(also listed as Weather), calories, floors climbed, intensity minutes,
+altitude, Pulse Ox, respiration, sunrise and sunset, notifications, recovery
+time, VO2 max for running, VO2 max for cycling, sleep score, pressure and
+the time of your next calendar event, most with a mark of their own; in the
+watch face editor, other apps' readings too. It begins with steps, heart
+rate, sunrise and sunset, altitude, temperature and Body Battery. Press and
+hold a reading to open it. To start again from those, choose Reset to
+defaults in the face's settings.
+
+When the face comes back from a glance, an app or an activity, it shows the
+time at once and lights the whole sign in one go; to watch it light tube by
+tube instead, choose Lighting: Step by step in the face's settings.
+
+A run is lit only where a reading has a goal or a level: your steps, floors
+and intensity minutes toward your goal, the battery and Body Battery as they
+run down, the sleep score and stress. Heart rate, sunrise and sunset,
+altitude and the others keep their run as unlit glass.
 
 The numerals are a little smaller than Neon Edge's, to make room for the
-border. Every reading is optional. Leave any of the six empty (None in the phone
-app or the face's settings, nothing in the watch face editor) and nothing is
-drawn there, not even its run of tube: keep six, keep two either side of the
-numerals, keep one, or none at all and the numerals stand alone. A reading your watch can't
-give (the sleep score on a watch that doesn't keep one) is left empty in
-the same way.
+border. Every reading is optional. Leave any of the six empty (None in the
+phone app or the face's settings, nothing in the watch face editor) and
+nothing is drawn there, not even its run of tube: keep six, keep two either
+side of the numerals, keep one, or none at all and the numerals stand alone.
+A reading your watch can't give (the sleep score on a watch that doesn't
+keep one) is left empty in the same way.
+
+When you raise your wrist, any numeral that changed since you last looked
+comes on the way a tube lights: a stutter, a dim glow, then full.
 
 Every colour is one a sign shop can make: sixteen tubes for the upper edges,
-the lower edges and the date. To change the look, press and hold the face
-away from the readings: your own tubes, high visibility as a white sign
-with red, blue or green, low light for a dark room, and a new set each day
-(Downtown, Motel, Arcade, Diner, Rain, Orchid, Last Call). When a numeral
-changes it flickers on as a tube does.
+the lower edges and the date. To change the look, press and hold the face,
+away from the readings: your own tubes, high visibility as a white sign with
+red, blue or green, low light for a dark room, and a new set each day
+(Downtown, Motel, Arcade, Diner, Rain, Orchid, Last Call). 12- or 24-hour,
+feet or metres, °F or °C, as your watch is set.
 
-Neon Edge, the same numerals without the readings, is free; so are Neon
-Sign and Neon Noir. This is the one to buy if you want your day on it.
-
-Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+Bought it and want it to do something it doesn't? A reading it doesn't show,
+a colour, a change for your watch: write to the address on this page and
+I'll make it, for you and everyone who has it.
 
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
 Venu, vívoactive and more), the Forerunner 165 and 70 included, with a dim
-always-on mode that keeps the numerals' edges as thin tubes and shifts each
-minute.
-
+always-on mode that keeps the numerals' edges alone, as thin tubes, and
+shifts each minute.
 
 **Contour** (Watch face). Hi, I'm Allen. Contour is one of three Terrain faces: https://allenbw.github.io/terrain
 

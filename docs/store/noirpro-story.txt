@@ -1,0 +1,93 @@
+1-key
+    Six readings, yours to choose
+    Neon Noir, the same dial without the readings, is free
+    steps
+    heart rate
+    sunrise and sunset
+    altitude
+    temperature
+    Body Battery
+    Neon Noir Pro as it comes; the border lights as far as a reading has got
+2-yours
+    Yours to set
+    on the watch or in the phone app
+    16 tubes
+    6 readings, or fewer
+    20 to pick from, at most
+    six others
+    just heart rate and steps
+    for training
+    only the time and the date
+    as it comes
+3-slots
+    Six readings, each one your pick
+    up to 20 built in, as your watch keeps them, or leave any empty
+    past twelve: floors climbed
+    three: stress
+    past six, right: pressure
+    past six, left: calories
+    nine: watch battery
+    before twelve: Pulse Ox
+    heart rate
+    steps
+    watch battery
+    Body Battery
+    stress
+    temperature
+    calories
+    floors climbed
+    intensity minutes
+    altitude
+    Pulse Ox
+    respiration
+    sunrise and sunset
+    notifications
+    recovery time
+    VO2 max, running
+    VO2 max, cycling
+    sleep score
+    pressure
+    next calendar event
+    plus other apps' readings, in the face editor on newer watches
+4-looks
+    Hold the dial for another look
+    your own and five more
+    High visibility, red
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new set each day
+    Your tubes
+    Your tubes
+    High visibility, red
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new set each day
+    Downtown, Motel, Arcade, Diner, Rain, Orchid, Last Call
+5-wake
+    Raise your wrist: the hands sweep to the time
+    from where they stood when you last looked
+    wrist raised
+    always-on: the time alone
+6-small
+    And the rest
+    Set it in the phone app or on the watch; newer watches use Garmin's face editor
+    Press and hold a reading to open it
+    Feet or metres, °F or °C, as your watch is set
+    No ads, and nothing leaves your watch
+    Neon Noir, the same dial without the readings, is free
+    Missing a reading or a colour? Write to the address on this page and I'll make it
+hero
+    Neon Noir Pro
+    16 tubes
+    6 readings, or fewer
+    20 to pick from, at most
+    Raise your wrist: the hands sweep to the time
+    Neon Noir, the same dial without the readings, is free
+strip
+    1-key 5-wake 2-yours 4-looks 3-slots
+settings
+    Look; The hour hand; The minute hand; The markers, the date and two runs; Reading, past twelve; Reading, three; Reading, past six, right; Reading, past six, left; Reading, nine; Reading, before twelve; Lighting
+pictures
+    4640798508912f31
