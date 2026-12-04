@@ -48,9 +48,9 @@ carry the same key wide as the listing's hero image (`<face>-hero.jpg`).
 | Neon Noir Pro | <https://apps.garmin.com/apps/2d9d5021-afc8-4066-b1f7-5d32e1b3f867> | Submitted 2026-11-26 as 1.0.0 (Analog; $2.99, sold through the Connect IQ merchant account; 47 devices), with a cover that moves; its source is not public; 1.0.1 the same day (every reading optional), the listing edited for it (the description, the cover, a screen with fewer readings); 1.0.2 the same day (a reading the watch can't give is left empty); 1.0.3 on 2026-11-26 after the review (each reading keeps its own source, a strike no longer slows when readings change, clearer marks, runs lit only for a goal or a level), the listing edited for it (the description, the cover, five screens); 1.0.4 on 2026-11-26 (starts and wakes faster: the time first, the border a piece at a time, only a changed reading redrawn); 1.0.5 on 2026-11-29 (the weather where the battery was among the first readings; Reset to defaults in the face's settings; on a watch with Garmin's face editor the face's own list holds only the look and the reset; the description names both); 1.0.6 on 2026-11-29 (the notes on its own timing left out of the store build); 1.0.6 live since 2026-11-30; 1.0.7 on 2026-12-02 (the Lighting setting, all at once by default or step by step; the description names it); in review |
 | Neon Sign Pro | <https://apps.garmin.com/apps/b770631d-419e-4815-87cf-fe3a25656fe4> | Submitted 2026-11-26 as 1.0.0 (Digital; $2.99, sold through the Connect IQ merchant account; 47 devices), with a cover that moves; its source is not public; 1.0.1 the same day (every reading optional), the listing edited for it (the description, the cover, a screen with fewer readings); 1.0.2 the same day (a reading the watch can't give is left empty); 1.0.3 on 2026-11-26 after the review (each reading keeps its own source, a strike no longer slows when readings change, clearer marks, runs lit only for a goal or a level), the listing edited for it (the description, the cover, five screens); 1.0.4 on 2026-11-26 (starts and wakes faster: the time first, the border a piece at a time, only a changed reading redrawn); 1.0.5 on 2026-11-28 (faster to start, the border sooner filled and updated: each reading laid out once and redrawn only when it changes; the watch's settings read once, not on every frame); 1.0.6 on 2026-11-29 (wakes faster; Reset to defaults in the face's settings; on a watch with Garmin's face editor the face's own list holds only the look and the reset; the description names the reset); 1.0.7 on 2026-11-29 (the notes on its own timing left out of the store build); 1.0.7 live since 2026-11-30; 1.0.8 on 2026-12-02 (the Lighting setting, all at once by default or step by step; the description names it); 1.0.9 on 2026-12-02 (its runs' ends from smaller pictures, the face the same); in review |
 | Neon Edge Pro | <https://apps.garmin.com/apps/53458f16-a5db-4ac1-bd62-847a1233d8a7> | Submitted 2026-11-26 as 1.0.0 (Digital; $2.99, sold through the Connect IQ merchant account; 47 devices), with a cover that moves; its source is not public; 1.0.1 the same day (every reading optional), the listing edited for it (the description, the cover, a screen with fewer readings); 1.0.2 the same day (a reading the watch can't give is left empty); 1.0.3 on 2026-11-26 after the review (each reading keeps its own source, a strike no longer slows when readings change, clearer marks, runs lit only for a goal or a level), the listing edited for it (the description, the cover, five screens); 1.0.4 on 2026-11-26 (starts and wakes faster: the time first, the border a piece at a time, only a changed reading redrawn); 1.0.5 on 2026-11-28 (a little faster to start: the watch's settings read once, not again for every reading); 1.0.6 on 2026-11-29 (much faster to start: the time at once, a numeral a frame, its glows a quarter of the pixels to decode; wakes faster; the weather where the battery was among the first readings; Reset to defaults in the face's settings; on a watch with Garmin's face editor the face's own list holds only the look and the reset; the description names both); 1.0.7 on 2026-11-29 (its border laid out once and redrawn from that, quicker to fill; the notes on its own timing left out of the store build); 1.0.7 live since 2026-11-30; 1.0.8 on 2026-12-02 (the Lighting setting, all at once by default or step by step; the description names it); in review |
-| Fathom | <https://apps.garmin.com/apps/5d1c9299-4798-4379-bf92-77116c66c455> | Submitted 2026-12-03 as 1.0.0 (Nature; 47 devices), the first of the Terrain faces; in review |
-| Ridge | <https://apps.garmin.com/apps/fa332057-88d4-45e1-b217-f9e73f958d5f> | Submitted 2026-12-03 as 1.0.0 (Nature; 47 devices); in review |
-| Contour | <https://apps.garmin.com/apps/f475bc53-22bf-4616-8952-4123d003b7d3> | Submitted 2026-12-03 as 1.0.0 (Nature; 47 devices), Sunlit its first map; in review |
+| Fathom | <https://apps.garmin.com/apps/5d1c9299-4798-4379-bf92-77116c66c455> | Submitted 2026-12-03 as 1.0.0 (Nature; 47 devices), the first of the Terrain faces; approved and live since 2026-12-03; its description fixed on 2026-12-04 (it had carried Battery Planner's after its own, from a missing blank line in this file) |
+| Ridge | <https://apps.garmin.com/apps/fa332057-88d4-45e1-b217-f9e73f958d5f> | Submitted 2026-12-03 as 1.0.0 (Nature; 47 devices); approved and live since 2026-12-03 |
+| Contour | <https://apps.garmin.com/apps/f475bc53-22bf-4616-8952-4123d003b7d3> | Submitted 2026-12-03 as 1.0.0 (Nature; 47 devices), Sunlit its first map; approved and live since 2026-12-03 |
 
 ## Listings
 
@@ -858,6 +858,7 @@ beside the chevron, a small rising or setting sun counts down to the next
 one (6H 11M); for the time itself (16:48), choose Clock time under Sunrise
 and sunset in the phone app's settings or the face's settings on the watch.
 Below, the sea floor in three lines, the nearest brightest.
+
 Under the sea floor sit two readings, to begin with your heart rate and the
 weather's temperature. The third reading is the Sun's count to begin with.
 Choose any reading the watch has for each of the three, other apps'
@@ -866,20 +867,23 @@ the watch face editor (Customize), in the face's settings on the watch, or
 in the phone app; whichever you changed last is the one shown. Every
 reading is optional: leave one empty and nothing is drawn there. Press and
 hold a reading to open it.
-To change the look, press and hold the face away from the readings: your colours, high visibility in orange, blue or green, low light, or a new set of colours each day.
-The four sets are Shoal, Kelp, Abyss and Coral; they colour the surface, the
+
+To change the look, press and hold the face away from the readings: your
+colours, high visibility in orange, blue or green, low light, or a new set of
+colours each day. The four sets are Shoal, Kelp, Abyss and Coral; they colour the surface, the
 sea floor and the time, and the light stays the Sun's amber and the Moon's
 blue-grey in all of them. The time can have a colour of its own: snow, cream,
 lemon, coral, rose, lilac, sky or seafoam, or the set's own. Choose a set and
 the time's colour in the phone app's settings, in the face's settings on the
 watch, or in the watch face editor.
+
 Needs your location once, from the phone or a GPS fix; until then it shows
 dark water and no light rather than a wrong one. Built for Garmin's round
 AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and
 more), with a dim always-on mode that keeps only the time's outline, the
 surface and the nearest line of the sea floor, and shifts each minute.
 One of the Terrain faces: Contour, Ridge and Fathom.
-**Battery Planner** (Widget). Tells you when to charge, and how long the
+
 **Battery Planner** (Widget). Hello from Allen. More, and what's coming: allenbw.github.io/soon
 
 Tells you when to charge, and how long the
