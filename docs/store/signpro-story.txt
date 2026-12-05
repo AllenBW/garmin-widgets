@@ -88,6 +88,6 @@ hero
 strip
     1-key 5-wake 2-yours 4-looks 3-slots
 settings
-    Look; The hours; The minutes; The date and two readings; Reading, right, top; Reading, right, second; Reading, right, third; Reading, right, bottom; Reading, rim at nine; Reading, rim at six; Lighting
+    Look; The hours; The minutes; The date and two readings; Reading, right, top; Reading, right, second; Reading, right, third; Reading, right, bottom; Reading, rim at nine; Reading, rim at six; Steps shown as; Lighting
 pictures
-    d0e9faa733256b3a
+    7da7158fcfcb15a8

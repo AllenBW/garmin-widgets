@@ -4,7 +4,7 @@ import Toybox.WatchUi;
 
 // The three readings in the watch's own settings menu, after the looks and
 // colours (Choices): the phone app's lists, writing the same properties,
-// None first.
+// None first; then whether Steps shows the steps or the distance walked.
 module ReadingChoices {
 
     // The readings' slots' defaults, as Complications.Type numbers
@@ -16,7 +16,8 @@ module ReadingChoices {
         return [
             [Choices.load(Rez.Strings.Reading1Title), "Reading1", names, types],
             [Choices.load(Rez.Strings.Reading2Title), "Reading2", names, types],
-            [Choices.load(Rez.Strings.Reading3Title), "Reading3", names, types]
+            [Choices.load(Rez.Strings.Reading3Title), "Reading3", names, types],
+            [Choices.load(Rez.Strings.StepsAsTitle), "StepsAs", Choices.strings([Rez.Strings.StepsAsSteps, Rez.Strings.StepsAsDistance] as Array<ResourceId>), [0, 1] as Array<Number>]
         ] as Array<Lib.WatchMenu.Entry>;
     }
 }

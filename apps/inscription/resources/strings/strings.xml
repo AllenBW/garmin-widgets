@@ -55,6 +55,9 @@
     <string id="ReadingSleepScore">Sleep score</string>
     <string id="ReadingPressure">Pressure</string>
     <string id="ReadingNextCalendarEvent">Next calendar event</string>
+    <string id="StepsAsTitle">Steps shown as</string>
+    <string id="StepsAsSteps">Steps</string>
+    <string id="StepsAsDistance">Distance walked</string>
     <string id="BedsideTitle">Bedside clock in standby during sleep hours</string>
     <string id="SwitchOn">On</string>
     <string id="SwitchOff">Off</string>

@@ -1,4 +1,5 @@
 import Toybox.Activity;
+import Toybox.Application;
 import Toybox.ActivityMonitor;
 import Toybox.Complications;
 import Toybox.Lang;
@@ -22,6 +23,26 @@ module Lib {
     module Slots {
 
         typedef Reading as [String, String, Float?, String?, Number];
+
+        // Whether a Steps slot shows the distance walked today instead
+        // ("3.4" and "MI" or "KM", the bar still the steps against their
+        // goal, a hold still opening the steps): each face's StepsAs
+        // setting, set by the face as it reads its settings (a Rings
+        // reviewer's ask, 2026-12-04; the owner: every face that shows
+        // steps gets the choice)
+        var distance as Boolean = false;
+
+        // `distance` from the face's StepsAs property (1: the distance), as
+        // the face reads its settings; a face without it keeps the steps
+        function readStepsAs() as Void {
+            var v = null;
+            try {
+                v = Application.Properties.getValue("StepsAs");
+            } catch (e) {
+                v = null;
+            }
+            distance = (v instanceof Number) && v == 1;
+        }
 
         const TREND_WINDOW = 3 * 3600;   // seconds of barometer history the trend looks at
         const TREND = 100.0;             // pascals over the window that make a trend: 1 hPa
@@ -82,7 +103,12 @@ module Lib {
                 }
                 case STEPS: {
                     var info = ActivityMonitor.getInfo();
-                    return [dashes(info.steps), "", fraction(info.steps, info.stepGoal), null, 0];
+                    var bar = fraction(info.steps, info.stepGoal);
+                    if (distance) {
+                        var cm = info.distance;
+                        return [(cm != null) ? Lib.Fmt.distanceValue(cm) : "--", Lib.Fmt.distanceUnit().toUpper(), bar, null, 0];
+                    }
+                    return [dashes(info.steps), "", bar, null, 0];
                 }
                 case BATTERY: {
                     var level = Lib.Daily.watchBattery();
@@ -153,6 +179,24 @@ module Lib {
             return other(id, kind == OTHER);
         }
 
+        // A reading's value as a face that spells only the value spells it:
+        // the value, and for the distance its unit after it ("3.4 MI"), which
+        // nothing else would say (the Neon Pros' tubes)
+        function shown(kind as Number, reading as Reading) as String {
+            return (kind == STEPS && distance && reading[1].length() > 0) ? reading[0] + " " + reading[1] : reading[0];
+        }
+
+        // A sample build's Steps reading: `steps` and `bar` as the face's
+        // sample has them, or 3.4 MI (or 5.5 KM) when the slot shows the
+        // distance, so the captures show the choice as the watch would
+        function sampleSteps(steps as String, bar as Float) as Reading {
+            if (distance) {
+                var metric = Lib.Fmt.distanceUnit().equals("km");
+                return [metric ? "5.5" : "3.4", metric ? "KM" : "MI", bar, null, 0];
+            }
+            return [steps, "", bar, null, 0];
+        }
+
         // The word that names a reading when it is set as text, after its
         // value ("72 BPM", "8412 STEPS"), or before it for the sun
         // ("SUNSET 19:22"); `short` gives a shorter whole word, or a
@@ -163,7 +207,7 @@ module Lib {
             var words = null;
             switch (kind) {
                 case HEART:         words = ["BPM", "BPM"]; break;
-                case STEPS:         words = ["STEPS", "STEPS"]; break;
+                case STEPS:         words = distance ? ["", ""] : ["STEPS", "STEPS"]; break;   // the distance: its unit says it
                 case BATTERY:       words = ["BATTERY", "BATT"]; break;
                 case BODY:          words = ["BODY BATT", "BODY"]; break;
                 case STRESS:        words = ["STRESS", "STRESS"]; break;

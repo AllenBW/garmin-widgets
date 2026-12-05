@@ -17,8 +17,10 @@ module Choices {
         var values3 = [0, 1, 2, 3, 4] as Array<Number>;
         var labels4 = strings([Rez.Strings.ReadingHeartRate, Rez.Strings.ReadingSteps, Rez.Strings.ReadingWatchBattery, Rez.Strings.ReadingBodyBattery, Rez.Strings.ReadingStress, Rez.Strings.ReadingTemperature, Rez.Strings.ReadingWeather, Rez.Strings.ReadingCalories, Rez.Strings.ReadingFloorsClimbed, Rez.Strings.ReadingIntensityMinutes, Rez.Strings.ReadingAltitude, Rez.Strings.ReadingPulseOx, Rez.Strings.ReadingRespiration, Rez.Strings.ReadingSunriseAndSunset, Rez.Strings.ReadingNotifications, Rez.Strings.ReadingRecoveryTime, Rez.Strings.ReadingVo2MaxRunning, Rez.Strings.ReadingVo2MaxCycling, Rez.Strings.ReadingSleepScore, Rez.Strings.ReadingPressure, Rez.Strings.ReadingNextCalendarEvent] as Array<ResourceId>);
         var values4 = [18, 2, 1, 23, 22, 38, 8, 3, 4, 5, 15, 35, 36, 13, 17, 21, 24, 25, 42, 16, 12] as Array<Number>;
-        var labels5 = strings([Rez.Strings.SwitchOn, Rez.Strings.SwitchOff] as Array<ResourceId>);
-        var values5 = [true, false] as Array<Boolean>;
+        var labels5 = strings([Rez.Strings.StepsAsSteps, Rez.Strings.StepsAsDistance] as Array<ResourceId>);
+        var values5 = [0, 1] as Array<Number>;
+        var labels6 = strings([Rez.Strings.SwitchOn, Rez.Strings.SwitchOff] as Array<ResourceId>);
+        var values6 = [true, false] as Array<Boolean>;
         return [
             [load(Rez.Strings.LookTitle), null, labels0, values0],
             [load(Rez.Strings.StyleTitle), "Style", labels1, values1],
@@ -29,7 +31,8 @@ module Choices {
             [load(Rez.Strings.Slot3Title), "Reading3", labels4, values4],
             [load(Rez.Strings.Slot4Title), "Reading4", labels4, values4],
             [load(Rez.Strings.Slot5Title), "Reading5", labels4, values4],
-            [load(Rez.Strings.BedsideTitle), "Bedside", labels5, values5]
+            [load(Rez.Strings.StepsAsTitle), "StepsAs", labels5, values5],
+            [load(Rez.Strings.BedsideTitle), "Bedside", labels6, values6]
         ] as Array<Lib.WatchMenu.Entry>;
     }
 

@@ -325,7 +325,7 @@ function testLooks(logger as Logger) as Boolean {
 (:test)
 function testVesselWatchMenu(logger as Logger) as Boolean {
     var entries = Choices.entries();
-    Test.assertEqualMessage(entries.size(), 5 + 3, "the look, the typeface, two colours, 3 readings and the bedside clock");
+    Test.assertEqualMessage(entries.size(), 6 + 3, "the look, the typeface, two colours, 3 readings, steps or distance and the bedside clock");
     Test.assertMessage(entries[0][1] == null, "the look first");
     for (var i = 0; i < entries.size(); i++) {
         Test.assertEqualMessage(entries[i][2].size(), entries[i][3].size(), "a label for every choice");
@@ -361,5 +361,51 @@ function testVesselWatchMenu(logger as Logger) as Boolean {
     } else {
         Application.Storage.deleteValue(Lib.Config.SOURCE);
     }
+    return true;
+}
+
+// A Steps reading as the steps or the distance walked (StepsAs, Lib.Slots
+// .distance): the property read, the reading's value, unit and word, the
+// bar still the steps against their goal, the sample build's alike, and
+// the value as a face that spells only the value spells it
+(:test)
+function testStepsAsDistance(logger as Logger) as Boolean {
+    var id = new Complications.Id(Complications.COMPLICATION_TYPE_STEPS);
+    var unit = Lib.Fmt.distanceUnit().toUpper();
+    Application.Properties.setValue("StepsAs", 0);
+    Lib.Slots.readStepsAs();
+    Test.assertMessage(!Lib.Slots.distance, "the steps as the face comes");
+    var steps = Lib.Slots.read(Lib.Slots.STEPS, id);
+    Test.assertEqualMessage(steps[1], "", "the steps have no unit");
+    Test.assertEqualMessage(Lib.Slots.word(Lib.Slots.STEPS, steps, false), "STEPS", "and their word");
+    Test.assertEqualMessage(Lib.Slots.shown(Lib.Slots.STEPS, steps), steps[0], "spelt as the value alone");
+    Test.assertEqualMessage(Lib.Slots.sampleSteps("8412", 0.84)[0], "8412", "the sample's steps");
+
+    Application.Properties.setValue("StepsAs", 1);
+    Lib.Slots.readStepsAs();
+    Test.assertMessage(Lib.Slots.distance, "the distance when the setting says so");
+    var walked = Lib.Slots.read(Lib.Slots.STEPS, id);
+    Test.assertEqualMessage(walked[1], unit, "the distance in the watch's unit: " + walked[1]);
+    Test.assertMessage(walked[2] == steps[2], "the bar still the steps against their goal");
+    Test.assertEqualMessage(Lib.Slots.word(Lib.Slots.STEPS, walked, false), "", "no word: the unit says it");
+    Test.assertEqualMessage(Lib.Slots.shown(Lib.Slots.STEPS, walked), walked[0] + " " + unit, "spelt with its unit");
+    var sample = Lib.Slots.sampleSteps("8412", 0.84);
+    Test.assertEqualMessage(sample[1], unit, "the sample's distance");
+    Test.assertMessage(sample[2] == 0.84, "and its bar");
+    Test.assertEqualMessage(Lib.Slots.shown(Lib.Slots.HEART, ["72", "", null, null, 0]), "72", "another reading untouched");
+
+    // the face reads it with its settings, and draws it
+    var w = System.getDeviceSettings().screenWidth;
+    var h = System.getDeviceSettings().screenHeight;
+    var dc = (Graphics.createBufferedBitmap({:width => w, :height => h}).get() as Graphics.BufferedBitmap).getDc();
+    Application.Properties.setValue("Reading1", Complications.COMPLICATION_TYPE_STEPS as Number);
+    var view = new VesselView();
+    view.onLayout(dc);
+    view.onUpdate(dc);
+    Application.Properties.setValue("StepsAs", 0);
+    view.reloadSettings();
+    Test.assertMessage(!Lib.Slots.distance, "back to the steps with the settings");
+    view.onUpdate(dc);
+    Application.Properties.setValue("Reading1", Complications.COMPLICATION_TYPE_CURRENT_WEATHER as Number);
     return true;
 }

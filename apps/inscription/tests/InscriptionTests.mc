@@ -175,7 +175,7 @@ function testInscriptionLooks(logger as Logger) as Boolean {
 (:test)
 function testInscriptionWatchMenu(logger as Logger) as Boolean {
     var entries = Choices.entries();
-    Test.assertEqualMessage(entries.size(), 5 + 5, "the look, the typeface, two colours, 5 readings and the bedside clock");
+    Test.assertEqualMessage(entries.size(), 6 + 5, "the look, the typeface, two colours, 5 readings, steps or distance and the bedside clock");
     Test.assertMessage(entries[0][1] == null, "the look first");
     for (var i = 0; i < entries.size(); i++) {
         Test.assertEqualMessage(entries[i][2].size(), entries[i][3].size(), "a label for every choice");

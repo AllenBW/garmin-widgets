@@ -183,7 +183,7 @@ function testQaMenu(logger as Logger) as Boolean {
     SettingsQa.clean();
     var entries = Choices.entries();
     entries.addAll(ReadingChoices.entries());             // as RidgeProApp.getSettingsView
-    Test.assertEqualMessage(entries.size(), 7, "look, colours, the Sun's label, the time's colour, three readings");
+    Test.assertEqualMessage(entries.size(), 8, "look, colours, the Sun's label, the time's colour, three readings, steps or distance");
     Test.assertEqualMessage(entries[0][3].size(), Lib.Look.MODES, "every look");
     Test.assertEqualMessage(entries[1][3].size(), 12, "every set");
     for (var i = 0; i < entries.size(); i++) {

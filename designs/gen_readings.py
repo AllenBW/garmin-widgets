@@ -69,7 +69,7 @@ def add(files, app, note=NOTE):
     p = files["resources/settings/properties.xml"]
     p = p.replace("</properties>", "".join(
         '    <!-- the %s: a Complications.Type, or -1 for none -->\n    <property id="Reading%d" type="number">%d</property>\n'
-        % (t.lower(), i + 1, types[d]) for i, (t, d, _) in enumerate(places)) + "</properties>")
+        % (t.lower(), i + 1, types[d]) for i, (t, d, _) in enumerate(places)) + gfs.STEPS_AS_PROPERTY + "</properties>")
     files["resources/settings/properties.xml"] = p
 
     s = files["resources/settings/settings.xml"]
@@ -77,7 +77,7 @@ def add(files, app, note=NOTE):
         '    <setting propertyKey="@Properties.Reading%d" title="@Strings.Reading%dTitle" prompt="@Strings.Reading%dPrompt">\n'
         '        <settingConfig type="list">\n%s        </settingConfig>\n    </setting>\n'
         % (i + 1, i + 1, i + 1, "".join('            <listEntry value="%d">@Strings.%s</listEntry>\n' % e for e in entries))
-        for i in range(len(places))) + "</settings>")
+        for i in range(len(places))) + STEPS_AS_SETTING + "</settings>")
     files["resources/settings/settings.xml"] = s
 
     st = files["resources/strings/strings.xml"]
@@ -87,6 +87,7 @@ def add(files, app, note=NOTE):
                               % (i + 1, w[0].upper(), w[1:]) for i, (_, _, w) in enumerate(places))
                     + '    <string id="ReadingNone">None</string>\n'
                     + "".join('    <string id="Reading%s">%s</string>\n' % (gfs.key(n), n) for _, n in gfs.READINGS)
+                    + gfs.STEPS_AS_STRINGS
                     + "</strings>")
     files["resources/strings/strings.xml"] = st
 
@@ -98,7 +99,7 @@ import Toybox.WatchUi;
 
 // The three readings in the watch's own settings menu, after the looks and
 // colours (Choices): the phone app's lists, writing the same properties,
-// None first.
+// None first; then whether Steps shows the steps or the distance walked.
 module ReadingChoices {
 
     // The readings' slots' defaults, as Complications.Type numbers
@@ -108,15 +109,25 @@ module ReadingChoices {
         var names = Choices.strings([%s] as Array<ResourceId>);
         var types = [%s] as Array<Number>;
         return [
-%s
+%s,
+            [Choices.load(Rez.Strings.StepsAsTitle), "StepsAs", Choices.strings([%s] as Array<ResourceId>), [0, 1] as Array<Number>]
         ] as Array<Lib.WatchMenu.Entry>;
     }
 }
 """ % (note, ", ".join(str(types[d]) for _, d, _ in places), ids, values,
        ",\n".join('            [Choices.load(Rez.Strings.Reading%dTitle), "Reading%d", names, types]' % (i + 1, i + 1)
-                  for i in range(len(places))))
+                  for i in range(len(places))),
+       ", ".join("Rez.Strings." + sid for sid in gfs.STEPS_AS_IDS))
     return files, mc
 
+
+# Whether a reading set to Steps shows the steps or the distance walked
+# (gen_face_settings.STEPS_AS): after the three readings
+STEPS_AS_SETTING = ('    <setting propertyKey="@Properties.StepsAs" title="@Strings.StepsAsTitle">\n'
+                    '        <settingConfig type="list">\n'
+                    + "".join('            <listEntry value="%d">@Strings.%s</listEntry>\n' % (i, sid)
+                              for i, sid in enumerate(gfs.STEPS_AS_IDS))
+                    + '        </settingConfig>\n    </setting>\n')
 
 PATHS = ("resources/configs/watchface.xml", "resources/settings/properties.xml",
          "resources/settings/settings.xml", "resources/strings/strings.xml")

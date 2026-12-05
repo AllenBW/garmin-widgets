@@ -426,6 +426,7 @@ module Lib {
         // Complications.Type or -1 for None, with the editor's over them in
         // the slots it changed last), read at the next update
         function reload(chosen as Array<Complications.Id?>) as Void {
+            Slots.readStepsAs();   // a Steps reading as the steps or the distance walked
             _fixed = null;
             take(chosen);
             follow();
@@ -493,7 +494,7 @@ module Lib {
         function sample(kind as Number) as Slots.Reading {
             var samples = {
                 Slots.ALTITUDE => ["1240", "FT", null, null, 0], Slots.HEART => ["72", "", 0.32, null, 0],
-                Slots.STEPS => ["8412", "", 0.84, null, 0], Slots.BATTERY => ["81", "%", 0.81, null, 0],
+                Slots.STEPS => Slots.sampleSteps("8412", 0.84), Slots.BATTERY => ["81", "%", 0.81, null, 0],
                 Slots.BODY => ["64", "", 0.64, null, 0], Slots.STRESS => ["28", "", 0.28, null, 0],
                 Slots.TEMPERATURE => ["46°", "", 0.55, null, 0], Slots.SUN => ["16:48", "", 0.62, null, -1],
                 Slots.PRESSURE => ["30.04", "INHG", null, null, 1], Slots.CALORIES => ["1846", "", null, null, 0],

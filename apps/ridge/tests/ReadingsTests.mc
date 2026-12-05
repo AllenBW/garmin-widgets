@@ -249,8 +249,8 @@ function testRidgeProChosenReadings(logger as Logger) as Boolean {
     ids = Lib.Picks.chosen(ReadingChoices.DEFAULTS);
     Test.assertMessage(ids[0] != null && ids[1] != null && ids[2] != null, "an editor never used is not three Nones");
     var menu = ReadingChoices.entries();
-    Test.assertMessage(menu.size() == 3 && "Reading3".equals(menu[2][1]) && (menu[0][3][0] as Number) == -1 && menu[0][2].size() == menu[0][3].size(),
-                       "the menu offers the three, None first");
+    Test.assertMessage(menu.size() == 4 && "Reading3".equals(menu[2][1]) && "StepsAs".equals(menu[3][1]) && (menu[0][3][0] as Number) == -1 && menu[0][2].size() == menu[0][3].size(),
+                       "the menu offers the three, None first, then steps or distance");
     Application.Storage.deleteValue(Sets.SOURCE);
     Application.Storage.deleteValue(Lib.Picks.ED_SEEN);
     Application.Storage.deleteValue(Lib.Picks.PH_SEEN);

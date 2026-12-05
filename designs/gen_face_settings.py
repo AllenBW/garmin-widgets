@@ -51,6 +51,42 @@ READINGS = [(18, "Heart rate"), (2, "Steps"), (1, "Watch battery"), (23, "Body B
             (42, "Sleep score"), (16, "Pressure"), (12, "Next calendar event")]
 TYPES = {n: t for t, n in READINGS}
 
+# Whether a reading set to Steps shows the steps or the distance walked
+# today (Lib.Slots.distance; a Rings reviewer's ask, 2026-12-04, and the
+# owner: every face that shows steps gets the choice). One setting for the
+# face, not an entry in each reading's list: the editor offers only the
+# watch's complications, and there is no day's distance among them, so
+# Steps chosen in either place shows the distance when this says so.
+STEPS_AS = [("StepsAsSteps", "Steps"), ("StepsAsDistance", "Distance walked")]
+STEPS_AS_IDS = [sid for sid, _ in STEPS_AS]
+STEPS_AS_TITLE = "Steps shown as"
+STEPS_AS_PROPERTY = ("    <!-- A reading set to Steps shows: 0 the steps, 1 the distance walked today (Lib.Slots.distance) -->\n"
+                     '    <property id="StepsAs" type="number">0</property>\n')
+STEPS_AS_STRINGS = (f'    <string id="StepsAsTitle">{STEPS_AS_TITLE}</string>\n'
+                    + "".join(f'    <string id="{sid}">{n}</string>\n' for sid, n in STEPS_AS))
+STEPS_AS_ENTRY = ("StepsAsTitle", "StepsAs", STEPS_AS_IDS, [0, 1])
+
+
+def add_steps_as(res, choices):
+    """The Neon Pros' "Steps shown as", put after their readings and before
+    the Lighting their generators' lighting() added, in the phone list, the
+    properties and the watch's menu (Choices.mc); run after lighting() and
+    before reset(), so Reset to defaults puts it back too"""
+    pairs = [(res / "settings/properties.xml", "    <!-- how a start lights", STEPS_AS_PROPERTY),
+             (res / "settings/settings.xml", '    <setting propertyKey="@Properties.Lighting"',
+              '    <setting propertyKey="@Properties.StepsAs" title="@Strings.StepsAsTitle">\n'
+              '        <settingConfig type="list">\n'
+              + "".join(f'            <listEntry value="{i}">@Strings.{sid}</listEntry>\n' for i, sid in enumerate(STEPS_AS_IDS))
+              + '        </settingConfig>\n    </setting>\n'),
+             (res / "strings/strings.xml", "</strings>", STEPS_AS_STRINGS),
+             (choices, "            [load(Rez.Strings.LightingTitle)",
+              '            [load(Rez.Strings.StepsAsTitle), "StepsAs", strings(['
+              + ", ".join("Rez.Strings." + sid for sid in STEPS_AS_IDS) + '] as Array<ResourceId>), [0, 1] as Array<Number>],\n')]
+    for path, at, text in pairs:
+        t = path.read_text()
+        assert t.count(at) == 1, (path, at)
+        path.write_text(t.replace(at, text + at))
+
 FACES = {
     "vessel": dict(
         name="Vessel",
@@ -129,6 +165,7 @@ def main(face):
     p += "    <!-- The readings as Complications.Type numbers -->\n"
     for i, (title, default) in enumerate(slots):
         p += f'    <!-- {title} -->\n    <property id="Reading{i + 1}" type="number">{TYPES[default]}</property>\n'
+    p += STEPS_AS_PROPERTY
     p += "    <!-- Standby turns into a dim red bedside clock during the watch's sleep hours -->\n"
     p += '    <property id="Bedside" type="boolean">true</property>\n</properties>\n'
     (res / "settings").mkdir(parents=True, exist_ok=True)
@@ -149,6 +186,7 @@ def main(face):
     s += lst("DataColor", "DataTitle", [(i, "Data" + n) for i, (n, _) in enumerate(DATA)])
     for i, (title, _) in enumerate(slots):
         s += lst(f"Reading{i + 1}", f"Slot{i + 1}Title", [(t, "Reading" + key(n)) for t, n in READINGS])
+    s += lst("StepsAs", "StepsAsTitle", list(enumerate(STEPS_AS_IDS)))
     s += '    <setting propertyKey="@Properties.Bedside" title="@Strings.BedsideTitle">\n'
     s += '        <settingConfig type="boolean"/>\n    </setting>\n</settings>\n'
     (res / "settings/settings.xml").write_text(s)
@@ -166,6 +204,7 @@ def main(face):
     st += "".join(f'    <string id="Data{n}">{n}</string>\n' for n, _ in DATA)
     st += "".join(f'    <string id="Slot{i + 1}Title">{t}</string>\n' for i, (t, _) in enumerate(slots))
     st += "".join(f'    <string id="Reading{key(n)}">{n}</string>\n' for _, n in READINGS)
+    st += STEPS_AS_STRINGS
     st += '    <string id="BedsideTitle">Bedside clock in standby during sleep hours</string>\n'
     st += SWITCH_STRINGS + "</strings>\n"
     (res / "strings").mkdir(parents=True, exist_ok=True)
@@ -177,6 +216,7 @@ def main(face):
                ("DataTitle", "DataColor", ["Data" + n for n, _ in DATA], list(range(len(DATA))))]
     entries += [(f"Slot{i + 1}Title", f"Reading{i + 1}", ["Reading" + key(n) for _, n in READINGS], [t for t, _ in READINGS])
                 for i in range(len(slots))]
+    entries.append(STEPS_AS_ENTRY)
     entries.append(("BedsideTitle", "Bedside", SWITCH, [True, False]))
     write_choices(face, f["name"], entries)
     print(f"{face}: {len(f['styles'])} styles, {len(slots)} slots")

@@ -19,6 +19,8 @@
     <property id="Reading4" type="number">2</property>
     <!-- Bottom right -->
     <property id="Reading5" type="number">13</property>
+    <!-- A reading set to Steps shows: 0 the steps, 1 the distance walked today (Lib.Slots.distance) -->
+    <property id="StepsAs" type="number">0</property>
     <!-- Standby turns into a dim red bedside clock during the watch's sleep hours -->
     <property id="Bedside" type="boolean">true</property>
 </properties>

@@ -12,4 +12,6 @@
     <property id="Reading2" type="number">18</property>
     <!-- the third reading: a Complications.Type, or -1 for none -->
     <property id="Reading3" type="number">13</property>
+    <!-- A reading set to Steps shows: 0 the steps, 1 the distance walked today (Lib.Slots.distance) -->
+    <property id="StepsAs" type="number">0</property>
 </properties>

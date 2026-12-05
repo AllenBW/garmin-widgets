@@ -113,6 +113,12 @@
             <listEntry value="12">@Strings.ReadingNextCalendarEvent</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.StepsAs" title="@Strings.StepsAsTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.StepsAsSteps</listEntry>
+            <listEntry value="1">@Strings.StepsAsDistance</listEntry>
+        </settingConfig>
+    </setting>
     <setting propertyKey="@Properties.Bedside" title="@Strings.BedsideTitle">
         <settingConfig type="boolean"/>
     </setting>

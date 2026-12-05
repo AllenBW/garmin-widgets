@@ -85,6 +85,6 @@ hero
 strip
     1-key 5-day 2-yours 4-looks 3-slots
 settings
-    Look; Map colours; Time colour; Left reading; Right reading; Third reading
+    Look; Map colours; Time colour; Left reading; Right reading; Third reading; Steps shown as
 pictures
-    7b2c9ab713495296
+    82c187ff184d589e

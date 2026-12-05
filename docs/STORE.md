@@ -242,7 +242,7 @@ high) and the minutes to your heart rate, each number sitting on its
 waterline, and the next sunrise or sunset at the foot. Pick any reading
 for each glass and the foot (complications from other apps too), any
 accent colour, a data colour and one of three typefaces, in the watch's
-own face editor, the face's settings on the watch or the phone app. Press and hold a reading to open it. A
+own face editor, the face's settings on the watch or the phone app. Press and hold a reading to open it. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app. A
 dim always-on mode keeps the waterlines, and a red bedside clock takes
 over during your sleep hours. To change the look, press and hold the
 time (the big numbers). Each hold moves to the next look and shows its
@@ -261,7 +261,7 @@ steps and the next sunrise or sunset. Choose each reading (complications
 from other apps too), any accent colour, a data colour and the typeface
 (a serif by default), in the watch's own face editor, the face's settings
 on the watch or the phone app.
-Press and hold a reading to open it. A dim always-on mode and a red
+Press and hold a reading to open it. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app. A dim always-on mode and a red
 bedside clock during your sleep hours. To change the look, press and
 hold the time (the big numbers). Each hold moves to the next look and
 shows its name for a moment where the date is: your own settings, high
@@ -278,7 +278,7 @@ with the minutes bright in front of them, the date and two readings
 tucked below (the next sunrise or sunset and the temperature). Choose
 the readings (complications from other apps too), any accent colour, a
 data colour and one of three typefaces, in the watch's own face editor,
-the face's settings on the watch or the phone app. A dim always-on mode and a red bedside clock during
+the face's settings on the watch or the phone app. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app. A dim always-on mode and a red bedside clock during
 your sleep hours. To change the look, press and hold the time (the big
 numbers). Each hold moves to the next look and shows its name for a
 moment where the date is: your own settings, high visibility in orange,
@@ -621,7 +621,7 @@ time, VO2 max for running, VO2 max for cycling, sleep score, pressure and
 the time of your next calendar event, most with a mark of their own; in the
 watch face editor, any reading the watch has, other apps' included. It
 begins with steps, heart rate, sunrise and sunset, altitude, temperature and
-Body Battery. Press and hold a reading to open it. To start again from
+Body Battery. Press and hold a reading to open it. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app. To start again from
 those, choose Reset to defaults in the face's settings.
 
 When the face comes back from a glance, an app or an activity, it shows the
@@ -684,7 +684,7 @@ altitude, Pulse Ox, respiration, sunrise and sunset, notifications, recovery
 time, VO2 max for running, VO2 max for cycling, sleep score, pressure and
 the time of your next calendar event, most with a mark of their own; in the
 watch face editor, any reading the watch has, other apps' included. Press
-and hold a reading to open it. To start again from the face's own readings
+and hold a reading to open it. Steps can show distance. To start again from the face's own readings
 and colours, choose Reset to defaults in the face's settings.
 
 When the face comes back from a glance, an app or an activity, it shows the
@@ -757,7 +757,7 @@ time, VO2 max for running, VO2 max for cycling, sleep score, pressure and
 the time of your next calendar event, most with a mark of their own; in the
 watch face editor, any reading the watch has, other apps' included. It
 begins with steps, heart rate, sunrise and sunset, altitude, temperature and
-Body Battery. Press and hold a reading to open it. To start again from
+Body Battery. Press and hold a reading to open it. Steps can show the distance walked. To start again from
 those, choose Reset to defaults in the face's settings.
 
 When the face comes back from a glance, an app or an activity, it shows the
@@ -821,7 +821,7 @@ than the Sun stands as a line under the two) in the phone app or the face's
 settings on the watch, or, on a watch with Garmin's face editor (Customize),
 from any reading the watch has, other apps' included; whichever you changed
 last is the one shown. Every reading is optional: leave one empty and
-nothing is drawn there. Press and hold a reading to open it.
+nothing is drawn there. Press and hold a reading to open it. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app.
 
 Sunlit is the map it begins with. Four more are the colours a topographic
 map prints its contours in, every fifth line an index contour in that colour
@@ -875,7 +875,7 @@ stands as a line under the two) in the phone app or the face's settings on
 the watch, or, on a watch with Garmin's face editor (Customize), from any
 reading the watch has, other apps' included; whichever you changed last is
 the one shown. Every reading is optional: leave one empty and nothing is
-drawn there. Press and hold a reading to open it.
+drawn there. Press and hold a reading to open it. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app.
 
 To change the look, press and hold the face away from the readings: your
 colours, high visibility in orange, blue or green, low light, or a new set
@@ -927,7 +927,7 @@ stands as a line under the two) in the phone app or the face's settings on
 the watch, or, on a watch with Garmin's face editor (Customize), from any
 reading the watch has, other apps' included; whichever you changed last is
 the one shown. Every reading is optional: leave one empty and nothing is
-drawn there. Press and hold a reading to open it.
+drawn there. Press and hold a reading to open it. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app.
 
 To change the look, press and hold the face away from the readings: your
 colours, high visibility in orange, blue or green, low light, or a new set
