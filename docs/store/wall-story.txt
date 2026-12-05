@@ -1,0 +1,71 @@
+1-key
+    A wall of digits made from your readings
+    the time is where they turn bright and bold
+    hours
+    minutes
+    date, month/day
+    next sunset or sunrise
+    time until it
+    temperature
+    heart rate
+    time and date
+    the sun
+    the weather
+    your body
+    Wall as it comes: free, with no ads
+2-yours
+    Yours to set
+    a colour set and a colour for the time, on the watch or in the phone app
+    8 colour sets
+    5 colours for the time
+    6 looks
+    Classic, as it comes
+    Gold, the time in ice
+    Ember, the time in bone
+    Orchard, the time in silver
+    Dusk, the time in blush
+    Sage, the time in sand
+    Smoke, the time in ice
+    Slate, the time in silver
+4-looks
+    Hold the time for another look
+    your own and five more
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    Your colors
+    Your colors
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    one of seven sets; every other week, one of seven muted ones
+5-wake
+    Lit, and always-on: the edges of the time
+    with the date and the sun, dim, shifted each minute
+    wrist raised
+    always-on
+6-small
+    And the rest
+    Set it on the watch, in Garmin's face editor on newer watches, or in the phone app
+    Press and hold a reading to open it
+    The dim digits are those readings, repeated; they refresh each hour
+    Every other week the daily look is muted; Muted weeks turns that off
+    The sun's times are your watch's own, for where it last knew you were
+    Free, with no ads, and nothing leaves your watch
+hero
+    Wall
+    8 colour sets
+    5 colours for the time
+    6 looks
+    A wall of digits made from your readings
+    Free, with no ads
+strip
+    1-key 5-wake 2-yours 4-looks 6-small
+settings
+    Look; Colors; Time and date; Muted weeks for the daily look
+pictures
+    f73e5ba0ae99b70a

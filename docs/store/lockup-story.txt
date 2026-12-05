@@ -1,0 +1,76 @@
+1-key
+    Rows of numbers to the edge of the screen
+    set like a wood-type poster, the end digits bent to the circle
+    date, month/day
+    next sunset or sunrise
+    time
+    heart rate
+    today's high
+    temperature
+    time until it
+    watch battery
+    steps
+    Body Battery
+    today's low
+    time and date
+    the sun
+    the weather
+    your body
+    Lockup as it comes: free, with no ads
+2-yours
+    Yours to set
+    a colour set and a colour for the time, on the watch or in the phone app
+    8 colour sets
+    5 colours for the time
+    6 looks
+    Gold, the time in ice
+    Ember, the time in bone
+    Orchard, the time in silver
+    Dusk, the time in blush
+    Sage, the time in sand
+    Smoke, the time in ice
+    Slate, the time in silver
+    as it comes
+4-looks
+    Hold the time for another look
+    your own and five more
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    Your colors
+    Your colors
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    one of seven sets; every other week, one of seven muted ones
+5-wake
+    Raise your wrist: the changed digits roll
+    to what they are now; the rest stay still
+    wrist raised
+    always-on
+6-small
+    And the rest
+    Set it on the watch, in Garmin's face editor on newer watches, or in the phone app
+    Press and hold a reading to open it
+    Rolling digits can be turned off, on the watch or in the phone app
+    Every other week the daily look is muted; Muted weeks turns that off
+    The sun's times are your watch's own, for where it last knew you were
+    Free, with no ads, and nothing leaves your watch
+hero
+    Lockup
+    8 colour sets
+    5 colours for the time
+    6 looks
+    Rows of numbers to the edge of the screen
+    Raise your wrist: the digits that changed roll
+    Free, with no ads
+strip
+    1-key 5-wake 2-yours 4-looks 6-small
+settings
+    Look; Colors; Time and date; Muted weeks for the daily look; Rolling digits
+pictures
+    979b5148c3f7bb31

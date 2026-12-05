@@ -10,5 +10,6 @@ base.Lib.annotations = aod;fmt;sun;daily;slots;ink;look;numbers;config;watchmenu
 
 # A build with sample readings for screenshots:
 #   CIQ_JUNGLE="monkey.jungle;sample.jungle" scripts/build.sh wall <device>
+# or held in low power mode (sample-standby.jungle), the store's image of always-on
 # Normal builds leave the samples out.
-base.excludeAnnotations = sample
+base.excludeAnnotations = sample;standby;lit

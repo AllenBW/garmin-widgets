@@ -101,8 +101,8 @@ altitude and the pressure trend (left out while you climb or descend).
 Choose the sky: Clear, Summer, Winter, Azure, Desert or Dusk, each its own
 night, day and golden hours on the ring, and a colour for the time and the
 sun hand (white, sunlight, moonlight, amber or alpenglow), in the phone
-app, in the face's settings on the watch, or in the watch's own face
-editor. To change the look, press and hold anywhere on the face. Each hold
+app, in the face's settings on the watch, or in Garmin's face editor on
+newer watches. To change the look, press and hold anywhere on the face. Each hold
 moves to the next look and shows its name for a moment in place of the
 light left: your own sky, high visibility in orange, then blue, then green
 (the daylight fluorescent, the text white), low light for a dark room
@@ -141,8 +141,8 @@ watch from your last known position. No phone needed. Choose the sky:
 Clear, Red light (every star, line and letter red, the way astronomers
 keep their eyes used to the dark), Moonlit, Desert or Aurora, and a colour
 for the time (white, starlight, moonlight, red light or aurora), in the
-phone app, in the face's settings on the watch, or in the watch's own face
-editor. To change the look, press and hold anywhere on the face. Each hold
+phone app, in the face's settings on the watch, or in Garmin's face editor on
+newer watches. To change the look, press and hold anywhere on the face. Each hold
 moves to the next look and shows its name for a moment where the date is:
 your own sky, high visibility in orange, then blue, then green (white
 stars, the horizon fluorescent), low light for a dark room (the stars in
@@ -159,7 +159,7 @@ your next calendar event fall. Choose the sky: Clear, Storm, Ocean, Dusk
 or Winter (the rain as falling snow), each its own dry hours, dark hours,
 rain and sun marks, and a colour for the time and the hand (white,
 moonlight, sunlight, rain or amber), in the phone app, in the face's
-settings on the watch, or in the watch's own face editor. To change the
+settings on the watch, or in Garmin's face editor on newer watches. To change the
 look, press and hold anywhere on the face. Each hold moves to the next
 look and shows its name for a moment where the date is: your own sky,
 high visibility in orange, then blue, then green (the rain fluorescent,
@@ -241,8 +241,8 @@ readings: the hours fill to the temperature (between today's low and
 high) and the minutes to your heart rate, each number sitting on its
 waterline, and the next sunrise or sunset at the foot. Pick any reading
 for each glass and the foot (complications from other apps too), any
-accent colour, a data colour and one of three typefaces, in the watch's
-own face editor, the face's settings on the watch or the phone app. Press and hold a reading to open it. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app. A
+accent colour, a data colour and one of three typefaces, in Garmin's face
+editor on newer watches, the face's settings on the watch or the phone app. Press and hold a reading to open it. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app. A
 dim always-on mode keeps the waterlines, and a red bedside clock takes
 over during your sleep hours. To change the look, press and hold the
 time (the big numbers). Each hold moves to the next look and shows its
@@ -259,7 +259,7 @@ middle, the date and five readings set round the rim in capitals inside
 a beaded edge: the weather, the barometer with its trend, heart rate,
 steps and the next sunrise or sunset. Choose each reading (complications
 from other apps too), any accent colour, a data colour and the typeface
-(a serif by default), in the watch's own face editor, the face's settings
+(a serif by default), in Garmin's face editor on newer watches, the face's settings
 on the watch or the phone app.
 Press and hold a reading to open it. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app. A dim always-on mode and a red
 bedside clock during your sleep hours. To change the look, press and
@@ -277,7 +277,7 @@ and quiet, cropped by the edge of the screen and tinted by your accent,
 with the minutes bright in front of them, the date and two readings
 tucked below (the next sunrise or sunset and the temperature). Choose
 the readings (complications from other apps too), any accent colour, a
-data colour and one of three typefaces, in the watch's own face editor,
+data colour and one of three typefaces, in Garmin's face editor on newer watches,
 the face's settings on the watch or the phone app. A reading set to Steps can show the distance walked instead: Steps shown as, in the face's settings on the watch or the phone app. A dim always-on mode and a red bedside clock during
 your sleep hours. To change the look, press and hold the time (the big
 numbers). Each hold moves to the next look and shows its name for a
@@ -289,8 +289,12 @@ the phone app picks one too.
 
 **Blocks** (Watch face). Hi, I'm Allen. See what's coming at https://allenbw.github.io/soon or try one at random: https://allenbw.github.io/random
 
-The whole screen in numbers, with no labels: the
-hours large in the upper left and the minutes in the lower right, every
+The whole screen in numbers, with no labels: colour tells them apart.
+Eight colour sets, five colours for the time and date, and six looks, all
+set on the watch or in the phone app. Free, with no ads, and nothing leaves
+your watch.
+
+The hours large in the upper left and the minutes in the lower right, every
 other reading fitted into the corners, each as large as the curve of the
 screen allows. The key image among the screenshots names every number; here
 it is in words.
@@ -307,7 +311,7 @@ Colour tells the families apart: white for the time and date, amber for the
 sun, blue for the weather, rose for your body. Choose your colours as a set
 that keeps the four families apart (Classic, Gold, Ember, Orchard, Dusk,
 Sage, Smoke or Slate) and a colour for the time and date (Bone, Silver,
-Sand, Ice or Blush), in the watch's own face editor, the face's settings
+Sand, Ice or Blush), in Garmin's face editor on newer watches, the face's settings
 on the watch or the phone app. Press and hold a reading to
 open it. To change the look, press and hold the time (the big numbers). Each
 hold moves to the next look and shows its name for a moment: your own
@@ -318,8 +322,13 @@ shifts each minute.
 
 **Wall** (Watch face). Hi, I'm Allen. Everything I make, and what's next: https://allenbw.github.io/soon
 
-A wall of small digits, all taken from your readings,
-with the time as large as the screen made of the brightest of them. The key
+A wall of digits made from your readings, the time where they turn bright
+and bold. Eight colour sets, five colours for the time and date, and six looks, all
+set on the watch or in the phone app. Free, with no ads, and nothing leaves
+your watch.
+
+The small digits are all taken from your readings, and the time, as large
+as the screen, is made of the brightest of them. The key
 image among the screenshots names every number; here it is in words.
 
 The two big shapes: the hours above and the minutes below, where the small
@@ -332,7 +341,7 @@ The small digits everywhere else are those same readings, repeated as
 
 Choose your colours as a set that keeps the families apart (Classic, Gold,
 Ember, Orchard, Dusk, Sage, Smoke or Slate) and a colour for the time and
-date (Bone, Silver, Sand, Ice or Blush), in the watch's own face editor,
+date (Bone, Silver, Sand, Ice or Blush), in Garmin's face editor on newer watches,
 the face's settings on the watch or the phone app. In the high visibility
 looks the time turns solid colour with black digits through it.
 Press and hold a reading to open it. To change the look, press
@@ -340,13 +349,19 @@ and hold the time (the big numbers). Each hold moves to the next look and
 shows its name for a moment: your own colours, high visibility in orange,
 then blue, then green, low light for a dark room, a new look each day, and
 back to your own. The Look setting in the phone app picks one too. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps
-only the digits along the edges of the time.
+the digits along the edges of the time, with the date and the next sunset
+or sunrise, shifted each minute.
 
 **Lockup** (Watch face). Made by Allen. Try a face you haven't seen: https://allenbw.github.io/random
 
-Rows of numbers stacked like a wood-type poster,
-reaching the edge of the screen all the way round, in block numerals of its
-own whose end digits bend to follow the circle. No labels: size, weight and
+Rows of numbers to the edge of the screen, set like a wood-type poster.
+Raise your wrist and the digits that changed since you last looked roll to
+what they are now. Eight colour sets, five colours for the time and date, and six looks, all
+set on the watch or in the phone app. Free, with no ads, and nothing leaves
+your watch.
+
+The rows reach the edge of the screen all the way round, in block numerals
+of its own whose end digits bend to follow the circle. No labels: size, weight and
 colour tell them apart. The key image among the screenshots names every
 number; here it is in words, top to bottom.
 
@@ -365,7 +380,7 @@ turns that off. Press and hold a reading to open it. To change the look,
 press and hold the time (the big numbers). Each hold moves to the next look
 and shows its name for a moment: your own colours, high visibility in
 orange, then blue, then green, low light for a dark room, a new look each
-day, and back to your own. The Look setting in the phone app picks one too. Choose your own look's colours as a set that keeps the four families apart (Classic, Gold, Ember, Orchard, Dusk, Sage, Smoke or Slate) and a colour for the time and date (Bone, Silver, Sand, Ice or Blush), in the watch's own face editor, the face's settings on the watch or the phone app. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones.
+day, and back to your own. The Look setting in the phone app picks one too. Choose your own look's colours as a set that keeps the four families apart (Classic, Gold, Ember, Orchard, Dusk, Sage, Smoke or Slate) and a colour for the time and date (Bone, Silver, Sand, Ice or Blush), in Garmin's face editor on newer watches, the face's settings on the watch or the phone app. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones.
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode
 that draws the date, the sun, the time and the temperature as outlines and
 shifts each minute.
@@ -382,7 +397,7 @@ lights the hours and leaves the minutes in shadow. Five views: the original
 in Roboto, or zoomed in where the bezel cuts the leaves, in League Gothic,
 Antonio, Bebas Neue or Roboto. The leaves come in black, navy, oxblood,
 forest, teak or slate, the digits in white, cream, amber, lemon or ice. The
-view and the colours in the watch's own face editor, the face's settings
+view and the colours in Garmin's face editor on newer watches, the face's settings
 on the watch or the phone app. To change the look, press and hold the
 face. Each hold moves to the next look and shows its name for a moment
 where the date is: your own leaves, high visibility in orange, then blue,
@@ -394,10 +409,14 @@ digits as outlines and shifts each minute.
 
 **Ticker** (Watch face). Hi, I'm Allen. See what's coming at https://allenbw.github.io/soon or try one at random: https://allenbw.github.io/random
 
-The time as a tape of minutes across the middle,
-in block numerals, with the minute before it just showing at the edge.
-Raise your wrist and the minutes you missed run past, then the tape stops
-on now. A thin tape of readings runs above and below, the one in the
+The time as a tape of minutes, with a tape of readings above and below.
+Raise your wrist and the minutes you missed run past. Eight colour sets, five colours for the time and date, and six looks, all
+set on the watch or in the phone app. Free, with no ads, and nothing leaves
+your watch.
+
+The tape of minutes runs across the middle in block numerals, the minute
+before it just showing at the edge; once the minutes you missed have run
+past, it stops on now. A thin tape of readings runs above and below, the one in the
 middle bright. When a reading has changed since you last looked, its tape
 turns to it and only the digits that changed slide into place; if nothing
 changed, nothing moves. No labels: the key image among the screenshots
@@ -417,16 +436,21 @@ Learn the four and the face reads at a glance with no labels at all.
 reading in the middle of a tape to open it. To change the look, press and hold the time (the big numbers). Each hold moves to the next look
 and shows its name for a moment: your own colours, high visibility in
 orange, then blue, then green, low light for a dark room, a new look each
-day, and back to your own. The Look setting in the phone app picks one too. Choose your own look's colours as a set that keeps the four families apart (Classic, Gold, Ember, Orchard, Dusk, Sage, Smoke or Slate) and a colour for the time and date (Bone, Silver, Sand, Ice or Blush), in the watch's own face editor, the face's settings on the watch or the phone app. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones.
+day, and back to your own. The Look setting in the phone app picks one too. Choose your own look's colours as a set that keeps the four families apart (Classic, Gold, Ember, Orchard, Dusk, Sage, Smoke or Slate) and a colour for the time and date (Bone, Silver, Sand, Ice or Blush), in Garmin's face editor on newer watches, the face's settings on the watch or the phone app. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones.
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode
 that draws the time and two readings as outlines and shifts each
 minute.
 
 **Shuttle** (Watch face). Hi, I'm Allen. Everything I make, and what's next: https://allenbw.github.io/soon
 
-Rows of numbers stacked like a wood-type poster,
-reaching the edge of the screen all the way round, in block numerals whose
-end digits bend to follow the circle. When a number has changed since you
+Rows of numbers whose digits slide: raise your wrist and only what changed
+since you last looked moves. Eight colour sets, five colours for the time and date, and six looks, all
+set on the watch or in the phone app. Free, with no ads, and nothing leaves
+your watch.
+
+The rows are stacked like a wood-type poster, reaching the edge of the
+screen all the way round, in block numerals whose end digits bend to follow
+the circle. When a number has changed since you
 last looked, only its changed digits move: each slides sideways out of its
 own slot as the new one slides in behind it, units first, the rows
 alternating direction. If nothing changed, nothing moves. No labels: the
@@ -448,17 +472,20 @@ Learn the four and the face reads at a glance with no labels at all.
 reading to open it. To change the look, press and hold the time (the big numbers). Each hold moves to the next look
 and shows its name for a moment: your own colours, high visibility in
 orange, then blue, then green, low light for a dark room, a new look each
-day, and back to your own. The Look setting in the phone app picks one too. Choose your own look's colours as a set that keeps the four families apart (Classic, Gold, Ember, Orchard, Dusk, Sage, Smoke or Slate) and a colour for the time and date (Bone, Silver, Sand, Ice or Blush), in the watch's own face editor, the face's settings on the watch or the phone app. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones.
+day, and back to your own. The Look setting in the phone app picks one too. Choose your own look's colours as a set that keeps the four families apart (Classic, Gold, Ember, Orchard, Dusk, Sage, Smoke or Slate) and a colour for the time and date (Bone, Silver, Sand, Ice or Blush), in Garmin's face editor on newer watches, the face's settings on the watch or the phone app. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones.
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode
 that draws the date, the sun, the time and the temperature as outlines and
 shifts each minute.
 
 **Orb** (Watch face). Made by Allen. Try a face you haven't seen: https://allenbw.github.io/random
 
-Rows of numbers printed round a globe, crowding and
-dimming toward its edge. When a number has changed since you last looked,
-each changed digit turns like a small globe of its own, the new number
-coming round from behind; when most of a row has changed, the whole row
+Rows of numbers round a globe. Raise your wrist and each digit that changed
+since you last looked turns like a small globe of its own. Eight colour sets, five colours for the time and date, and six looks, all
+set on the watch or in the phone app. Free, with no ads, and nothing leaves
+your watch.
+
+The rows are printed round the globe, crowding and dimming toward its edge.
+Each changed digit's new number comes round from behind; when most of a row has changed, the whole row
 turns, each at its own pace. If nothing changed, nothing moves. No labels:
 the key image among the screenshots names every number; here it is in
 words, top to bottom.
@@ -478,7 +505,7 @@ Learn the four and the face reads at a glance with no labels at all.
 reading to open it. To change the look, press and hold the time (the big numbers). Each hold moves to the next look
 and shows its name for a moment: your own colours, high visibility in
 orange, then blue, then green, low light for a dark room, a new look each
-day, and back to your own. The Look setting in the phone app picks one too. Choose your own look's colours as a set that keeps the four families apart (Classic, Gold, Ember, Orchard, Dusk, Sage, Smoke or Slate) and a colour for the time and date (Bone, Silver, Sand, Ice or Blush), in the watch's own face editor, the face's settings on the watch or the phone app. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones.
+day, and back to your own. The Look setting in the phone app picks one too. Choose your own look's colours as a set that keeps the four families apart (Classic, Gold, Ember, Orchard, Dusk, Sage, Smoke or Slate) and a colour for the time and date (Bone, Silver, Sand, Ice or Blush), in Garmin's face editor on newer watches, the face's settings on the watch or the phone app. Every other week, from Monday, the daily look turns muted: seven softer sets in the same four families. Turn off Muted weeks in the phone app to keep the bright ones.
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode
 that draws the date, the sun, the time and the temperature as outlines, the
 globe turning a little each minute.

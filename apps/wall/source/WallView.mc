@@ -118,6 +118,23 @@ class WallView extends WatchUi.WatchFace {
         _log = new Lib.Timing.Log("Wall");
         _burnIn = Lib.Aod.required();
         reloadSettings();
+        holdStandby();
+    }
+
+    // sample-standby.jungle: low power mode held, which the simulator cannot be
+    // put into from a script (the store's image of always-on)
+    (:live)
+    private function holdStandby() as Void {
+    }
+
+    (:sample, :lit)
+    private function holdStandby() as Void {
+    }
+
+    (:sample, :standby)
+    private function holdStandby() as Void {
+        _awake = false;
+        _burnIn = true;
     }
 
     function reloadSettings() as Void {

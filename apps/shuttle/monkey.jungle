@@ -12,5 +12,8 @@ base.barrelPath = ../../lib/monkey.jungle
 #   CIQ_JUNGLE="monkey.jungle;sample.jungle" scripts/build.sh shuttle <device>
 # and one whose sample moves every minute, for a watchdog run:
 #   CIQ_JUNGLE="monkey.jungle;sample-move.jungle" scripts/build.sh shuttle <device>
+# held in low power mode (sample-standby.jungle), or woken from seven minutes
+# away and held 150, 330, 520 or 760 ms in (sample-wake-1 to -4.jungle): the
+# store's images of always-on and of the wake
 # Normal builds leave the samples out.
-base.excludeAnnotations = sample;moving
+base.excludeAnnotations = sample;moving;standby;lit;held1;held2;held3;held4;heldwake

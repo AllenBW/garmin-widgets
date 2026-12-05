@@ -87,6 +87,76 @@ class OrbView extends WatchUi.WatchFace {
         _burnIn = Lib.Aod.required();
         _pacer = new Lib.Motion.Pacer(PERIOD, MOST);
         reloadSettings();
+        holdStandby();
+    }
+
+    // The store's images of the wake and of always-on:
+    // sample builds that wake on their first frame from the readings of seven
+    // minutes before and hold the turns `turnAt()` ms in (sample-wake-1 to -4),
+    // or hold low power mode (sample-standby). Every other build: no hold.
+    (:unheld)
+    private function turnAt() as Number {
+        return -1;
+    }
+
+    (:held1)
+    private function turnAt() as Number {
+        return 200;
+    }
+
+    (:held2)
+    private function turnAt() as Number {
+        return 450;
+    }
+
+    (:held3)
+    private function turnAt() as Number {
+        return 750;
+    }
+
+    (:held4)
+    private function turnAt() as Number {
+        return 1100;
+    }
+
+    (:unheld)
+    private function startHeld() as Void {
+    }
+
+    (:heldwake) private var _heldStarted as Boolean = false;
+
+    (:heldwake)
+    private function startHeld() as Void {
+        if (_heldStarted || _values.size() <= TIME) {
+            return;
+        }
+        _heldStarted = true;
+        var seen = _values.slice(null, null);
+        seen[Lib.Numbers.COUNTDOWN] = "4:51";
+        seen[BATTERY] = "88%";
+        seen[Lib.Numbers.MINUTES] = "31";
+        seen[TIME] = "14:31";
+        seen[Lib.Numbers.HEART] = "88";
+        seen[Lib.Numbers.STEPS] = "5980";
+        seen[Lib.Numbers.BODY] = "83";
+        seen[Lib.Numbers.TEMP] = "45°";
+        _asleep = seen;
+        _waking = true;
+    }
+
+    (:live)
+    private function holdStandby() as Void {
+    }
+
+    (:sample, :lit)
+    private function holdStandby() as Void {
+    }
+
+    (:sample, :standby)
+    private function holdStandby() as Void {
+        _awake = false;
+        _burnIn = true;
+        _pacer.onEnterSleep();
     }
 
     function reloadSettings() as Void {
@@ -381,9 +451,19 @@ class OrbView extends WatchUi.WatchFace {
             _pacer.want(false);
             return;
         }
-        _t += step;
-        if (_waking) {
-            woke();
+        startHeld();
+        var hold = turnAt();
+        if (hold >= 0) {
+            if (_waking) {
+                _t = 0;                   // planned from 0 and held: a plan made at the held time would never move
+                woke();
+            }
+            _t = hold;
+        } else {
+            _t += step;
+            if (_waking) {
+                woke();
+            }
         }
         demo();
         var titled = _awake && Lib.Look.shown();

@@ -11,6 +11,9 @@ base.Lib.annotations = aod;fmt;sun;daily;slots;ink;config;look;watchmenu;numbers
 # A build with sample readings for screenshots, held still (sample.jungle),
 # or with a wake every few seconds and each motion's cost logged
 # (sample-motion.jungle):
+# held in low power mode (sample-standby.jungle), or woken from seven minutes
+# away and held 200, 450, 750 or 1100 ms into the turns (sample-wake-1 to
+# -4.jungle): the store's images of always-on and of the wake
 #   CIQ_JUNGLE="monkey.jungle;sample.jungle" scripts/build.sh orb <device>
 # Normal builds leave the samples out.
-base.excludeAnnotations = sample;still;demo
+base.excludeAnnotations = sample;still;demo;standby;lit;heldwake;held1;held2;held3;held4

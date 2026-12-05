@@ -1,0 +1,2 @@
+# The sample woken from seven minutes away and held 210 ms into the roll (see monkey.jungle)
+base.excludeAnnotations = live;standby;unheld;held1;held2;held4

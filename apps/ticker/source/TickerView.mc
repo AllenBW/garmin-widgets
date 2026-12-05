@@ -335,6 +335,34 @@ class TickerView extends WatchUi.WatchFace {
     private function holdStandby() as Void {
     }
 
+    // How far into the wake a sample holds it, in ms (sample-wake-1 to -4.jungle:
+    // the store's image of the wake); -1, the
+    // wake runs, in every other build
+    (:unheld)
+    private function moveAt() as Number {
+        return -1;
+    }
+
+    (:held1)
+    private function moveAt() as Number {
+        return 300;
+    }
+
+    (:held2)
+    private function moveAt() as Number {
+        return 700;
+    }
+
+    (:held3)
+    private function moveAt() as Number {
+        return 1100;
+    }
+
+    (:held4)
+    private function moveAt() as Number {
+        return 1500;
+    }
+
     // sample-standby.jungle: low power mode held, which the simulator cannot
     // be put into from a script
     (:sample, :standby)
@@ -380,8 +408,8 @@ class TickerView extends WatchUi.WatchFace {
         if (steps == 0 && !differs(shown, _values)) {
             return;
         }
-        if (_motion && _pacer.awake) {
-            if (_pacer.proven()) {
+        if (_motion && (_pacer.awake || moveAt() >= 0)) {
+            if (_pacer.proven() || moveAt() >= 0) {         // a sample held mid-wake starts at once
                 start(shown, minute, steps);
             }
             return;
@@ -537,9 +565,14 @@ class TickerView extends WatchUi.WatchFace {
         }
         var move = _move;
         if (move != null) {
-            move.t += gap;
-            if (move.done()) {
-                land(move);
+            var hold = moveAt();
+            if (hold >= 0) {
+                move.t = hold;            // a sample held at a moment of the wake: it never lands
+            } else {
+                move.t += gap;
+                if (move.done()) {
+                    land(move);
+                }
             }
         }
         if (_move == null) {

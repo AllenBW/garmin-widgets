@@ -1,2 +1,2 @@
 # Sample readings in place of the live ones, the face at rest (see monkey.jungle)
-base.excludeAnnotations = live;wake;standby
+base.excludeAnnotations = live;wake;standby;held1;held2;held3;held4

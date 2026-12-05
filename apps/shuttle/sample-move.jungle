@@ -2,4 +2,4 @@
 # minutes before, and a heart rate that changes every four seconds, with
 # each move's frames and draw times logged (ShuttleView's measure), for a
 # watchdog run on the simulator (see monkey.jungle)
-base.excludeAnnotations = live;still
+base.excludeAnnotations = live;still;standby;held1;held2;held3;held4;heldwake

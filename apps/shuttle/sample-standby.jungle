@@ -1,0 +1,2 @@
+# The sample held in low power mode, which the simulator cannot be put into from a script (see monkey.jungle)
+base.excludeAnnotations = live;moving;lit;held1;held2;held3;held4;heldwake

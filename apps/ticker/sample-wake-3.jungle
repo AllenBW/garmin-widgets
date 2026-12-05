@@ -1,0 +1,2 @@
+# The sample wake (seven minutes away, see sample-wake.jungle) held 1100 ms in (see monkey.jungle)
+base.excludeAnnotations = live;rested;standby;unheld;held1;held2;held4

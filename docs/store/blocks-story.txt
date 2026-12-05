@@ -1,0 +1,75 @@
+1-key
+    The whole screen in numbers
+    no labels: each as large as the curve of the screen allows
+    hours, 24-hour
+    date, month/day
+    heart rate
+    temperature
+    today's high and low
+    steps
+    altitude
+    minutes
+    time until it
+    next sunset or sunrise
+    wind speed
+    Body Battery
+    time and date
+    the sun
+    the weather
+    your body
+    Blocks as it comes: free, with no ads
+2-yours
+    Yours to set
+    a colour set and a colour for the time, on the watch or in the phone app
+    8 colour sets
+    5 colours for the time
+    6 looks
+    Gold, the time in ice
+    Ember, the time in bone
+    Orchard, the time in silver
+    Dusk, the time in blush
+    Sage, the time in sand
+    Smoke, the time in ice
+    Slate, the time in silver
+    as it comes
+4-looks
+    Hold the time for another look
+    your own and five more
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    Your colors
+    Your colors
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    one of seven sets; every other week, one of seven muted ones
+5-wake
+    Lit, and always-on: the main numbers as outlines
+    the time, the date, the sun and two readings, dim, shifted each minute
+    wrist raised
+    always-on
+6-small
+    And the rest
+    Set it on the watch, in Garmin's face editor on newer watches, or in the phone app
+    Press and hold a reading to open it
+    Every other week the daily look is muted; Muted weeks turns that off
+    The sun's times are your watch's own, for where it last knew you were
+    Free, with no ads, and nothing leaves your watch
+hero
+    Blocks
+    8 colour sets
+    5 colours for the time
+    6 looks
+    The whole screen in numbers
+    Free, with no ads
+strip
+    1-key 5-wake 2-yours 4-looks 6-small
+settings
+    Look; Colors; Time and date; Muted weeks for the daily look
+pictures
+    868593ff870cf2fa

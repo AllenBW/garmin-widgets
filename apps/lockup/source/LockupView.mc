@@ -79,6 +79,75 @@ class LockupView extends WatchUi.WatchFace {
             _rollAt[i] = 0;
         }
         reloadSettings();
+        holdStandby();
+    }
+
+    // The store's images of the wake and of always-on:
+    // sample builds that wake on their first frame from the readings of seven
+    // minutes before and hold the roll `rollAt()` ms in (sample-wake-1 to -4),
+    // or hold low power mode (sample-standby). Every other build: no hold.
+    (:unheld)
+    private function rollAt() as Number {
+        return -1;
+    }
+
+    (:held1)
+    private function rollAt() as Number {
+        return 50;
+    }
+
+    (:held2)
+    private function rollAt() as Number {
+        return 130;
+    }
+
+    (:held3)
+    private function rollAt() as Number {
+        return 210;
+    }
+
+    (:held4)
+    private function rollAt() as Number {
+        return 300;
+    }
+
+    (:unheld)
+    private function startHeld() as Void {
+    }
+
+    (:heldwake) private var _heldStarted as Boolean = false;
+
+    (:heldwake)
+    private function startHeld() as Void {
+        if (_heldStarted || _values.size() < KEYS) {
+            return;
+        }
+        _heldStarted = true;
+        var seen = _values.slice(null, null);
+        seen[Lib.Numbers.MINUTES] = "31";
+        seen[TIME] = "14:31";
+        seen[Lib.Numbers.COUNTDOWN] = "4:51";
+        seen[Lib.Numbers.HEART] = "88";
+        seen[Lib.Numbers.STEPS] = "5980";
+        seen[Lib.Numbers.BODY] = "83";
+        seen[Lib.Numbers.TEMP] = "45°";
+        seen[BATTERY] = "88%";
+        _asleep = seen;
+        _waking = true;
+    }
+
+    (:live)
+    private function holdStandby() as Void {
+    }
+
+    (:sample, :lit)
+    private function holdStandby() as Void {
+    }
+
+    (:sample, :standby)
+    private function holdStandby() as Void {
+        _awake = false;
+        _burnIn = true;
     }
 
     function reloadSettings() as Void {
@@ -379,6 +448,7 @@ class LockupView extends WatchUi.WatchFace {
             drawStandby(dc);
             return;
         }
+        startHeld();
         if (_waking) {
             woke();
         }
@@ -498,8 +568,9 @@ class LockupView extends WatchUi.WatchFace {
             r.dirty = false;
             var p = 1.0;
             if (from != null) {
-                var q = (t - _rollAt[k]) / (ROLL * 1.0);
-                if (q >= 1.0 || q < 0.0) {
+                var hold = rollAt();
+                var q = (hold >= 0) ? hold / (ROLL * 1.0) : (t - _rollAt[k]) / (ROLL * 1.0);
+                if (hold < 0 && (q >= 1.0 || q < 0.0)) {           // a sample held mid-roll never lands
                     _rollFrom[k] = null;
                     from = null;
                 } else {

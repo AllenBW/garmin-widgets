@@ -97,6 +97,64 @@ class ShuttleView extends WatchUi.WatchFace {
             _moved[i] = 0;
         }
         reloadSettings();
+        holdWake();
+        holdStandby();
+    }
+
+    // The store's images of the wake and of always-on:
+    // sample builds that start a wake on load from the readings of seven
+    // minutes before and hold it `rollAt()` ms in (sample-wake-1 to -4), or
+    // hold low power mode (sample-standby). Every other build: no hold.
+    (:unheld)
+    private function holdWake() as Void {
+    }
+
+    (:unheld)
+    private function rollAt() as Number {
+        return -1;
+    }
+
+    (:held1)
+    private function rollAt() as Number {
+        return 150;
+    }
+
+    (:held2)
+    private function rollAt() as Number {
+        return 330;
+    }
+
+    (:held3)
+    private function rollAt() as Number {
+        return 520;
+    }
+
+    (:held4)
+    private function rollAt() as Number {
+        return 760;
+    }
+
+    (:heldwake)                   // one annotation: a symbol is left out when any of its annotations is
+    private function holdWake() as Void {
+        // every value as it was seven minutes before, the time too (TIME, last): a wake that slid the
+        // readings and not the time would claim seven minutes passed and the clock stood still
+        _asleep = ["10/31", "14", "31", "19:22", "4:51", "45°", "52", "38", "88", "5980", "83", "1240", "12", "88%", "14:31"] as Array<String>;
+        _waking = true;
+    }
+
+    (:live)
+    private function holdStandby() as Void {
+    }
+
+    (:sample, :lit)
+    private function holdStandby() as Void {
+    }
+
+    (:sample, :standby)
+    private function holdStandby() as Void {
+        _awake = false;
+        _burnIn = true;
+        _pacer.onEnterSleep();
     }
 
     function reloadSettings() as Void {
@@ -598,8 +656,9 @@ class ShuttleView extends WatchUi.WatchFace {
             r.dirty = false;
             var since = 0;
             if (from != null) {
-                since = t - _rollAt[k];
-                if (since < 0 || Lib.Motion.done(since - _tail[k], r.SLIDE)) {
+                var hold = rollAt();
+                since = (hold >= 0) ? hold : t - _rollAt[k];           // a sample held mid-wake never lands
+                if (hold < 0 && (since < 0 || Lib.Motion.done(since - _tail[k], r.SLIDE))) {
                     _rollFrom[k] = null;
                     from = null;
                 }
