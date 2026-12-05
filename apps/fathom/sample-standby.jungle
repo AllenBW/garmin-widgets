@@ -1,2 +1,2 @@
 # The sample moment held in low power mode: the standby look (see monkey.jungle)
-base.excludeAnnotations = live;nightshot;glowshot;awakeshot
+base.excludeAnnotations = live;nightshot;glowshot;awakeshot;afternoonshot

@@ -1,0 +1,60 @@
+1-key
+    The time as a neon sign
+    each numeral bent from one glass tube
+    the hours, a tube of your choosing
+    the minutes, another
+    the date, a third
+    Neon Sign as it comes: free, with no ads
+2-yours
+    Yours to set
+    a tube for each part, on the watch or in the phone app
+    16 tubes
+    3 parts, a tube each
+    6 looks
+    neon red, horizon blue, warm white
+    magenta, cobalt, lemon
+    green, coral, warm white
+    horizon blue, lavender, snow white
+    as it comes
+4-looks
+    Hold the face for another look
+    your own and five more
+    High visibility, red
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new set each day
+    Your tubes
+    Your tubes
+    High visibility, red
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new set each day
+    Downtown, Motel, Arcade, Diner, Rain, Orchid, Last Call
+5-wake
+    Raise your wrist: it lights like a tube
+    the numerals that changed since you last looked
+    wrist raised
+    always-on: the time alone
+6-small
+    And the rest
+    Set it on the watch, in Garmin's face editor on newer watches, or in the phone app
+    Asks for no permissions at all: nothing leaves your watch
+    A dim always-on mode that shifts each minute
+    12- or 24-hour, as your watch is set
+    Free, with no ads
+    Neon Sign Pro is this sign with six readings round it
+hero
+    Neon Sign
+    16 tubes
+    3 parts, a tube each
+    6 looks
+    Raise your wrist: changed numerals light like a tube
+    Free, with no ads, and asks for no permissions
+strip
+    1-key 5-wake 2-yours 4-looks 6-small
+settings
+    Look; The hours; The minutes; The date
+pictures
+    592b4e45bcd6079a

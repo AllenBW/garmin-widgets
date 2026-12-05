@@ -1,2 +1,2 @@
 # The sample night, 21:05, the Moon up (see monkey.jungle)
-base.excludeAnnotations = live;dayshot;glowshot;standbyshot
+base.excludeAnnotations = live;dayshot;glowshot;standbyshot;afternoonshot

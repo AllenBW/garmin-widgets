@@ -325,6 +325,7 @@ class SignView extends WatchUi.WatchFace {
         // struck until the face is known to be awake.
         var hold = strikeAt();
         if (hold >= 0) {
+            _late = false;        // a sample held mid-strike skips the start's first frame, which is what clears this; else no date
             _motion = 0;
             begin(["09", "26", texts[2]] as Array<String>, texts, false, titled);
             _motion = hold;       // struck at 0, seen at `hold`, and never settling

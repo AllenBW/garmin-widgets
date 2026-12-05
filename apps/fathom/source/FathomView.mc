@@ -277,6 +277,13 @@ class FathomView extends WatchUi.WatchFace {
         return [17, 5] as Array<Number>;
     }
 
+    // The afternoon, the light leaning the other way from the morning's (for
+    // the store's image of the day)
+    (:afternoonshot)
+    private function sampleClock() as Array<Number> {
+        return [14, 30] as Array<Number>;
+    }
+
     // For the tests: a moment at a place (zone: seconds east of UTC), or
     // nowhere known
     function setMoment(now as Number, dayStart as Number, zone as Number, lat as Float, lon as Float, located as Boolean,

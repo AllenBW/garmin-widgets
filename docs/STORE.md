@@ -18,7 +18,7 @@ the face on a fēnix 8 Pro; the words on them are in `<face>-story.txt`.
 | App | Store page | State |
 |---|---|---|
 | Strata | <https://apps.garmin.com/apps/b19aa78e-870c-4bdd-8060-1d9b9e0e6279> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (the looks); 1.0.3 the same day (about 18 KB less memory); 1.0.4 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.5 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.5 live since 2026-11-08; a moving cover 2026-11-15 (`strata-cover.png`: three of its colour sets); 1.0.6 on 2026-11-26 (faster to start and wake: the time first, nothing reloaded or redrawn that hasn't changed); 1.0.7 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.7 live since 2026-11-27; 1.0.8 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.9 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
-| Rings | <https://apps.garmin.com/apps/607da8f9-d15c-4116-982d-faa381de3d5f> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (the looks); 1.0.3 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.4 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.4 live since 2026-11-08; a moving cover 2026-11-15 (`rings-cover.png`: its colour sets); 1.0.5 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.5 live since 2026-11-27; 1.0.6 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.7 on 2026-11-29 (the notes on its own timing left out of the store build), live; 1.0.8 on 2026-12-04 (the number by the steps ring can be the steps instead of the distance, a reviewer's ask); in review |
+| Rings | <https://apps.garmin.com/apps/607da8f9-d15c-4116-982d-faa381de3d5f> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (the looks); 1.0.3 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.4 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.4 live since 2026-11-08; a moving cover 2026-11-15 (`rings-cover.png`: its colour sets); 1.0.5 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.5 live since 2026-11-27; 1.0.6 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.7 on 2026-11-29 (the notes on its own timing left out of the store build), live; 1.0.8 on 2026-12-04 (the number by the steps ring can be the steps instead of the distance, a reviewer's ask; the reply on the review, and `rings-steps.jpg` as the fifth screen image); in review |
 | Sauna and Steam | <https://apps.garmin.com/apps/a5da0e99-f413-4173-8cb2-54e90a7ab815> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (going in and going out each their own setting), 1.0.3 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.3 live since 2026-11-08; a moving cover 2026-11-15 (`sauna-cover.png`: its screens); 1.0.4 on 2026-11-19 (the glance's lines fit the Venu 4 41 mm's narrower row), in review |
 | Forage | <https://apps.garmin.com/apps/65afb30e-8950-471a-bfda-65b926d8828f> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
 | Today | <https://apps.garmin.com/apps/b954d6a3-123c-4d78-ac5b-f61db6fe90d9> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
@@ -485,25 +485,29 @@ globe turning a little each minute.
 
 **Neon Sign** (Watch face). Hi, I'm Allen. This is one of my Neon faces: https://allenbw.github.io/neon
 
-The time as a neon sign on a black wall: each
-numeral bent from one glass tube, the hours over the minutes, set a little
-left of centre with the dark left open around them. The tubes glow as neon
-does, a pale core with a soft halo in the tube's colour. The day and date
-sit to the right in a thinner tube. Nothing else is on the face.
+The time as a neon sign on a black wall: each numeral bent from one glass
+tube, the hours over the minutes, set a little left of centre with the dark
+left open around them. The tubes glow as neon does, a pale core with a soft
+halo in the tube's colour. The day and date sit to the right in a thinner
+tube. Nothing else is on the face. A tube of your choosing for the hours,
+the minutes and the date, from sixteen, and six looks, all set on the watch
+or in the phone app; free, with no ads, and it asks for no permissions at
+all.
 
-Like the art? Support me with Neon Sign Pro ($2.99), this sign with six readings of your choosing: https://allenbw.github.io/neonpro
+Like the art? Support me with Neon Sign Pro ($2.99), this sign with six
+readings of your choosing: https://allenbw.github.io/neonpro
 
 When you raise your wrist, any numeral that changed since you last looked
 comes on the way a tube lights: a stutter, a dim glow, then full. When the
 minute turns while you watch, the old numeral flickers out and the new one
 lights in its place.
 
-Every colour is one a sign shop can make. On the watch, in the
-face's settings or the watch face editor (Customize), or in the phone
-app, choose a tube
-for the hours, one for the minutes and one for the date, from sixteen tubes:
-rose, turquoise, amber, ruby, neon red, orange, coral, magenta, purple,
-lavender, cobalt, horizon blue, green, lemon, warm white and snow white.
+Every colour is one a sign shop can make. On the watch, in the face's
+settings or, where the watch has one, the watch face editor (Customize), or
+in the phone app, choose a tube for the hours, one for the minutes and one
+for the date, from sixteen tubes: rose, turquoise, amber, ruby, neon red,
+orange, coral, magenta, purple, lavender, cobalt, horizon blue, green,
+lemon, warm white and snow white.
 
 To change the look, press and hold the face. Each hold moves to the next
 look and shows its name for a moment: your own tubes, high visibility as a
@@ -515,33 +519,36 @@ back to your own. The Look setting in the phone app picks one too. 12- or
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
 Venu, vívoactive and more), with a dim always-on mode that draws the tubes
 thin with no glow and shifts each minute. Not for the Forerunner 165 and 70,
-whose screens can't carry the glow.
+which can't draw its glow.
 
 **Neon Edge** (Watch face). Made by Allen, one of three Neon faces: https://allenbw.github.io/neon
 
-The time in neon, and the numbers themselves
-left dark: only their edges are lit. Enormous numerals, the hours over the
-minutes, stand between two signs: every edge that faces the upper left glows
-in one tube and every edge that faces the lower right in another, and where
-an edge turns away from both there is no light at all. Each run is a real
-tube, one width from end to end with round ends, a pale core and a soft glow
-in its colour, on black. The date sits beside the time in thin tube of a
-third colour. Nothing else.
+The time in neon, and the numbers themselves left dark: only their edges are
+lit. Enormous numerals, the hours over the minutes, stand between two signs:
+every edge that faces the upper left glows in one tube and every edge that
+faces the lower right in another, and the date sits beside the time in a thin tube of a third colour. A tube of your choosing for each way the edges face
+and for the date, from sixteen, and six looks, all set on the watch or in
+the phone app; free, with no ads, and it asks for no permissions at all.
 
-If you'd like to support me, Neon Edge Pro ($2.99) adds six readings in a border of tube: https://allenbw.github.io/neonpro
+If you'd like to support me, Neon Edge Pro ($2.99) adds six readings in a
+border of tube: https://allenbw.github.io/neonpro
+
+Where an edge turns away from both signs there is no light at all. Each run
+is a real tube, one width from end to end with round ends, a pale core and a
+soft glow in its colour, on black. Nothing else is on the face.
 
 When you raise your wrist, any numeral that changed since you last looked
 comes on the way a tube lights: a stutter, a dim glow, then full. When the
 minute turns while you watch, the old numeral flickers out and the new one
 lights in its place.
 
-Every colour is one a sign shop can make. On the watch, in the
-face's settings or the watch face editor (Customize), or in the phone
-app, choose the tube
-for the edges facing the upper left, the tube for those facing the lower
-right and the tube for the date, from sixteen tubes: rose, turquoise, amber,
-ruby, neon red, orange, coral, magenta, purple, lavender, cobalt, horizon
-blue, green, lemon, warm white and snow white.
+Every colour is one a sign shop can make. On the watch, in the face's
+settings or, where the watch has one, the watch face editor (Customize), or
+in the phone app, choose the tube for the edges facing the upper left, the
+tube for those facing the lower right and the tube for the date, from
+sixteen tubes: rose, turquoise, amber, ruby, neon red, orange, coral,
+magenta, purple, lavender, cobalt, horizon blue, green, lemon, warm white
+and snow white.
 
 To change the look, press and hold the face. Each hold moves to the next
 look and shows its name for a moment: your own tubes, high visibility as a
@@ -556,25 +563,26 @@ thin with no glow and shifts each minute.
 
 **Neon Noir** (Watch face). Hi, I'm Allen. Noir has two Neon siblings: https://allenbw.github.io/neon
 
-An analog dial in neon on black. The hands are
-loops of glowing tube, the hour hand short and the minute hand long; the
-twelve is a pair of strokes and three, six and nine one each; the date is
-bent from the same thin tube and sits at three o'clock, stepping aside to
-nine or six when a hand comes by. Nothing else: no minor marks, no centre
-cap, no seconds.
+An analog dial in neon on black. The hands are loops of glowing tube, the
+hour hand short and the minute hand long; the twelve is a pair of strokes
+and three, six and nine one each; the date is bent from the same thin tube
+and sits at three o'clock, stepping aside to nine or six when a hand comes
+by. Nothing else. A tube of your choosing for each hand and for the markers
+and the date, from sixteen, and six looks, all set on the watch or in the
+phone app; free, with no ads, and it asks for no permissions at all.
 
-Enjoying it? Neon Noir Pro ($2.99) supports my work and sets six readings into the dial: https://allenbw.github.io/neonpro
+Enjoying it? Neon Noir Pro ($2.99) supports my work and sets six readings
+into the dial: https://allenbw.github.io/neonpro
 
 When you raise your wrist the hands sweep from where you last saw them to
 the time now, and a new date comes on with a flicker, as a tube does.
 
-Every colour is one a sign shop can make. On the watch, in the
-face's settings or the watch face editor (Customize), or in the phone
-app, choose a tube
-for the hour hand, one for the minute hand and one for the markers and the
-date, from sixteen tubes: rose, turquoise, amber, ruby, neon red, orange,
-coral, magenta, purple, lavender, cobalt, horizon blue, green, lemon, warm
-white and snow white.
+Every colour is one a sign shop can make. On the watch, in the face's
+settings or, where the watch has one, the watch face editor (Customize), or
+in the phone app, choose a tube for the hour hand, one for the minute hand
+and one for the markers and the date, from sixteen tubes: rose, turquoise,
+amber, ruby, neon red, orange, coral, magenta, purple, lavender, cobalt,
+horizon blue, green, lemon, warm white and snow white.
 
 To change the look, press and hold the face. Each hold moves to the next
 look and shows its name for a moment: your own tubes, high visibility as a
@@ -585,14 +593,14 @@ back to your own. The Look setting in the phone app picks one too.
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
 Venu, vívoactive and more), with a dim always-on mode that keeps the two
 hands and the twelve as thin tubes with no glow and shifts each minute. Not
-for the Forerunner 165 and 70, whose screens can't carry the glow.
+for the Forerunner 165 and 70, which can't draw its glow.
 
 **Neon Noir Pro** (Watch face, $2.99). Hi, I'm Allen. Thanks for liking this enough to look at the Pro. Its siblings: https://allenbw.github.io/neonpro
 
 Neon Noir with six readings of your choosing, set into the dial's border.
-Each of the six is yours to choose from up to 20 readings, or to leave
-empty; the hour hand, the minute hand and the markers each take one of
-sixteen tubes; and there are six looks.
+Each of the six is yours to choose from a list of 20, or to leave empty; the
+hour hand, the minute hand and the markers each take one of sixteen tubes;
+and there are six looks.
 
 Neon Noir, the same dial without the readings, is free; so are Neon Sign and
 Neon Edge. This is the one to buy if you want your day on it. Neon Noir:
@@ -611,10 +619,10 @@ doesn't. Heart rate, steps, watch battery, Body Battery, stress, temperature
 altitude, Pulse Ox, respiration, sunrise and sunset, notifications, recovery
 time, VO2 max for running, VO2 max for cycling, sleep score, pressure and
 the time of your next calendar event, most with a mark of their own; in the
-watch face editor, other apps' readings too. It begins with steps, heart
-rate, sunrise and sunset, altitude, temperature and Body Battery. Press and
-hold a reading to open it. To start again from those, choose Reset to
-defaults in the face's settings.
+watch face editor, any reading the watch has, other apps' included. It
+begins with steps, heart rate, sunrise and sunset, altitude, temperature and
+Body Battery. Press and hold a reading to open it. To start again from
+those, choose Reset to defaults in the face's settings.
 
 When the face comes back from a glance, an app or an activity, it shows the
 time at once and lights the whole sign in one go; to watch it light tube by
@@ -656,8 +664,8 @@ hands and the twelve alone, as thin tubes, and shifts each minute.
 The Pro of Neon Sign: the same time as a neon sign on a black wall, each
 numeral bent from one glass tube, the hours over the minutes, and six
 readings round it, every one of them a tube too. Each of the six is yours to
-choose from up to 20 readings, or to leave empty; the hours, the minutes and
-the date each take one of sixteen tubes; and there are six looks.
+choose from a list of 20, or to leave empty; the hours, the minutes and the
+date each take one of sixteen tubes; and there are six looks.
 
 Neon Sign, the same sign without the readings, is free; so are Neon Noir and
 Neon Edge. This is the one to buy if you want your day on it. Neon Sign:
@@ -675,9 +683,9 @@ doesn't. Heart rate, steps, watch battery, Body Battery, stress, temperature
 altitude, Pulse Ox, respiration, sunrise and sunset, notifications, recovery
 time, VO2 max for running, VO2 max for cycling, sleep score, pressure and
 the time of your next calendar event, most with a mark of their own; in the
-watch face editor, other apps' readings too. Press and hold a reading to
-open it. To start again from the face's own readings and colours, choose
-Reset to defaults in the face's settings.
+watch face editor, any reading the watch has, other apps' included. Press
+and hold a reading to open it. To start again from the face's own readings
+and colours, choose Reset to defaults in the face's settings.
 
 When the face comes back from a glance, an app or an activity, it shows the
 time at once and lights the whole sign in one go; to watch it light tube by
@@ -724,7 +732,7 @@ numerals alone, thin with no glow, and shifts each minute.
 **Neon Edge Pro** (Watch face, $2.99). From Allen: thank you for the support, it means a lot. All the Neon Pros: https://allenbw.github.io/neonpro
 
 Neon Edge with six readings of your choosing, set into a border round the
-time. Each of the six is yours to choose from up to 20 readings, or to leave
+time. Each of the six is yours to choose from a list of 20, or to leave
 empty; the upper-left edges, the lower-right edges and the date each take
 one of sixteen tubes; and there are six looks.
 
@@ -747,10 +755,10 @@ doesn't. Heart rate, steps, watch battery, Body Battery, stress, temperature
 altitude, Pulse Ox, respiration, sunrise and sunset, notifications, recovery
 time, VO2 max for running, VO2 max for cycling, sleep score, pressure and
 the time of your next calendar event, most with a mark of their own; in the
-watch face editor, other apps' readings too. It begins with steps, heart
-rate, sunrise and sunset, altitude, temperature and Body Battery. Press and
-hold a reading to open it. To start again from those, choose Reset to
-defaults in the face's settings.
+watch face editor, any reading the watch has, other apps' included. It
+begins with steps, heart rate, sunrise and sunset, altitude, temperature and
+Body Battery. Press and hold a reading to open it. To start again from
+those, choose Reset to defaults in the face's settings.
 
 When the face comes back from a glance, an app or an activity, it shows the
 time at once and lights the whole sign in one go; to watch it light tube by
@@ -790,59 +798,67 @@ shifts each minute.
 
 **Contour** (Watch face). Hi, I'm Allen. Contour is one of three Terrain faces: https://allenbw.github.io/terrain
 
-The time as high ground on a topographic map, lit
-from where the Sun really is. Contour lines run round the digits like the
-ground round a summit, wandering as real terrain does and merging in the
-saddles between the numbers, and the digits stand solid on the summit, in
-cream. The map is north up, and the light falls on it from the Sun's true
-bearing for where you are: the slopes that face the Sun turn amber and
-their heavier lines grow bolder, the slopes turned away fall dark, and the
-Sun itself rides the rim of the watch at that bearing, so the lit side
-swings round the time from sunrise to sunset. Low, the Sun and its light go
-orange; after dusk the Moon lights the map in blue-grey, as strongly as it
-is lit tonight, and with neither up the map rests in grey.
+The time as high ground on a topographic map, lit from where the Sun really
+is. Five maps, a colour of your choosing for the time, three readings, each
+from a list of 20 or left empty, and six looks, all set on the watch or in
+the phone app. Free, with no ads, and nothing leaves your watch.
 
-In the map's head a small rising or setting sun counts down to the next
-one (6H 11M). Under the map sit two readings, to begin with your elevation
-and your heart rate. Choose any reading the watch has for each of the
-three, other apps' included (a third other than the Sun stands as a line
-under the two): in the watch face editor (Customize), in the face's
-settings on the watch, or in the phone app; whichever you changed last is
-the one shown. Every reading is optional: leave one empty and nothing is
-drawn there. Press and hold a reading to open it.
+Contour lines run round the digits like the ground round a summit, wandering
+as real terrain does and merging in the saddles between the numbers, and the
+digits stand solid on the summit, in cream. The map is north up, and the
+light falls on it from the Sun's true bearing for where you are: the slopes
+that face the Sun turn amber and their heavier lines grow bolder, the slopes
+turned away fall dark, and the Sun itself rides the rim of the watch at that
+bearing, so the lit side swings round the time from sunrise to sunset. Low,
+the Sun and its light go orange; after dusk the Moon lights the map in
+blue-grey, as strongly as it is lit tonight, and with neither up the map
+rests in grey.
+
+In the map's head a small rising or setting sun counts down to the next one
+(6H 11M). Under the map sit two readings, to begin with your elevation and
+your heart rate. Choose each of the three from a list of 20 (a third other
+than the Sun stands as a line under the two) in the phone app or the face's
+settings on the watch, or, on a watch with Garmin's face editor (Customize),
+from any reading the watch has, other apps' included; whichever you changed
+last is the one shown. Every reading is optional: leave one empty and
+nothing is drawn there. Press and hold a reading to open it.
 
 Sunlit is the map it begins with. Four more are the colours a topographic
-map prints its contours in, every fifth line an index contour in that
-colour and no light on them: Topo (brown, for ground), Glacier (blue, for
-ice), Forest (green) and Rock (pale grey). Choose one under Map colours,
-and if you like a colour of the time's own under Time colour (snow, cream,
-lemon, coral, rose, lilac, sky or seafoam, or the map's own), in the phone
-app's settings, in the face's settings on the watch, or in the watch face
-editor. To change the look, press and hold the face away from the readings:
-each hold moves to the next of your map colours, high visibility in orange,
-blue or green, low light, and a new map each day, and the look's name shows
-for a moment over the map's foot.
+map prints its contours in, every fifth line an index contour in that colour
+and no light on them: Topo (brown, for ground), Glacier (blue, for ice),
+Forest (green) and Rock (pale grey). Choose one under Map colours, and if
+you like a colour of the time's own under Time colour (snow, cream, lemon,
+coral, rose, lilac, sky or seafoam, or the map's own), in the phone app's
+settings, in the face's settings on the watch, or in the watch face editor
+where the watch has one. To change the look, press and hold the face away
+from the readings: each hold moves to the next of your map colours, high
+visibility in orange, blue or green, low light, and a new map each day, and
+the look's name shows for a moment over the map's foot.
 
-Needs your location once, from the phone or a GPS fix; until then the map
-is unlit and shows no Sun rather than a wrong one. Built for Garmin's round
-AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and
-more), with a dim always-on mode that keeps only the digits' outline and
-the first index contour, and shifts each minute.
-One of the Terrain faces: Contour, Ridge and Fathom.
+Needs your location once, from the phone or a GPS fix; until then the map is
+unlit and shows no Sun rather than a wrong one. Built for Garmin's round
+AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more),
+the Forerunner 165 and 70 included, with a dim always-on mode that keeps
+only the digits' outline and the first index contour, and shifts each
+minute. One of the Terrain faces: Contour, Ridge and Fathom.
 
 **Ridge** (Watch face). Made by Allen. Ridge has two Terrain siblings: https://allenbw.github.io/terrain
 
-The Sun where it really is in your sky, over the
-mountain you climbed today, in a land that takes the colours of the hour.
+The Sun where it really is in your sky, over the mountain you climbed today,
+in a land that takes the colours of the hour. Twelve colour sets, a colour
+of your choosing for the time, three readings, each from a list of 20 or
+left empty, and six looks, all set on the watch or in the phone app. Free,
+with no ads, and nothing leaves your watch.
+
 The Sun stands at its true height and bearing for where you are: low and
 brief in December, high in June. A small chevron beside it points up while
 it climbs and down once it sinks, turning at your solar noon, and the dotted
 arc is today's whole path, the part to come brighter. Beside the arc a small
 rising or setting sun counts down to the next one (6H 11M); Clock time under
 Sunrise and sunset in the settings shows the time of it instead. Under 12
-degrees the Sun goes orange, and after it sets the Moon stands in the sky
-among a few stars, in tonight's real phase and leaning the way it really
-leans. The Sun and the Moon stay under the time, never over it.
+degrees the Sun goes orange, and after dark the Moon, while it is up, stands
+in the sky among a few stars, in tonight's real phase and leaning the way it
+really leans. The Sun and the Moon stay under the time, never over it.
 
 The land is four ranges of ridges under a black sky, paler with distance. By
 day they are in your colours; as the Sun comes down they turn gold, then
@@ -854,12 +870,12 @@ hill is a mountain, a day at a desk is level ground.
 
 Under the mountain sit two readings, to begin with your heart rate and the
 weather's temperature. The third reading is the Sun's count to begin with.
-Choose any reading the watch has for each of the three, other apps'
-included (a third other than the Sun stands as a line under the two): in
-the watch face editor (Customize), in the face's settings on the watch, or
-in the phone app; whichever you changed last is the one shown. Every reading is optional:
-leave one empty and nothing is drawn there. Press and hold a reading to open
-it.
+Choose each of the three from a list of 20 (a third other than the Sun
+stands as a line under the two) in the phone app or the face's settings on
+the watch, or, on a watch with Garmin's face editor (Customize), from any
+reading the watch has, other apps' included; whichever you changed last is
+the one shown. Every reading is optional: leave one empty and nothing is
+drawn there. Press and hold a reading to open it.
 
 To change the look, press and hold the face away from the readings: your
 colours, high visibility in orange, blue or green, low light, or a new set
@@ -869,7 +885,8 @@ Alpenglow), and the Sun stays amber and the Moon pale in all of them; high
 visibility and low light keep their colours at every hour. The time can have
 a colour of its own: snow, cream, lemon, coral, rose, lilac, sky or seafoam,
 or the set's own. Choose a set and the time's colour in the phone app's
-settings, in the face's settings on the watch, or in the watch face editor.
+settings, in the face's settings on the watch, or in the watch face editor
+where the watch has one.
 
 Needs your location once, from the phone or a GPS fix; until then it shows
 no Sun rather than a wrong one, and the land in its day's colours. Built for
@@ -877,51 +894,57 @@ Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 vívoactive and more), the Forerunner 165 and 70 included, with a dim
 always-on mode that keeps only the time's outline, the mountain as one thin
 line and a ring where the Sun is, and shifts each minute; the readings rest
-while it is dim.
-One of the Terrain faces: Contour, Ridge and Fathom.
+while it is dim. One of the Terrain faces: Contour, Ridge and Fathom.
 
 **Fathom** (Watch face). Hi, I'm Allen. This is one of my Terrain faces: https://allenbw.github.io/terrain
 
-The time under the sea, with the real Sun's light
-coming down through the water. The light enters the surface on the side of
-the sky the Sun is on for where you are, and slants down at the angle water
-really bends it to: long slanting shafts in the morning and the evening,
-straight down when the Sun stands ahead of you at noon, leaning the other way
-as the afternoon goes on. It reaches deeper the higher the Sun stands, goes
-orange and shallow as the Sun gets low, and a glint lies on the surface where
-it comes in, with a small chevron above it that points up while the Sun
-climbs and down once it sinks. After sunset a last orange glint lies on the
-surface where the Sun went down; then at night the shafts are the Moon's, in
-its own blue-grey and as strong as tonight's real phase. Over the surface,
-beside the chevron, a small rising or setting sun counts down to the next
-one (6H 11M); for the time itself (16:48), choose Clock time under Sunrise
-and sunset in the phone app's settings or the face's settings on the watch.
-Below, the sea floor in three lines, the nearest brightest.
+The time under the sea, with the real Sun's light coming down through the
+water. Four colour sets, a colour of your choosing for the time, three
+readings, each from a list of 20 or left empty, and six looks, all set on
+the watch or in the phone app. Free, with no ads, and nothing leaves your
+watch.
+
+The light enters the surface on the side of the sky the Sun is on for where
+you are, and slants down at the angle water really bends it to: long
+slanting shafts in the morning and the evening, straight down when the Sun
+stands ahead of you at noon, leaning the other way as the afternoon goes on.
+It reaches deeper the higher the Sun stands, goes orange and shallow as the
+Sun gets low, and a glint lies on the surface where it comes in, with a
+small chevron above it that points up while the Sun climbs and down once it
+sinks. After sunset a last orange glint lies on the surface where the Sun
+went down; then at night, while the Moon is up, the shafts are the Moon's,
+in its own blue-grey and as strong as tonight's real phase, and with neither
+up the water is dark. Over the surface, beside the chevron, a small rising
+or setting sun counts down to the next one (6H 11M); for the time itself
+(16:48), choose Clock time under Sunrise and sunset in the phone app's
+settings or the face's settings on the watch. Below, the sea floor in three
+lines, the nearest brightest.
 
 Under the sea floor sit two readings, to begin with your heart rate and the
 weather's temperature. The third reading is the Sun's count to begin with.
-Choose any reading the watch has for each of the three, other apps'
-included (a third other than the Sun stands as a line under the two): in
-the watch face editor (Customize), in the face's settings on the watch, or
-in the phone app; whichever you changed last is the one shown. Every
-reading is optional: leave one empty and nothing is drawn there. Press and
-hold a reading to open it.
+Choose each of the three from a list of 20 (a third other than the Sun
+stands as a line under the two) in the phone app or the face's settings on
+the watch, or, on a watch with Garmin's face editor (Customize), from any
+reading the watch has, other apps' included; whichever you changed last is
+the one shown. Every reading is optional: leave one empty and nothing is
+drawn there. Press and hold a reading to open it.
 
 To change the look, press and hold the face away from the readings: your
-colours, high visibility in orange, blue or green, low light, or a new set of
-colours each day. The four sets are Shoal, Kelp, Abyss and Coral; they colour the surface, the
-sea floor and the time, and the light stays the Sun's amber and the Moon's
-blue-grey in all of them. The time can have a colour of its own: snow, cream,
-lemon, coral, rose, lilac, sky or seafoam, or the set's own. Choose a set and
-the time's colour in the phone app's settings, in the face's settings on the
-watch, or in the watch face editor.
+colours, high visibility in orange, blue or green, low light, or a new set
+of colours each day. The four sets are Shoal, Kelp, Abyss and Coral; they
+colour the surface, the sea floor and the time, and the light stays the
+Sun's amber and the Moon's blue-grey in all of them. The time can have a
+colour of its own: snow, cream, lemon, coral, rose, lilac, sky or seafoam,
+or the set's own. Choose a set and the time's colour in the phone app's
+settings, in the face's settings on the watch, or in the watch face editor
+where the watch has one.
 
 Needs your location once, from the phone or a GPS fix; until then it shows
 dark water and no light rather than a wrong one. Built for Garmin's round
-AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and
-more), with a dim always-on mode that keeps only the time's outline, the
-surface and the nearest line of the sea floor, and shifts each minute.
-One of the Terrain faces: Contour, Ridge and Fathom.
+AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more),
+the Forerunner 165 and 70 included, with a dim always-on mode that keeps
+only the time's outline, the surface and the nearest line of the sea floor,
+and shifts each minute. One of the Terrain faces: Contour, Ridge and Fathom.
 
 **Battery Planner** (Widget). Hello from Allen. More, and what's coming: https://allenbw.github.io/soon
 

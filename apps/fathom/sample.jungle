@@ -1,2 +1,2 @@
 # The sample moment in place of the clock, and the place (see monkey.jungle)
-base.excludeAnnotations = live;nightshot;glowshot;standbyshot
+base.excludeAnnotations = live;nightshot;glowshot;standbyshot;afternoonshot

@@ -12,10 +12,11 @@ base.Lib.annotations = aod;look;watchmenu;fmt;ink;solar;sunpath;sky;moonpath;loc
 # - sample: the sample moment in place of the clock and the location
 #   (sample.jungle: 10:37 on Tuesday 15 December 2026 at 39.1 N 77.6 W;
 #   sample-night.jungle: 21:05 the same day, the Moon up;
-#   sample-glow.jungle: 17:05, the afterglow; sample-standby.jungle: 10:37
+#   sample-glow.jungle: 17:05, the afterglow; sample-afternoon.jungle: 14:30,
+#   the light leaning the other way; sample-standby.jungle: 10:37
 #   held in standby, which the simulator cannot be put into):
 #     CIQ_JUNGLE="monkey.jungle;sample.jungle" scripts/build.sh fathom <device>
 #   Normal builds leave the samples out.
 # The light is drawn from shapes on every watch: no pictures, so nothing
 # differs for the three watches that cannot pack a PNG.
-base.excludeAnnotations = sample;nightshot;glowshot;standbyshot
+base.excludeAnnotations = sample;nightshot;glowshot;standbyshot;afternoonshot

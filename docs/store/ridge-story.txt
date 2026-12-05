@@ -1,0 +1,91 @@
+1-key
+    The Sun over the mountain you climbed today
+    the real Sun at its true height and bearing for where you are
+    the Sun, where it really is
+    its path today
+    your climb today: its top, and where you are
+    heart rate
+    temperature
+    sunrise and sunset
+    Ridge as it comes: free, with no ads
+2-yours
+    Yours to set
+    on the watch or in the phone app
+    12 colour sets
+    3 readings, or fewer
+    20 in the list
+    Pine, with steps and Body Battery
+    Sandstone, the time in coral
+    Lagoon, with one reading
+    Aurora, with no readings at all
+    as it comes
+3-slots
+    Three readings, each one your pick
+    20 in the list, as your watch keeps them, or leave any empty
+    left reading: steps
+    right reading: Body Battery
+    third reading: next calendar event
+    heart rate
+    steps
+    watch battery
+    Body Battery
+    stress
+    temperature
+    calories
+    floors climbed
+    intensity minutes
+    altitude
+    Pulse Ox
+    respiration
+    sunrise and sunset
+    notifications
+    recovery time
+    VO2 max, running
+    VO2 max, cycling
+    sleep score
+    pressure
+    next calendar event
+    and in the face editor on newer watches, any reading the watch has, other apps' too
+4-looks
+    Hold the face for another look
+    your own and five more
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new set each day
+    Your colours
+    Your colours
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new set each day
+    a different one of the twelve each day
+5-day
+    A land that takes the colours of the hour
+    your colours by day, gold as the Sun gets low, the night's blue after dark
+    10:37, mid-morning
+    16:10, the golden hour
+    21:05, the Moon up
+    always-on
+6-small
+    And the rest
+    Set it on the watch or in the phone app
+    Press and hold a reading to open it
+    It needs your location once, from the phone or a GPS fix
+    A dim always-on mode that shifts each minute
+    Free, with no ads, and nothing leaves your watch
+hero
+    Ridge
+    12 colour sets
+    3 readings, or fewer
+    20 in the list
+    The Sun over the mountain you climbed today
+    Free, with no ads: one of the three Terrain faces
+strip
+    1-key 5-day 2-yours 4-looks 3-slots
+settings
+    Look; Colours; Sunrise and sunset; Time colour; Left reading; Right reading; Third reading
+pictures
+    478184afa176c70d

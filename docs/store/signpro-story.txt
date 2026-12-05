@@ -13,7 +13,7 @@
     on the watch or in the phone app
     16 tubes
     6 readings, or fewer
-    20 to pick from, at most
+    20 in the list
     all six places filled
     just heart rate and steps
     for training
@@ -21,7 +21,7 @@
     as it comes
 3-slots
     Six readings, each one your pick
-    up to 20 built in, as your watch keeps them, or leave any empty
+    20 in the list, as your watch keeps them, or leave any empty
     right, top: calories
     right, second: stress
     right, third: watch battery
@@ -48,7 +48,7 @@
     sleep score
     pressure
     next calendar event
-    plus other apps' readings, in the face editor on newer watches
+    and in the face editor on newer watches, any reading the watch has, other apps' too
 4-looks
     Hold the face for another look
     your own and five more
@@ -82,7 +82,7 @@ hero
     Neon Sign Pro
     16 tubes
     6 readings, or fewer
-    20 to pick from, at most
+    20 in the list
     Raise your wrist: changed numerals light like a tube
     Neon Sign, the same sign without the readings, is free
 strip

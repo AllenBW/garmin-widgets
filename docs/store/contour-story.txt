@@ -1,0 +1,90 @@
+1-key
+    The time as high ground on a map
+    north up, and lit from the Sun's true bearing for where you are
+    the Sun, at its true bearing
+    the slopes facing it, lit
+    altitude
+    heart rate
+    sunrise and sunset
+    Contour as it comes: free, with no ads
+2-yours
+    Yours to set
+    on the watch or in the phone app
+    5 maps
+    3 readings, or fewer
+    20 in the list
+    Glacier, with steps and Body Battery
+    Forest, the time in lemon
+    Topo, with one reading
+    Rock, with no readings at all
+    as it comes
+3-slots
+    Three readings, each one your pick
+    20 in the list, as your watch keeps them, or leave any empty
+    left reading: steps
+    right reading: Body Battery
+    third reading: next calendar event
+    heart rate
+    steps
+    watch battery
+    Body Battery
+    stress
+    temperature
+    calories
+    floors climbed
+    intensity minutes
+    altitude
+    Pulse Ox
+    respiration
+    sunrise and sunset
+    notifications
+    recovery time
+    VO2 max, running
+    VO2 max, cycling
+    sleep score
+    pressure
+    next calendar event
+    and in the face editor on newer watches, any reading the watch has, other apps' too
+4-looks
+    Hold the face for another look
+    your own and five more
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new map each day
+    Your map colours
+    Your map colours
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new map each day
+    Topo, Glacier, Forest, Rock, Sunlit
+5-day
+    Lit from where the Sun really is
+    the light swings round the time from sunrise to sunset
+    10:37, mid-morning
+    16:10, the Sun low
+    21:05, after dark
+    always-on
+6-small
+    And the rest
+    Set it on the watch or in the phone app
+    Press and hold a reading to open it
+    It needs your location once, from the phone or a GPS fix
+    A dim always-on mode that shifts each minute
+    Free, with no ads, and nothing leaves your watch
+hero
+    Contour
+    5 maps
+    3 readings, or fewer
+    20 in the list
+    The time as high ground on a map
+    Free, with no ads: one of the three Terrain faces
+strip
+    1-key 5-day 2-yours 4-looks 3-slots
+settings
+    Look; Map colours; Time colour; Left reading; Right reading; Third reading
+pictures
+    7b2c9ab713495296
