@@ -105,6 +105,13 @@ case "${1:-}" in
         # A loaded machine can take most of a minute to listen.
         for _ in $(seq 60); do
             lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1 && break
+            # on 1234 instead (below): stopped at once, not after the minute's
+            # wait, through which every other session's monkeydo loaded into it
+            # and the shared simulator, restarting, was pushed to 1235 (2026-12-05)
+            if [ "$PORT" != 1234 ] && [ -f "$DIR/pid" ] \
+                    && lsof -nP -a -p "$(cat "$DIR/pid")" -iTCP:1234 -sTCP:LISTEN >/dev/null 2>&1; then
+                break
+            fi
             sleep 1
         done
         running || { echo "the private simulator didn't start; see $DIR/log" >&2; exit 1; }

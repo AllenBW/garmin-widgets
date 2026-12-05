@@ -25,4 +25,6 @@ if ! pgrep -f "ConnectIQ.app/Contents/MacOS/[s]imulator" >/dev/null 2>&1; then
     "$SDK/bin/connectiq" &
     sleep 14
 fi
+# monkeydo loads into whatever is on port 1234: the shared simulator, or it says why not
+"$ROOT/scripts/sharedsim.sh" check || exit 1
 "$SDK/bin/monkeydo" "$PRG" "$DEVICE"
