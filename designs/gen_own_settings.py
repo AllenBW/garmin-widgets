@@ -104,6 +104,8 @@ FACES = {
                                   (2, "Forest", "Forest: green, sky, blue")], 0,
               "Theme: 0 Sunset (blue, orange, yellow), 1 Berry (magenta, red, orange), 2 Forest (green, sky, blue)",
               editor="style"),
+            S("StepRing", "Outer ring number", [(0, "Distance", "Distance walked"), (1, "Steps", "Steps")], 0,
+              "StepRing: the number by the outer (steps) ring, 0 the distance walked, 1 the steps (a reviewer's ask, 2026-12-04)"),
         ],
     ),
     "strata": dict(

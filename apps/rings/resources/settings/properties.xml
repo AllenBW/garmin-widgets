@@ -4,4 +4,6 @@
     <property id="Look" type="number">0</property>
     <!-- Theme: 0 Sunset (blue, orange, yellow), 1 Berry (magenta, red, orange), 2 Forest (green, sky, blue) -->
     <property id="Theme" type="number">0</property>
+    <!-- StepRing: the number by the outer (steps) ring, 0 the distance walked, 1 the steps (a reviewer's ask, 2026-12-04) -->
+    <property id="StepRing" type="number">0</property>
 </properties>

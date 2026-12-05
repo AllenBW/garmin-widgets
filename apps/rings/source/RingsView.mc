@@ -13,8 +13,9 @@ import Toybox.WatchUi;
 // dimmed: steps against the step goal outside, floors against the floors
 // goal in the middle (a segment per floor), Body Battery inside. Each
 // ring's number is written along its own circle past its lower end, in its
-// colour, after an icon: the miles walked (a star once the step goal is
-// met), the floors, the Body Battery. Down the right side, right-aligned
+// colour, after an icon: the miles walked, or the steps if the settings
+// say so (StepRing; a star once the step goal is met), the floors, the
+// Body Battery. Down the right side, right-aligned
 // with an icon after each: the moon, the heart rate, the date (an alarm
 // clock when alarms are set), the time in 24-hour form and the theme's
 // colour, the next sunrise or sunset, the outside temperature.
@@ -56,6 +57,7 @@ class RingsView extends WatchUi.WatchFace {
     private var _theme as Array<Number> = Themes.colors(Themes.SUNSET);
     private var _look as Number = Lib.Look.YOURS;
     private var _white as Number = WHITE;   // the column's text and icons
+    private var _stepCount as Boolean = false;   // the outer ring's number: steps, not distance
 
     private var _timeFont as FontType = Graphics.FONT_NUMBER_MILD;
     private var _rowFont as FontType = Graphics.FONT_TINY;
@@ -109,6 +111,7 @@ class RingsView extends WatchUi.WatchFace {
             theme = Themes.PERSONAS[Lib.Look.day(Themes.PERSONAS.size())];
         }
         _theme = Themes.colors(theme);
+        _stepCount = Choices.number({} as Dictionary<String, Number>, "StepRing", 0) == 1;
         _white = Lib.Look.bright(_look) ? Lib.Look.WHITE : ((_look == Lib.Look.LOW) ? Lib.Look.CREAM : WHITE);
     }
 
@@ -263,6 +266,14 @@ class RingsView extends WatchUi.WatchFace {
         return null;
     }
 
+    // The outer ring's number: the steps ("6,214") or the distance ("3.4 MI")
+    function outerLabel() as String {
+        if (_stepCount) {
+            return (_steps != null) ? Lib.Fmt.thousands(_steps as Number) : "--";
+        }
+        return _distance + " " + Lib.Fmt.distanceUnit().toUpper();
+    }
+
     // ---------------------------------------------------------------- active
 
     private function drawActive(dc as Dc) as Void {
@@ -279,7 +290,7 @@ class RingsView extends WatchUi.WatchFace {
         drawSegments(dc, cx, cy, w, 1, _floors, _floorGoal, width);
         drawRing(dc, cx, cy, w, 2, Goals.fraction(_body, 100), width);
         var goalMet = _steps != null && _stepGoal != null && (_stepGoal as Number) > 0 && (_steps as Number) >= (_stepGoal as Number);
-        drawRingLabel(dc, cx, cy, w, 0, _distance + " " + Lib.Fmt.distanceUnit().toUpper(), goalMet ? :star : :feet);
+        drawRingLabel(dc, cx, cy, w, 0, outerLabel(), goalMet ? :star : :feet);
         drawRingLabel(dc, cx, cy, w, 1, (_floors != null) ? (_floors as Number).toString() : "--", :stairs);
         drawRingLabel(dc, cx, cy, w, 2, (_body != null) ? (_body as Number).toString() : "--", :bolt);
 

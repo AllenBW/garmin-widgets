@@ -17,4 +17,10 @@
             <listEntry value="2">@Strings.ThemeForest</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.StepRing" title="@Strings.StepRingTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.StepRingDistance</listEntry>
+            <listEntry value="1">@Strings.StepRingSteps</listEntry>
+        </settingConfig>
+    </setting>
 </settings>

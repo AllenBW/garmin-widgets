@@ -14,6 +14,7 @@ import Toybox.Test;
 
 function ringsClean() as Void {
     Application.Properties.setValue("Theme", 0);
+    Application.Properties.setValue("StepRing", 0);
     Application.Properties.setValue("Look", Lib.Look.YOURS);
     Application.Storage.deleteValue(Lib.Look.KEY);
     Application.Storage.deleteValue(Lib.Look.SEEN);
@@ -27,7 +28,7 @@ function testRingsMenuAndEditor(logger as Logger) as Boolean {
     var h = System.getDeviceSettings().screenHeight;
     var dc = (Graphics.createBufferedBitmap({:width => w, :height => h}).get() as Graphics.BufferedBitmap).getDc();
     var entries = Choices.entries();
-    Test.assertEqualMessage(entries.size(), 2, "look, colour set");
+    Test.assertEqualMessage(entries.size(), 3, "look, colour set, the outer ring's number");
     for (var i = 0; i < Lib.Look.MODES; i++) {
         Test.assertEqualMessage(entries[0][3][i], Lib.Look.ORDER[i], "the menu's looks in the hold's order");
     }
@@ -63,6 +64,38 @@ function testRingsMenuAndEditor(logger as Logger) as Boolean {
         }
     }
     logger.debug(editor ? "the editor's defaults read" : "no watch face editor on this watch");
+    ringsClean();
+    return true;
+}
+
+// The outer ring's number: the distance walked as it comes, the steps
+// when the settings say so (the phone's list and the watch's menu alike)
+(:test)
+function testRingsStepRing(logger as Logger) as Boolean {
+    ringsClean();
+    var w = System.getDeviceSettings().screenWidth;
+    var h = System.getDeviceSettings().screenHeight;
+    var dc = (Graphics.createBufferedBitmap({:width => w, :height => h}).get() as Graphics.BufferedBitmap).getDc();
+    var view = new RingsView();
+    view.onLayout(dc);
+    view.setGoals(12483, 10000, 8, 10, 82);
+    var unit = Lib.Fmt.distanceUnit().toUpper();
+    var label = view.outerLabel();
+    Test.assertMessage(label.find(unit) != null, "the distance and its unit to begin with: " + label);
+    var entries = Choices.entries();
+    Test.assertEqualMessage(entries[2][3].size(), 2, "distance, steps");
+    Lib.WatchMenu.choose(entries[2], 1);            // the menu: Steps, as the phone would
+    Test.assertEqualMessage(Application.Properties.getValue("StepRing"), 1, "the menu writes the phone's property");
+    view.reloadSettings();
+    Test.assertEqualMessage(view.outerLabel(), "12,483", "the steps, in thousands");
+    view.onUpdate(dc);
+    view.setGoals(null, null, null, null, null);
+    Test.assertEqualMessage(view.outerLabel(), "--", "no steps yet");
+    view.onUpdate(dc);
+    Lib.WatchMenu.choose(entries[2], 0);
+    view.reloadSettings();
+    view.setGoals(12483, 10000, 8, 10, 82);
+    Test.assertMessage(view.outerLabel().find(unit) != null, "the distance again");
     ringsClean();
     return true;
 }

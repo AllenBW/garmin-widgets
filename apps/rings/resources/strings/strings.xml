@@ -13,4 +13,7 @@
     <string id="ThemeSunset">Sunset: blue, orange, yellow</string>
     <string id="ThemeBerry">Berry: magenta, red, orange</string>
     <string id="ThemeForest">Forest: green, sky, blue</string>
+    <string id="StepRingTitle">Outer ring number</string>
+    <string id="StepRingDistance">Distance walked</string>
+    <string id="StepRingSteps">Steps</string>
 </strings>

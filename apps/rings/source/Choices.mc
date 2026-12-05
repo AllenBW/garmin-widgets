@@ -15,7 +15,9 @@ module Choices {
             [load(Rez.Strings.LookTitle), null, strings([Rez.Strings.LookYours, Rez.Strings.LookBright, Rez.Strings.LookBrightBlue, Rez.Strings.LookBrightGreen, Rez.Strings.LookLow, Rez.Strings.LookDaily] as Array<ResourceId>),
              [0, 1, 4, 5, 2, 3] as Array<Number>],
             [load(Rez.Strings.ThemeTitle), "Theme", strings([Rez.Strings.ThemeSunset, Rez.Strings.ThemeBerry, Rez.Strings.ThemeForest] as Array<ResourceId>),
-             [0, 1, 2] as Array<Number>]
+             [0, 1, 2] as Array<Number>],
+            [load(Rez.Strings.StepRingTitle), "StepRing", strings([Rez.Strings.StepRingDistance, Rez.Strings.StepRingSteps] as Array<ResourceId>),
+             [0, 1] as Array<Number>]
         ] as Array<Lib.WatchMenu.Entry>;
     }
 
@@ -39,7 +41,7 @@ module Choices {
     }
 
     // The editor's choices as {property => value} when it wins, else none:
-    // its style Theme
+    // its style Theme; StepRing are the phone's and the menu's alone
     function editor() as Dictionary<String, Number> {
         var out = {} as Dictionary<String, Number>;
         if (Application has :WatchFaceConfig) {
