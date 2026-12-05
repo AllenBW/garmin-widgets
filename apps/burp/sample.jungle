@@ -1,0 +1,4 @@
+# A made-up day of feeds and one in progress in place of the log (see
+# monkey.jungle), without the glance so that the simulator opens the app.
+# sample-home.jungle and sample-burp.jungle open on the other two states.
+base.excludeAnnotations = live;glanceview;shothome;shotburp;shotnight;shotpump

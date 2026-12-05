@@ -1,0 +1,30 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- Edited on the phone (Connect IQ app), in the watch's own menu (Burp for, Burp cue)
+         or in the simulator. Minutes here become seconds in BurpPlan, whose comment says
+         where each default comes from; 0 is off. Units: 0 the watch's, 1 ml, 2 oz. -->
+    <property id="BurpSeconds" type="number">120</property>
+    <!-- A time for each side, counted down on its timer; 0 counts up -->
+    <property id="LeftTime" type="number">0</property>
+    <property id="RightTime" type="number">0</property>
+    <property id="BurpEvery" type="number">0</property>
+    <property id="BottleMid" type="number">8</property>
+    <property id="SideNote" type="number">20</property>
+    <property id="FeedNote" type="number">50</property>
+    <property id="BottleNote" type="number">20</property>
+    <property id="Units" type="number">0</property>
+    <!-- Minutes to hold her upright after a feed, counted down on the home screen; 0 off -->
+    <property id="Upright" type="number">0</property>
+    <!-- This watch: 0 gives the breast and bottles, 1 only bottles (a partner's: the bottle is always offered) -->
+    <property id="Gives" type="number">0</property>
+    <!-- 1: a buzz for each touch's start, stop and save; 0: only the cues buzz -->
+    <property id="TouchBuzz" type="number">1</property>
+    <!-- A feed is paused by 0: a double tap on the letter she is on (a brush of her hand does nothing), 1: one tap -->
+    <property id="PauseTap" type="number">0</property>
+    <!-- A feed-due reminder this many minutes from the last feed's start; 0 off -->
+    <property id="FeedEvery" type="number">0</property>
+    <!-- 0 Auto (night from 21:00 to 7:00), 1 always night, 2 never -->
+    <property id="Night" type="number">0</property>
+    <!-- The family's sheet (apps/burp/sheet/) and this watch's name in it -->
+    <property id="SheetUrl" type="string"></property>
+    <property id="Who" type="string"></property>
+</properties>

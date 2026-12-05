@@ -1,0 +1,2 @@
+# The sample build forty seconds into a burp (see sample.jungle)
+base.excludeAnnotations = live;glanceview;shotfeed;shothome;shotnight;shotpump

@@ -1,0 +1,133 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <group id="burp" title="@Strings.GroupBurp" description="@Strings.GroupBurpPrompt">
+        <setting propertyKey="@Properties.BurpSeconds" title="@Strings.BurpTryTitle">
+            <settingConfig type="list">
+                <listEntry value="30">@Strings.Sec30</listEntry>
+                <listEntry value="60">@Strings.Min1</listEntry>
+                <listEntry value="90">@Strings.Min1h</listEntry>
+                <listEntry value="120">@Strings.Min2</listEntry>
+                <listEntry value="180">@Strings.Min3</listEntry>
+                <listEntry value="240">@Strings.Min4</listEntry>
+                <listEntry value="300">@Strings.Min5</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.LeftTime" title="@Strings.LeftTimeTitle" prompt="@Strings.SideTimePrompt">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.CountUp</listEntry>
+                <listEntry value="5">@Strings.Min5</listEntry>
+                <listEntry value="8">@Strings.Min8</listEntry>
+                <listEntry value="10">@Strings.Min10</listEntry>
+                <listEntry value="12">@Strings.Min12</listEntry>
+                <listEntry value="15">@Strings.Min15</listEntry>
+                <listEntry value="20">@Strings.Min20</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.RightTime" title="@Strings.RightTimeTitle" prompt="@Strings.SideTimePrompt">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.CountUp</listEntry>
+                <listEntry value="5">@Strings.Min5</listEntry>
+                <listEntry value="8">@Strings.Min8</listEntry>
+                <listEntry value="10">@Strings.Min10</listEntry>
+                <listEntry value="12">@Strings.Min12</listEntry>
+                <listEntry value="15">@Strings.Min15</listEntry>
+                <listEntry value="20">@Strings.Min20</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.BurpEvery" title="@Strings.BurpEveryTitle" prompt="@Strings.BurpEveryPrompt">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.BurpEveryOff</listEntry>
+                <listEntry value="5">@Strings.Every5</listEntry>
+                <listEntry value="10">@Strings.Every10</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.BottleMid" title="@Strings.BottleMidTitle" prompt="@Strings.BottleMidPrompt">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.Off</listEntry>
+                <listEntry value="5">@Strings.Min5</listEntry>
+                <listEntry value="8">@Strings.Min8</listEntry>
+                <listEntry value="10">@Strings.Min10</listEntry>
+            </settingConfig>
+        </setting>
+    </group>
+    <group id="notes" title="@Strings.GroupNotes" description="@Strings.GroupNotesPrompt">
+        <setting propertyKey="@Properties.SideNote" title="@Strings.SideNoteTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.Off</listEntry>
+                <listEntry value="15">@Strings.Min15</listEntry>
+                <listEntry value="20">@Strings.Min20</listEntry>
+                <listEntry value="30">@Strings.Min30</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.FeedNote" title="@Strings.FeedNoteTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.Off</listEntry>
+                <listEntry value="40">@Strings.Min40</listEntry>
+                <listEntry value="50">@Strings.Min50</listEntry>
+                <listEntry value="60">@Strings.Min60</listEntry>
+            </settingConfig>
+        </setting>
+        <setting propertyKey="@Properties.BottleNote" title="@Strings.BottleNoteTitle">
+            <settingConfig type="list">
+                <listEntry value="0">@Strings.Off</listEntry>
+                <listEntry value="20">@Strings.Min20</listEntry>
+                <listEntry value="30">@Strings.Min30</listEntry>
+            </settingConfig>
+        </setting>
+    </group>
+    <setting propertyKey="@Properties.Upright" title="@Strings.UprightTitle" prompt="@Strings.UprightPrompt">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Off</listEntry>
+            <listEntry value="10">@Strings.Min10</listEntry>
+            <listEntry value="20">@Strings.Min20</listEntry>
+            <listEntry value="30">@Strings.Min30</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.Gives" title="@Strings.GivesTitle" prompt="@Strings.GivesPrompt">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.GivesBoth</listEntry>
+            <listEntry value="1">@Strings.GivesBottles</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.FeedEvery" title="@Strings.FeedEveryTitle" prompt="@Strings.FeedEveryPrompt">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Off</listEntry>
+            <listEntry value="150">@Strings.Every150</listEntry>
+            <listEntry value="180">@Strings.Every180</listEntry>
+            <listEntry value="240">@Strings.Every240</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.TouchBuzz" title="@Strings.TouchBuzzTitle" prompt="@Strings.TouchBuzzPrompt">
+        <settingConfig type="list">
+            <listEntry value="1">@Strings.TouchBuzzOn</listEntry>
+            <listEntry value="0">@Strings.TouchBuzzOff</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.PauseTap" title="@Strings.PauseTapTitle" prompt="@Strings.PauseTapPrompt">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.PauseTapDouble</listEntry>
+            <listEntry value="1">@Strings.PauseTapSingle</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.Night" title="@Strings.NightTitle" prompt="@Strings.NightPrompt">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.NightAuto</listEntry>
+            <listEntry value="1">@Strings.NightAlways</listEntry>
+            <listEntry value="2">@Strings.NightNever</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.Units" title="@Strings.UnitsTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.UnitsAuto</listEntry>
+            <listEntry value="1">@Strings.UnitsMl</listEntry>
+            <listEntry value="2">@Strings.UnitsOz</listEntry>
+        </settingConfig>
+    </setting>
+    <group id="sheet" title="@Strings.GroupSheet" description="@Strings.GroupSheetPrompt">
+        <setting propertyKey="@Properties.SheetUrl" title="@Strings.SheetTitle" prompt="@Strings.SheetPrompt">
+            <settingConfig type="alphaNumeric"/>
+        </setting>
+        <setting propertyKey="@Properties.Who" title="@Strings.WhoTitle" prompt="@Strings.WhoPrompt">
+            <settingConfig type="alphaNumeric"/>
+        </setting>
+    </group>
+</settings>

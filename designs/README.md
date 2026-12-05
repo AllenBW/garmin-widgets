@@ -37,5 +37,6 @@ one, are not part of this repository.
 | 25 | Ticker | Watch face | The time as a tape of minutes that runs through the ones you missed, two thin tapes of readings that turn to whatever changed |
 | 26 | Shuttle | Watch face | Lockup's rows of numbers, each digit that changed sliding sideways in its own slot |
 | 27 | Orb | Watch face | Lockup's rows printed round a globe: a digit that changed turns like a small globe, a row that mostly changed turns its band |
+| 62 | Burp | Glance + app | A feed timed by breast or bottle, a burp when she changes side, which breast is next and how long since she was fed, with timings from the published guidance |
 
 Dropped along the way: 9, Pocket QR (QR codes from the phone).

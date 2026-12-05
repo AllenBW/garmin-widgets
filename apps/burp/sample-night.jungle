@@ -1,0 +1,2 @@
+# The sample build in the night colours, feeding (see sample.jungle)
+base.excludeAnnotations = live;glanceview;shotfeed;shothome;shotburp;shotpump

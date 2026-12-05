@@ -1,0 +1,65 @@
+burp
+1-key
+    Times the feed. Cues the burp.
+    Free, with no ads. Nothing is sent to me.
+    1 The time of day
+    2 How long since she was fed
+    3 The breast to start on next
+    4 Tap L or R to start that side
+    5 Tap Bottle for a bottle
+    6 The top button starts the side marked Next
+    7 Back opens the menu
+2-feed
+    A feed, a burp, the other side
+    One tap to start, a double tap up top to burp
+    Counts the side she's on
+    Double-tap: a burp, 2 min to try
+    Then the other side
+    Done: saved, 10 s to undo
+    How long since, and which side next
+    [Left]
+    [Burp]
+    [Right]
+    [Saved]
+    [Since fed]
+3-yours
+    Set the timings you want
+    In Burp's menu, or the Connect IQ app
+    Dim ember colours from 9 pm
+    Count each side up, or down from 5 to 20 min
+    Pause: a double tap on her letter, or one
+    Try for a burp 30 s to 5 min
+    Hold her upright 10, 20 or 30 min
+    The ring fills toward the next feed
+    [Side times]
+    [Pause]
+    [Burp for]
+    [Upright]
+    [Feed reminder]
+    [Night]
+4-bottles
+    Bottles, pumping, the day
+    How much, what was in it, and pumping
+    A bottle counts too
+    How much, in ml or oz
+    Breast milk or formula, and if some was left
+    Pumping, kept apart from feeds
+    Today's feeds and pumping, summed
+    [Bottle]
+    [How much]
+    [What was in it]
+    [Pumping]
+    [History]
+5-guidance
+    Timings from the guidance
+    A burp when she changes side (AAP, KidsHealth). Every 5 min for a gassy baby (KidsHealth), or 10, if you turn it on
+    Try for a couple of minutes. No burp is fine (NHS, AAP)
+    A note at 20 min on one side and “Still feeding?” at 50 min (AAP)
+    Formula good 1 h from the first sip, breast milk 2 h (CDC)
+    Never tells you to stop a breastfeed: no source sets a length for one
+    A timer and a log, not medical advice. Every source is linked in the description
+hero
+    Burp
+    Times the feed. Cues the burp.
+    Breast or bottle, with one hand.
+    Free, with no ads.

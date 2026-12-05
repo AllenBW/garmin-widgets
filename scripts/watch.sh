@@ -37,13 +37,26 @@ for tool in mtp-files mtp-sendfile mtp-getfile mtp-delfile; do
 done
 
 # After a plug-in the watch spends about ten seconds in Garmin's own USB
-# protocol (product id 3) before it switches to MTP (product id 0x51b8), so
-# wait for the switch rather than failing on the first listing.
-wait_for_mtp() {
-    local n=0 gone=0
+# protocol (product id 3) before it switches to MTP, so wait for the switch
+# rather than failing on the first listing. Each model has its own MTP
+# product id (0x51b8 the fenix 8, 0x5224 the Venu 4 41 mm, 2026-11-30), so
+# any Garmin device whose id is not 3 counts as switched.
+in_mtp() {
     # grep without -q: under pipefail, -q's early exit kills ioreg with
     # SIGPIPE and fails the test once the USB tree is long (a dock)
-    until ioreg -p IOUSB -l -w0 2>/dev/null | grep '"idProduct" = 20920' >/dev/null || [ "$n" -ge 20 ]; do
+    ioreg -p IOUSB -l -w0 2>/dev/null | python3 -I -c '
+import re, sys
+for block in sys.stdin.read().split("+-o ")[1:]:
+    v = re.search(r"\"idVendor\" = (\d+)", block)
+    p = re.search(r"\"idProduct\" = (\d+)", block)
+    if v and p and v.group(1) == "2334" and p.group(1) != "3":
+        sys.exit(0)
+sys.exit(1)'
+}
+
+wait_for_mtp() {
+    local n=0 gone=0
+    until in_mtp || [ "$n" -ge 20 ]; do
         # the watch drops off the bus for a few seconds while it switches
         # modes, so only give up when it has been gone for a while
         if ioreg -p IOUSB -l -w0 2>/dev/null | grep '"idVendor" = 2334' >/dev/null; then

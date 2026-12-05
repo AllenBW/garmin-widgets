@@ -1106,3 +1106,23 @@ number that is too low. It listens only while open, and never records,
 stores or sends audio. Not a calibrated instrument and not a medical
 device; calibrate it against a phone meter from the menu. If the
 microphone stops sending sound, press BACK and open the app again.
+
+**Burp** (Health and fitness). Hi, I'm Allen. I made Burp for my daughter's feeds. Everything else I make: https://allenbw.github.io/soon
+
+A feed timer that cues the burp. Tap L or R to time a breastfeed, or Bottle for a bottle; double-tap above the letters to burp her, and it counts down while you try, then says which side is next. You can set a time for each side (counted up, or down from 5 to 20 minutes), how long to try for a burp (30 seconds to 5 minutes), a burp cue every 5 or 10 minutes, an upright timer and a feed reminder. Free, with no ads.
+
+The screen is her two sides, an enormous L and R: the one she is on filled, the one to start on next marked, the time of day at the top. A ring round the edge shows what is going on: a side's set time draining, a sweep while a side counts up, a burp's countdown in amber.
+
+One hand is enough. Tap a letter to start that side; double-tap above the letters to burp, or the letter she is on to pause (one tap, if you prefer: Pause with, in the menu), and a tap there again carries on. While she feeds, a single brush of her hand does nothing. The top right button does what is picked, and Back opens the menu.
+
+Bottles: how much (ml or oz), breast milk or formula, and whether some was left; the watch says when what is left should go (formula within an hour, breast milk within two: the CDC's limits, both counted from the first sip to be on the safe side). Pumping is logged apart from feeds. History has today's and yesterday's feeds, and any feed can be put right or deleted.
+
+With the app closed, its cues come as notifications: a burp, a long side (by day), "Still feeding?", a bottle past its time, and a feed due if you set the reminder. Left alone, a feed ends where the feeding stopped. Dim ember colours from 9 pm to 7 am keep the room dark.
+
+Its timings come from published guidance (AAP, NHS, CDC, KidsHealth), the feed and burp ones each a setting, with every source in TIMINGS.md: https://github.com/AllenBW/garmin-widgets/blob/main/apps/burp/TIMINGS.md
+
+It never tells you to stop a breastfeed: no source sets a length for one. Burp is a timer and a log, not medical advice.
+
+Two parents' watches can share one family Google Sheet if you want; otherwise everything stays on your watch. Nothing is ever sent to me. Setting up the sheet: https://github.com/AllenBW/garmin-widgets/tree/main/apps/burp/sheet
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more).

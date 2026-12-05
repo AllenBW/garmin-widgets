@@ -1,0 +1,2 @@
+# The sample build nine minutes into pumping both sides (see sample.jungle)
+base.excludeAnnotations = live;glanceview;shotfeed;shothome;shotburp;shotnight
