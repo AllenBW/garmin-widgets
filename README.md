@@ -43,6 +43,7 @@ Every one side by side, by kind or by family, with what's coming:
 | [Tally](apps/tally/) | Glance + app | Buttons you make (on the phone, with the hours each shows), one tap to log, and the pattern over two weeks: a ring per day and what came before; every entry also goes to your own Google Sheet | [Store](https://apps.garmin.com/apps/f638472c-694c-42fd-8d16-d51708d7640d) |
 | [Stretching God](apps/stretch/) | Glance + app | Guided stretching: 39 stretches drawn as a figure that eases in and holds, strung into 12 routines (morning, desk, bed, before and after a run, ride, hike or lifting), coached with a buzz for each turn, saved to Garmin Connect | [Store](https://apps.garmin.com/apps/23ceaee4-4ad6-4107-85dd-09e0e8deada4) |
 | [Sound Level](apps/sound/) | Glance + app | **Experimental.** An approximate sound level meter from the watch microphone, with the NIOSH safe-exposure range | [Store](https://apps.garmin.com/apps/9c478432-859b-4d73-9e76-8193771fdd66) |
+| [Burp](apps/burp/) | Glance + app | A feed timer that cues the burp: each breast timed (counted up, or down from a time you set), a burp counted down, bottles with how much and what was in them, pumping, and which side is next; its timings from the published guidance, and it never tells you to stop a breastfeed | In review |
 
 > **Sound Level is experimental.** Earlier builds that started and stopped
 > the microphone repeatedly made a fēnix 8 restart itself (a firmware
