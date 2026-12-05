@@ -69,7 +69,22 @@ class FathomView extends WatchUi.WatchFace {
     private var _surfaceFill as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;   // two strips
     private var _floorFill as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;     // black under the far line: two halves
     private var _lineFill as Array<Array<Array<Graphics.Point2D> > > = [] as Array<Array<Array<Graphics.Point2D> > >;   // each line's two strips
-    private var _bands as Array<Number> = [] as Array<Number>;   // the light's bands: x0, y0, x1, y1, pen, colour each
+    // the light's bands by step of water: x0, y0, x1, y1, pen, colour each, made once at the
+    // layout and filled to _bandN numbers (nothing made while the light is worked out)
+    private var _bands as Array<Array<Number> > = [[], [], [], []] as Array<Array<Number> >;
+    private var _bandN as Array<Number> = [0, 0, 0, 0] as Array<Number>;
+    // The water (round 6, the owner's A2): four flat steps of depth under the surface, as
+    // Ridge's land is in layers, each a little darker; the surface's skin, its underside and
+    // the crests that catch the sky's light. Their colours are worked out from the set's
+    // surface colour (water()) when the colours change.
+    private var _steps as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;
+    private var _under as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;
+    private var _crests as Array<Array<Number> > = [] as Array<Array<Number> >;
+    private var _water as Array<Number> = [0, 0, 0, 0] as Array<Number>;
+    private var _skin as Number = 0;
+    private var _underside as Number = 0;
+    private var _crest as Number = 0;
+    private var _waterOf as Number = -1;       // the surface colour the water was worked out from
     private var _paints as Number = 0;         // for the tests: how often the light was worked out anew
 
     // The light this minute, in the steps the scene is painted at
@@ -159,12 +174,21 @@ class FathomView extends WatchUi.WatchFace {
         // the surface and the floor, as the generator made them for this
         // width (gen_terrain.fathom_shapes): one load, no points made here
         var shapes = WatchUi.loadResource(Rez.JsonData.Shapes) as Dictionary;
-        _surfaceFill = shapes["surface"] as Array<Array<Graphics.Point2D> >;
+        var water = WatchUi.loadResource(Rez.JsonData.Water) as Dictionary;   // a record of its own: one over 8 KB is too big
+        _surfaceFill = water["surface"] as Array<Array<Graphics.Point2D> >;
         _floorFill = shapes["black"] as Array<Array<Graphics.Point2D> >;
         _lineFill = shapes["lines"] as Array<Array<Array<Graphics.Point2D> > >;
         floorXs = shapes["xs"] as Array<Number>;
         nearTops = shapes["near"] as Array<Number>;
-        _bands = [] as Array<Number>;
+        _steps = water["steps"] as Array<Array<Graphics.Point2D> >;
+        _under = water["under"] as Array<Array<Graphics.Point2D> >;
+        _crests = water["crests"] as Array<Array<Number> >;
+        _waterOf = -1;
+        var per = Scene.STEP_BANDS;            // a step holds its bands of each shaft; the last step one more, under the floor
+        var shafts = Land.SHAFT_AT.size() * 6;
+        _bands = [new Array<Number>[per[0] * shafts], new Array<Number>[per[1] * shafts], new Array<Number>[per[2] * shafts],
+                  new Array<Number>[(per[3] + 1) * shafts]] as Array<Array<Number> >;
+        _bandN = [0, 0, 0, 0] as Array<Number>;
         _skyKey = -1;
         _key = [] as Array<Number>;
         since = System.getTimer();
@@ -419,17 +443,29 @@ class FathomView extends WatchUi.WatchFace {
 
     // ------------------------------------------------------------ the light
 
-    // The eleven shafts: each as Scene.BANDS quads, each as bright as the
-    // light at its middle depth, widening a little as they fall
-    private function drawShafts(dc as Dc, from as Number, to as Number) as Void {
-        var b = _bands;
-        var per = Scene.BAND_LEVELS.size() * 6;
-        var last = (to * per < b.size()) ? to * per : b.size();
-        for (var i = from * per; i < last; i += 6) {
-            dc.setColor(b[i + 5], Graphics.COLOR_TRANSPARENT);
-            dc.setPenWidth(b[i + 4]);
-            dc.drawLine(b[i], b[i + 1], b[i + 2], b[i + 3]);
+    // The eleven shafts, each in bands of falling light, each step's bands
+    // clipped to that step's depth, so a slanted band's square ends do not
+    // cross into the next step in the wrong colour
+    private function drawShafts(dc as Dc) as Void {
+        var all = _bands;
+        var each = (Scene.STEP_FLOOR - Scene.SURFACE) * w / all.size();
+        var top = Scene.SURFACE * w;
+        for (var k = 0; k < all.size(); k++) {
+            var b = all[k];
+            var n = _bandN[k];
+            if (n == 0) {
+                continue;
+            }
+            var y0 = (k == 0) ? 0 : (top + k * each + 0.5).toNumber();
+            var y1 = (k == all.size() - 1) ? h : (top + (k + 1) * each + 0.5).toNumber();
+            dc.setClip(0, y0, w, y1 - y0);
+            for (var i = 0; i < n; i += 6) {
+                dc.setColor(b[i + 5], Graphics.COLOR_TRANSPARENT);
+                dc.setPenWidth(b[i + 4]);
+                dc.drawLine(b[i], b[i + 1], b[i + 2], b[i + 3]);
+            }
         }
+        dc.clearClip();
         dc.setPenWidth(1);
     }
 
@@ -437,32 +473,42 @@ class FathomView extends WatchUi.WatchFace {
     // Scene.BANDS a shaft, left to right, each a line down its middle as
     // wide as the band is at its middle depth
     private function shafts() as Void {
-        _bands = [] as Array<Number>;
+        water();                               // the water's colours first: the light is added to them
+        var counts = _bandN;
+        for (var q = 0; q < counts.size(); q++) {
+            counts[q] = 0;
+        }
         if (!_lit) {
             return;
         }
         // locals and plain arithmetic: a read of a member or a module, or a
-        // call, is ten to twenty times a local's on the watch, and this is
-        // 88 bands at every step the light moves
+        // call, is ten to twenty times a local's on the watch
         var reach = _reach / 100.0 * w;
         var ln = Math.tan(Math.toRadians(_slant)).toFloat();
         var spread = Land.SHAFT_SPREAD / 100.0 / 0.75 / w;
         var k = w / Land.UNIT.toFloat();
-        var levels = Scene.BAND_LEVELS;
-        var count = levels.size();
-        var band = Scene.BAND * reach;
         var top = surfaceY + 0.5;
         var at = Land.SHAFT_AT;
         var wides = Land.SHAFT_WIDE;
         var inks = Land.SHAFT_INK;
         var colour = _colour;
-        var light = _strength * Water.LIGHT / 255.0;
+        var light = _strength * Water.LIGHT / 255.0 * Scene.LIGHT_IN_WATER;
         var cr = ((colour >> 16) & 0xFF) * light;
         var cg = ((colour >> 8) & 0xFF) * light;
         var cb = (colour & 0xFF) * light;
         var entry = _entry + 0.5;
-        var out = new Array<Number>[at.size() * count * 6];
-        var o = 0;
+        // Bands that end where the steps of water do (Scene.STEP_BANDS a step: two in the
+        // brighter steps, one in the deeper), so no band crosses from one step's colour to the
+        // next (the round-6 sea, 2026-12-05: cut at the steps, the bands were 121 lines and a
+        // start 338 ms on the wrist), and one more under the last step's floor; each as bright
+        // as the light at its middle, e^(-depth / reach), added to the colour of its step
+        var waterInk = _water;
+        var steps = waterInk.size();
+        var per = Scene.STEP_BANDS;
+        var each = (Scene.STEP_FLOOR - Scene.SURFACE) * w / steps;
+        var stepTop = Scene.SURFACE * w;
+        var deepest = Scene.BAND * Scene.BAND_LEVELS.size() * reach;   // as deep as the light goes
+        var bands = _bands;
         for (var i = 0; i < at.size(); i++) {
             var x0 = entry + at[i] * k;
             var whole = wides[i] * k;
@@ -470,31 +516,99 @@ class FathomView extends WatchUi.WatchFace {
             var r = cr * ink;
             var g = cg * ink;
             var bl = cb * ink;
-            for (var j = 0; j < count; j++) {
-                var a = j * band;
-                var lv = levels[j];
-                var wide = whole * (1.0 + spread * (a + band / 2.0));
-                var rr = (r * lv).toNumber();
-                var gg = (g * lv).toNumber();
-                var bb = (bl * lv).toNumber();
-                out[o] = (x0 + ln * a).toNumber();
-                out[o + 1] = (top + a).toNumber();
-                out[o + 2] = (x0 + ln * (a + band)).toNumber();
-                out[o + 3] = (top + a + band).toNumber();
-                out[o + 4] = (wide < 1.0) ? 1 : (wide + 0.5).toNumber();
-                out[o + 5] = (((rr > 255) ? 255 : rr) << 16) | (((gg > 255) ? 255 : gg) << 8) | ((bb > 255) ? 255 : bb);
-                o += 6;
+            var s = 0;
+            var j = 0;
+            while (s < steps) {
+                var part = each / per[s];
+                var a = stepTop + s * each + j * part - top;
+                var b = (s == steps - 1 && j == per[s]) ? deepest : a + part;   // the band under the floor
+                a = (a < 0) ? 0.0 : a;
+                b = (b > deepest) ? deepest : b;
+                var faint = false;
+                if (b - a >= 1.0) {
+                    var mid = (a + b) / 2.0;
+                    var lv = Math.pow(Math.E, -mid / reach);
+                    var lr = (r * lv).toNumber();
+                    var lg = (g * lv).toNumber();
+                    var lb = (bl * lv).toNumber();
+                    faint = lr < 3 && lg < 3 && lb < 3;
+                    if (!faint) {
+                        var under = waterInk[s];
+                        var rr = ((under >> 16) & 0xFF) + lr;
+                        var gg = ((under >> 8) & 0xFF) + lg;
+                        var bb = (under & 0xFF) + lb;
+                        var wide = whole * (1.0 + spread * mid);
+                        var out = bands[s];
+                        var o = counts[s];
+                        out[o] = (x0 + ln * a).toNumber();
+                        out[o + 1] = (top + a).toNumber();
+                        out[o + 2] = (x0 + ln * b).toNumber();
+                        out[o + 3] = (top + b).toNumber();
+                        out[o + 4] = (wide < 1.0) ? 1 : (wide + 0.5).toNumber();
+                        out[o + 5] = (((rr > 255) ? 255 : rr) << 16) | (((gg > 255) ? 255 : gg) << 8) | ((bb > 255) ? 255 : bb);
+                        counts[s] = o + 6;
+                    }
+                }
+                if (faint || a >= deepest) {
+                    break;                     // too faint to see or past the light's depth, and the rest more so
+                }
+                j++;
+                if (j >= per[s] + ((s == steps - 1) ? 1 : 0)) {
+                    s++;
+                    j = 0;
+                }
             }
         }
-        _bands = out;
+    }
+
+    // A colour `k` of the way to another
+    private function mix(a as Number, b as Number, k as Float) as Number {
+        var out = 0;
+        for (var sh = 16; sh >= 0; sh -= 8) {
+            var x = (a >> sh) & 0xFF;
+            var y = (b >> sh) & 0xFF;
+            out = out | ((x + (y - x) * k + 0.5).toNumber() << sh);
+        }
+        return out;
+    }
+
+    // A colour with another added to it, each channel no brighter than white
+    private function add(a as Number, b as Number, k as Float) as Number {
+        var out = 0;
+        for (var sh = 16; sh >= 0; sh -= 8) {
+            var v = ((a >> sh) & 0xFF) + (((b >> sh) & 0xFF) * k).toNumber();
+            out = out | (((v > 255) ? 255 : v) << sh);
+        }
+        return out;
+    }
+
+    // The water's colours from the set's surface colour: teal under the
+    // surface (the light still in the water) to near black at the floor
+    // (designs/fathom/ocean.py, "steps"), and the surface's
+    private function water() as Void {
+        var surface = colours[Sets.FAR];
+        if (surface == _waterOf) {
+            return;
+        }
+        _waterOf = surface;
+        var shallow = mix(surface, Scene.WATER_LIGHT, Scene.WATER_SHARE);
+        var count = _water.size();
+        for (var i = 0; i < count; i++) {
+            _water[i] = mix(shallow, Scene.WATER_DEEP, Math.pow(i / (count - 0.6), 0.9).toFloat());
+        }
+        _skin = mix(surface, 0xFFFFFF, 0.25);
+        _underside = mix(surface, 0x000000, 0.45);
+        _crest = mix(_skin, 0xFFFFFF, 0.4);
+        shafts();                              // the light is drawn as the water it falls through, brightened
     }
 
     // The glint on the surface: five steps of the same light
     private function drawGlint(dc as Dc, tint as Number) as Void {
         var levels = [0.12, 0.30, 0.50, 0.70, 0.90] as Array<Float>;
         var reach = [1.456, 1.097, 0.833, 0.597, 0.325] as Array<Float>;   // sqrt(-ln level)
+        var base = _water[0];
         for (var i = 0; i < levels.size(); i++) {
-            dc.setColor(Sets.scale(tint, levels[i]), Graphics.COLOR_TRANSPARENT);
+            dc.setColor(add(base, tint, levels[i]), Graphics.COLOR_TRANSPARENT);   // the light added to the water
             dc.fillEllipse(_entry, surfaceY, 0.16 * reach[i] * w, 0.012 * reach[i] * w);
         }
     }
@@ -590,23 +704,38 @@ class FathomView extends WatchUi.WatchFace {
 
     // One stage of the scene, in the order painting it at once has them
     private function paintStage(dc as Dc, k as Number) as Void {
-        var n = Land.SHAFT_AT.size();
         if (k == 0) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
+            water();
+            dc.setColor(_water[0], Graphics.COLOR_TRANSPARENT);   // the water's top step, under the wave; black above it
+            dc.fillPolygon(_steps[0]);
+            var each = (Scene.STEP_FLOOR - Scene.SURFACE) * w / _water.size();
+            for (var i = 1; i < _water.size(); i++) {       // and the flat steps deeper, the rows drawShafts clips to
+                var y = (Scene.SURFACE * w + i * each + 0.5).toNumber();
+                dc.setColor(_water[i], Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(0, y, w, h - y);
+            }
             if (!_lit && _glow != 0) {
                 drawGlint(dc, _glow);
             }
         } else if (k == 1 && _lit) {
-            drawShafts(dc, 0, n / 2);
-        } else if (k == 2 && _lit) {
-            drawShafts(dc, n / 2, n);
+            drawShafts(dc);
         } else if (k == 3 && _lit) {
             drawGlint(dc, _tint);
-        } else if (k == 4) {
-            dc.setColor(colours[Sets.FAR], Graphics.COLOR_TRANSPARENT);
+        } else if (k == 4) {                   // the surface from below: its underside, its skin, the crests lit
+            dc.setColor(_underside, Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon(_under[0]);
+            dc.fillPolygon(_under[1]);
+            dc.setColor(_skin, Graphics.COLOR_TRANSPARENT);
             dc.fillPolygon(_surfaceFill[0]);
             dc.fillPolygon(_surfaceFill[1]);
+            dc.setColor(_crest, Graphics.COLOR_TRANSPARENT);
+            var cw = Scene.CREST_W * w;
+            var ch = Scene.CREST_H * w;
+            for (var i = 0; i < _crests.size(); i++) {
+                dc.fillEllipse(_crests[i][0], _crests[i][1], cw, ch);
+            }
         } else if (k >= 5) {
             var r = k - 5;
             if (r == 0) {                      // black under the far line: the light goes no deeper

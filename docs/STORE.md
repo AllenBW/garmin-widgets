@@ -931,8 +931,10 @@ readings, each from a list of 20 or left empty, and six looks, all set on
 the watch or in the phone app. Free, with no ads, and nothing leaves your
 watch.
 
-The light enters the surface on the side of the sky the Sun is on for where
-you are, and slants down at the angle water really bends it to: long
+The water darkens in four steps from the surface to the floor, and you
+look up at the surface from below: a rounded wave with a bright skin, its
+crests catching the sky. The light enters the surface on the side of the
+sky the Sun is on for where you are, and slants down at the angle water really bends it to: long
 slanting shafts in the morning and the evening, straight down when the Sun
 stands ahead of you at noon, leaning the other way as the afternoon goes on.
 It reaches deeper the higher the Sun stands, goes orange and shallow as the

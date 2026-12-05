@@ -230,7 +230,10 @@ function testFathomSets(logger as Logger) as Boolean {
     // the surface and the floor, as the generator made them for this width
     var shapes = WatchUi.loadResource(Rez.JsonData.Shapes) as Dictionary;
     var lines = shapes["lines"] as Array;
-    Test.assertMessage((shapes["surface"] as Array).size() == 2 && (shapes["black"] as Array).size() == 2 && lines.size() == 3
+    var water = WatchUi.loadResource(Rez.JsonData.Water) as Dictionary;
+    Test.assertMessage((water["surface"] as Array).size() == 2 && (water["under"] as Array).size() == 2
+                       && (water["steps"] as Array).size() == 1 && (water["crests"] as Array).size() >= 2, "the water: the top step, the surface from below");
+    Test.assertMessage((shapes["black"] as Array).size() == 2 && lines.size() == 3
                        && (shapes["xs"] as Array).size() == 49 && (shapes["near"] as Array).size() == 49, "the surface and the floor");
     var w = System.getDeviceSettings().screenWidth;
     var xs = shapes["xs"] as Array<Number>;

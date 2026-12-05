@@ -27,6 +27,8 @@ sketch: only the glint's slow walk along the surface).
 """
 import calendar
 import math
+
+import numpy as np
 import sys
 from pathlib import Path
 
@@ -158,7 +160,31 @@ def time_mask(w, text, cx, cy):
     return m.point(lambda v: int(round(v / 85.0)) * 85)
 
 
-def shafts(img, st, tint_of, ent, deg, rch, colour, strength):
+# The water (round 6, the owner's A2): FathomView.water's colours from the
+# set's surface colour, Scene's numbers
+WATER_LIGHT, WATER_SHARE, WATER_DEEP = (0x14, 0x78, 0x96), 0.35, (0x00, 0x06, 0x0E)
+STEP_FLOOR, LIGHT_IN_WATER, CREST_W, CREST_H = 0.72, 0.8, 0.030, 0.004
+STEP_BANDS = (2, 2, 1, 1)      # Scene.STEP_BANDS: the light's bands in each step of water
+
+
+def mixc(a, b, k):
+    return tuple(int(x + (y - x) * k + 0.5) for x, y in zip(a, b))
+
+
+def water(surface):
+    """[the four steps' colours], skin, underside, crest: FathomView.water"""
+    shallow = mixc(surface, WATER_LIGHT, WATER_SHARE)
+    steps = [mixc(shallow, WATER_DEEP, (i / 3.4) ** 0.9) for i in range(4)]
+    skin = mixc(surface, (255, 255, 255), 0.25)
+    return steps, skin, mixc(surface, (0, 0, 0), 0.45), mixc(skin, (255, 255, 255), 0.4)
+
+
+def added(a, b, k):
+    """FathomView.add: a colour with another added, each channel at most white"""
+    return tuple(min(255, x + int(y * k)) for x, y in zip(a, b))
+
+
+def shafts(img, st, tint_of, ent, deg, rch, colour, strength, steps_ink=None):
     """The eleven shafts into img (w px, 1x), as FathomView.drawShafts: each
     in BANDS bands of falling light, each a thick line down its middle as
     wide as the band is at its middle depth"""
@@ -167,24 +193,67 @@ def shafts(img, st, tint_of, ent, deg, rch, colour, strength):
     ln = math.tan(math.radians(deg))
     depth = rch / 100.0
     d = ImageDraw.Draw(img)
+    # FathomView.drawShafts: each step's parts drawn clipped to that step's depth
+    imgs = [Image.new("RGBA", img.size, (0, 0, 0, 0)) for _ in range(len(steps_ink or []))]
+    layers = [ImageDraw.Draw(i) for i in imgs]
     for at, wide, ink in gen.fathom_shafts():
         x0 = ent + at * w / UNIT
-        for j in range(BANDS):
-            a, b = j * BAND * depth * w, (j + 1) * BAND * depth * w             # px
-            level = round(math.exp(-(j + 0.5) * BAND), 4)                     # Scene.BAND_LEVELS
-            pen_w = max(1, int(wide / UNIT * w * (1 + gen.FATHOM_SHAFT_SPREAD / 0.75 * (a + b) / 2 / w) + 0.5))
-            d.line((int(x0 + ln * a + 0.5), int(ys + a + 0.5), int(x0 + ln * b + 0.5), int(ys + b + 0.5)),
-                   fill=scale(rgb_int(colour), strength * LIGHT * ink / 255.0 * level), width=pen_w)
+        if steps_ink is None:
+            for j in range(BANDS):
+                a, b = j * BAND * depth * w, (j + 1) * BAND * depth * w             # px
+                level = round(math.exp(-(j + 0.5) * BAND), 4)                     # Scene.BAND_LEVELS
+                pen_w = max(1, int(wide / UNIT * w * (1 + gen.FATHOM_SHAFT_SPREAD / 0.75 * (a + b) / 2 / w) + 0.5))
+                light_c = scale(rgb_int(colour), strength * LIGHT * ink / 255.0 * level)
+                d.line((int(x0 + ln * a + 0.5), int(ys + a + 0.5), int(x0 + ln * b + 0.5), int(ys + b + 0.5)),
+                       fill=light_c, width=pen_w)
+            continue
+        # FathomView.shafts: bands that end where the steps of water do (STEP_BANDS a step) and
+        # one under the last step's floor, each as bright as the light at its middle, added to its step
+        reach = depth * w
+        n, top = len(steps_ink), ys + 0.5
+        each = (STEP_FLOOR - SURFACE) * w / n
+        step_top = SURFACE * w
+        deepest = BAND * BANDS * reach
+        lit = strength * LIGHT / 255.0 * LIGHT_IN_WATER * ink
+        c0 = tuple(colour)
+        order = [(k, j) for k in range(n) for j in range(STEP_BANDS[k] + (1 if k == n - 1 else 0))]
+        for k, j in order:
+            part = each / STEP_BANDS[k]
+            a = step_top + k * each + j * part - top
+            b = deepest if (k == n - 1 and j == STEP_BANDS[k]) else a + part
+            a, b = max(a, 0.0), min(b, deepest)
+            if b - a < 1.0:
+                if a >= deepest:
+                    break
+                continue
+            mid = (a + b) / 2.0
+            lv = math.exp(-mid / reach)
+            lc = tuple(int(c * lit * lv) for c in c0)
+            if max(lc) < 3:
+                break
+            col = tuple(min(255, u + c) for u, c in zip(steps_ink[k], lc))
+            pen_w = max(1, int(wide / UNIT * w * (1 + gen.FATHOM_SHAFT_SPREAD / 0.75 * mid / w) + 0.5))
+            layers[k].line((int(x0 + ln * a), int(top + a), int(x0 + ln * b), int(top + b)), fill=col, width=pen_w)
+
+    if steps_ink:
+        each = (STEP_FLOOR - SURFACE) * w / len(steps_ink)
+        for k, layer in enumerate(imgs):
+            y0 = 0 if k == 0 else int(SURFACE * w + k * each + 0.5)
+            y1 = w if k == len(imgs) - 1 else int(SURFACE * w + (k + 1) * each + 0.5)
+            clip = Image.new("L", img.size, 0)
+            ImageDraw.Draw(clip).rectangle((0, y0, w, y1 - 1), fill=255)
+            alpha = Image.fromarray(np.minimum(np.asarray(layer.split()[3]), np.asarray(clip)))
+            img.paste(layer.convert("RGB"), (0, 0), alpha)
 
 
-def glint(img, st, ent, tint):
+def glint(img, st, ent, tint, base=(0, 0, 0)):
     w = st.w
     ys = int(round(SURFACE * w))
     d = ImageDraw.Draw(img)
     for level in GLINT_LEVELS:
         k = math.sqrt(-math.log(level))
         rx, ry = gen.FATHOM_GLINT[0] * k * w, gen.FATHOM_GLINT[1] * k * w
-        d.ellipse((ent - rx, ys - ry, ent + rx, ys + ry), fill=tuple(int(v * level) for v in rgb(tint)))
+        d.ellipse((ent - rx, ys - ry, ent + rx, ys + ry), fill=added(base, rgb(tint), level))
 
 
 def chevron_pts(cx, cy, climbing):
@@ -215,19 +284,27 @@ def face(st):
         dx, dy = ((m % 5) - 2) * step, (((2 * m + m // 5 + 1) % 5) - 2) * step        # Lib.Aod.offset
     text = clock(t, zone, st.h12)
 
-    # the light, at 1x as the pictures are drawn
+    # the water, then the light, at 1x as the watch draws them
     base = Image.new("RGB", (w, w), (0, 0, 0))
+    shapes = gen.fathom_shapes(w)
+    steps_ink, skin, underside, crest = water(palette[0])
+    if not st.standby:
+        bd = ImageDraw.Draw(base)
+        bd.polygon([tuple(p_) for p_ in shapes["steps"][0]], fill=steps_ink[0])
+        each = (STEP_FLOOR - SURFACE) * w / len(steps_ink)
+        for i in range(1, len(steps_ink)):           # the flat steps, as FathomView fills them
+            bd.rectangle([0, int(SURFACE * w + i * each + 0.5), w, w], fill=steps_ink[i])
     lit = light(lat, lon, t, s) if s is not None and not st.standby else None
     ent = None
     if lit is not None:
         colour, strength, alt, x, rel, _ = lit
         ent, deg, rch = steps(alt, rel, x, w)
-        shafts(base, st, None, ent, deg, rch, rgb(colour), strength)
-        glint(base, st, ent, rgb_int(scale(colour, strength)))
+        shafts(base, st, None, ent, deg, rch, rgb(colour), strength, steps_ink)
+        glint(base, st, ent, rgb_int(scale(colour, strength)), steps_ink[0])
     elif s is not None and not st.standby and s["phase"] == sky.GLOW:        # the afterglow: a glint where it went down
         ent = int(round(entry(s["x"]) * w))
         g = 1 - (s["alt"] - sky.RISE_SET) / (sky.TWILIGHT - sky.RISE_SET)
-        glint(base, st, ent, rgb_int(scale(GLOW, GLINT_GLOW * max(0.0, min(1.0, g)))))
+        glint(base, st, ent, rgb_int(scale(GLOW, GLINT_GLOW * max(0.0, min(1.0, g)))), steps_ink[0])
     img = base.resize((w * S, w * S), Image.NEAREST)
     d = ImageDraw.Draw(img)
     P = lambda frac: frac * w * S
@@ -269,9 +346,12 @@ def face(st):
 
     # the surface and the floor as FathomView fills them: the shapes the generator made for this width
     # (gen_terrain.fathom_shapes): the surface's two strips, black under the far line, each line's strips
-    shapes = gen.fathom_shapes(w)
+    for poly in shapes["under"]:                     # the surface from below: its underside, its skin, the crests lit
+        d.polygon([(x_ * S, y_ * S) for x_, y_ in poly], fill=underside)
     for poly in shapes["surface"]:
-        d.polygon([(x_ * S, y_ * S) for x_, y_ in poly], fill=palette[0])
+        d.polygon([(x_ * S, y_ * S) for x_, y_ in poly], fill=skin)
+    for cx, cy in shapes["crests"]:
+        d.ellipse(((cx - CREST_W * w) * S, (cy - CREST_H * w) * S, (cx + CREST_W * w) * S, (cy + CREST_H * w) * S), fill=crest)
     for poly in shapes["black"]:
         d.polygon([(x_ * S, y_ * S) for x_, y_ in poly], fill=(0, 0, 0))
     for strips, colour in zip(shapes["lines"], palette[1:4]):

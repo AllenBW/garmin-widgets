@@ -87,4 +87,4 @@ strip
 settings
     Look; Colours; Sunrise and sunset; Time colour; Left reading; Right reading; Third reading; Steps shown as
 pictures
-    2f4b5cb597fa12f5
+    f0ef8f705f65e8f2

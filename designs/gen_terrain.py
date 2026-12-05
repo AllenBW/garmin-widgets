@@ -332,16 +332,20 @@ def ridge_shapes(w):
     return {"layers": out, "xs": [i * (w - 1) // (POINTS - 1) for i in range(POINTS)]}
 
 
-def write_shapes(app, w, shapes, what):
-    """A face's shapes at w px as data (resources-round-<w>x<w>/jsondata/shapes.json, Rez.JsonData.Shapes)"""
+def write_shapes(app, w, shapes, what, more=None):
+    """A face's shapes at w px as data (resources-round-<w>x<w>/jsondata/shapes.json, Rez.JsonData.Shapes),
+    and `more` ({id: shapes}) as records of their own beside it: a record over 8 KB packed draws a
+    warning from the compiler, so a face with more splits them"""
     import json
     folder = ROOT / "apps" / app / ("resources-round-%dx%d" % (w, w)) / "jsondata"
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "shapes.json").write_text(json.dumps(shapes, separators=(",", ":")))
+    records = [("Shapes", "shapes.json", shapes)] + [(rid, rid.lower() + ".json", data) for rid, data in (more or {}).items()]
+    for _, name, data in records:
+        (folder / name).write_text(json.dumps(data, separators=(",", ":")))
     (folder / "jsondata.xml").write_text(
         HEAD.format("resources") + "    <!-- %s %s at %d px: loaded whole,\n" % (NOTE, what, w) +
-        "         not made point by point on the watch. -->\n"
-        '    <jsonData id="Shapes" filename="shapes.json"/>\n</resources>\n')
+        "         not made point by point on the watch. -->\n" +
+        "".join('    <jsonData id="%s" filename="%s"/>\n' % (rid, name) for rid, name, _ in records) + "</resources>\n")
 
 
 def write_ridge(app):
@@ -747,10 +751,35 @@ FATHOM_GLINT = (0.16, 0.012)      # the glint's widths (the Gaussian's), on the 
 
 
 def fathom_surface():
-    """The surface's heights at FATHOM_SURFACE_POINTS places, UNIT"""
+    """The surface's heights at FATHOM_SURFACE_POINTS places, UNIT: a long
+    swell and a shorter chop, rounded, as a wave is (round 6: the owner found
+    the old ripple "too rigid and not as fluid as an ocean's waves")"""
     xs = np.linspace(0, 1, FATHOM_SURFACE_POINTS)
-    s = FATHOM_SURFACE + 0.006 * np.sin(2 * math.pi * (xs * 5.3 + 0.2)) + 0.004 * np.sin(2 * math.pi * (xs * 11.1 + 0.7))
+    s = FATHOM_SURFACE + 0.010 * np.sin(2 * math.pi * xs * 2.3) + 0.0045 * np.sin(2 * math.pi * (xs * 5.7 + 0.3))
     return [int(round(v * UNIT)) for v in s]
+
+
+# The water (round 6, the owner's A2, designs/fathom/ocean.py): four flat
+# steps of depth under the surface, as Ridge's land is in layers, each a
+# little darker; the first's top is the surface, the others' gentle waves of
+# their own, the last reaching under the floor. Their colours are the
+# watch's to work out from the set (FathomView.water), these their shapes.
+FATHOM_STEPS = 4
+FATHOM_STEP_FLOOR = 0.72          # where the last step's top lies: under it the floor's lines and black
+FATHOM_STEP_POINTS = 33           # each step's top, with its two feet one polygon (gentle: 33 is smooth, and keeps the data under 8 KB)
+
+
+def fathom_steps(w):
+    """The water's top step at w px: the surface's wave at
+    FATHOM_STEP_POINTS places, then the screen's two lower corners. The
+    steps under it are flat (the owner's A2, 2026-12-04), so the watch fills
+    them as rectangles from FATHOM_SURFACE to FATHOM_STEP_FLOOR in
+    FATHOM_STEPS equal rows, the rows it clips the light to: no points kept
+    for them (four outlines were 140 points, some 8 KB of the face's 128)"""
+    xs = np.linspace(0, 1, FATHOM_STEP_POINTS)
+    top = FATHOM_SURFACE + 0.010 * np.sin(2 * math.pi * xs * 2.3) + 0.0045 * np.sin(2 * math.pi * (xs * 5.7 + 0.3))
+    pts = [[int(round(x * (w - 1))), int(v * w + 0.5)] for x, v in zip(xs, top)]
+    return [pts + [[w, w], [0, w]]]
 
 
 def fathom_floor():
@@ -890,7 +919,8 @@ def write_fathom(app):
 # thousand numbers (the bench on the watch). The pens are
 # FathomView's (Scene's), px, as pen() rounds them; the floor at every
 # FATHOM_FLOOR_STEP-th of its POINTS.
-FATHOM_PENS = {"surface": 0.0044, "far": 0.0044, "middle": 0.0053, "near": 0.0080}
+FATHOM_PENS = {"surface": 0.0065, "far": 0.0044, "middle": 0.0053, "near": 0.0080}
+FATHOM_UNDER = 0.012               # the surface's underside: this far under its skin
 FATHOM_FLOOR_STEP = 2
 
 
@@ -910,9 +940,15 @@ def fathom_shapes(w, floor=None):
     sxs = [i * (w - 1) // (n - 1) for i in range(n)]
     sys_ = [int(v * w / UNIT + 0.5) for v in surface]
     thick = px_pen(FATHOM_PENS["surface"], w)
+    # the skin and its underside at every other place of the surface: 15 px apart at 454,
+    # where the wave's shortest ripple is 80 px long and 2 px high, so the drawing strays
+    # from the curve by a third of a pixel, and the face keeps 120 points (some 6.5 KB)
+    # fewer: at every place the development build ran out of memory (2026-12-05)
+    def every_other(lo, hi):
+        return sorted(set(range(lo, hi + 1, 2)) | {hi})
     strips = []
     for lo, hi in ((0, n // 2), (n // 2, n - 1)):
-        top = [[sxs[k], sys_[k]] for k in range(lo, hi + 1)]
+        top = [[sxs[k], sys_[k]] for k in every_other(lo, hi)]
         strips.append(top + [[x, y + thick] for x, y in reversed(top)])
     step = FATHOM_FLOOR_STEP
     idx = list(range(0, POINTS, step))
@@ -939,13 +975,25 @@ def fathom_shapes(w, floor=None):
     bots = edges[0][1]
     for half, (lo, hi) in enumerate(((0, m // 2), (m // 2 - 1, m - 1))):
         black.append([[xs[k], bots[k]] for k in range(lo, hi + 1)] + [[xs[hi] + half, w], [xs[lo], w]])
-    for poly in strips + black + [p for h in lines for p in h]:
+    steps = fathom_steps(w)
+    # the surface's underside: a darker line a little under the skin, and the crests (where the
+    # wave is highest) that catch the sky's light: [x, y] each
+    under = []
+    for lo, hi in ((0, n // 2), (n // 2, n - 1)):
+        part = [[sxs[k], sys_[k] + px_pen(FATHOM_UNDER, w)] for k in every_other(lo, hi)]
+        under.append(part + [[x, y + max(1, thick // 2)] for x, y in reversed(part)])
+    crests = [[sxs[k], sys_[k]] for k in range(1, n - 1) if sys_[k] < sys_[k - 1] and sys_[k] <= sys_[k + 1]]
+    for poly in strips + under + black + steps + [p for h in lines for p in h]:
         assert len(poly) <= 64, len(poly)
-    return {"surface": strips, "black": black, "lines": lines, "xs": xs, "near": edges[2][0]}
+    return {"surface": strips, "under": under, "crests": crests, "steps": steps, "black": black, "lines": lines,
+            "xs": xs, "near": edges[2][0]}
 
 
 def write_fathom_shapes(app, w, floor):
-    write_shapes(app, w, fathom_shapes(w, floor), "The surface and the sea floor Fathom fills (fathom_shapes)")
+    shapes = fathom_shapes(w, floor)
+    water = {k: shapes.pop(k) for k in ("steps", "surface", "under", "crests")}
+    write_shapes(app, w, shapes, "The sea floor (Shapes) and the water and its surface (Water) Fathom fills (fathom_shapes)",
+                 {"Water": water})
 
 
 EXTRA["fathom"] = write_fathom

@@ -9,13 +9,22 @@ import Toybox.Lang;
 module Scene {
 
     const SURFACE = 0.215;       // the surface's mean line: where the shafts begin
+    const STEP_FLOOR = 0.72;     // the water's last step's top (gen_terrain.FATHOM_STEP_FLOOR)
+    const WATER_LIGHT = 0x147896;   // the water under the surface: the set's surface colour this share of the way to it
+    const WATER_SHARE = 0.35;
+    const WATER_DEEP = 0x00060E;    // and at the floor
+    const LIGHT_IN_WATER = 0.8;  // the light's share added to the water it falls through
+    const CREST_W = 0.030;       // a crest's highlight: half its width and height
+    const CREST_H = 0.004;
     const TIME_Y = 0.455;        // the numerals' ink centre, in the middle of the water
     const EDGE = 0.0066;         // the black edge round them
     // the surface's and the floor's pens are the generator's (gen_terrain.FATHOM_PENS: their shapes are data)
     const CHEVRON = 0.022;       // half its width
     const CHEVRON_Y = 0.170;     // its centre: above the surface, over the glint
-    const BAND = 0.45;           // a shaft in bands this many of the light's reaches deep,
-    // eight, each as bright as the light at its middle: e^-(j + 0.5) * BAND
+    const BAND = 0.45;           // the light goes BAND_LEVELS' count of these, times its reach, deep
+    // (BAND_LEVELS: the brightness of eight such bands, e^-(j + 0.5) * BAND); the bands drawn end
+    // where the steps of water do, this many a step, each as bright as the light at its middle
+    const STEP_BANDS = [2, 2, 1, 1] as Array<Number>;
     const BAND_LEVELS = [0.7985, 0.5092, 0.3247, 0.2070, 0.1320, 0.0842, 0.0537, 0.0342] as Array<Float>;
     const ROW_Y = 0.855;         // the readings' row and line (Lib.Readings' own, before its layout)
     const LABEL_Y = 0.880;
