@@ -88,37 +88,45 @@ function testTrackerAuto(logger as Logger) as Boolean {
         }
     }
     logger.debug("doors " + doors + " at " + at + ", recoveries at " + recoveries);
-    // A degree and a half above the coolest reading of the last minute: 30 s of heating, 60 + 30
+    // A degree and a half above the coolest reading of the last minute: 30 s
+    // of heating, 60 + 30, then held for 15 s (the 14 after the first)
     Test.assertEqualMessage(doors.size(), 4, "in, out, in, out");
     Test.assertEqualMessage(doors[0], EVENT_ENTER, "first: in");
-    Test.assertMessage((at[0] - 90).abs() <= 1, "noticed 30 s after the door: " + at[0]);
-    // A degree below the hottest reading: 25 s of cooling, 300 + 25
+    Test.assertMessage((at[0] - 104).abs() <= 1, "noticed 44 s after the door: " + at[0]);
+    // A degree below the hottest reading: 25 s of cooling, 300 + 25, and held
     Test.assertEqualMessage(doors[1], EVENT_LEAVE, "then out");
-    Test.assertMessage((at[1] - 325).abs() <= 1, "noticed 25 s after leaving: " + at[1]);
+    Test.assertMessage((at[1] - 339).abs() <= 1, "noticed 39 s after leaving: " + at[1]);
     Test.assertEqualMessage(doors[2], EVENT_ENTER, "in again");
-    Test.assertMessage((at[2] - 630).abs() <= 1, "second round noticed: " + at[2]);
+    Test.assertMessage((at[2] - 644).abs() <= 1, "second round noticed: " + at[2]);
     Test.assertEqualMessage(doors[3], EVENT_LEAVE, "out again");
-    Test.assertMessage((at[3] - 925).abs() <= 1, "second round over: " + at[3]);
+    Test.assertMessage((at[3] - 939).abs() <= 1, "second round over: " + at[3]);
 
     Test.assertEqualMessage(t.roundCount(), 2, "two rounds");
     Test.assertEqualMessage(t.phase, PHASE_BREAK, "ends on a break");
+    // noticed late, but dated back to the doors: the coolest second before
+    // the warming (59, 599) and the hottest before the cooling (299, 899)
     var r1 = t.rounds[0];
-    Test.assertEqualMessage(r1.seconds(t.now), at[1] - at[0], "round one runs from notice to notice");
-    // the heart kept climbing ten seconds past the door, before the watch noticed
-    Test.assertEqualMessage(r1.maxHr, 140, "round one max");
+    var r2 = t.rounds[1];
+    logger.debug("rounds " + r1.start + "-" + r1.end + ", " + r2.start + "-" + r2.end);
+    Test.assertMessage(r1.start == 59 && r1.end == 299 && r2.start == 599 && r2.end == 899, "rounds dated to the doors");
+    // the heart kept climbing ten seconds past the door, before the watch
+    // noticed: those seconds are the break's, not the round's
+    Test.assertEqualMessage(r1.maxHr, 130, "round one max is from the heat");
+    Test.assertEqualMessage(r1.avgHr() as Number, 122, "and so is its average");
+    // the peak after leaving is found though the watch noticed it late: 140, ten seconds out
     var peakAt = r1.peakAt as Number;
-    Test.assertMessage(peakAt == at[1] + 1 && r1.peakHr >= 120 && r1.peakHr <= 124, "the peak is the first reading after: " + r1.peakHr + " at " + peakAt);
+    Test.assertMessage(peakAt == 309 && r1.peakHr == 140, "the peak after leaving: " + r1.peakHr + " at " + peakAt);
     var d1 = r1.drop1 as Number;
     var d2 = r1.drop2 as Number;
     logger.debug("round 1 peak " + r1.peakHr + " at " + peakAt + " drops " + d1 + " / " + d2);
-    Test.assertMessage(d1 == r1.peakHr - 80, "a minute later the rate had settled at 80: " + d1);
-    Test.assertMessage(d2 == d1, "and two minutes later still: " + d2);
+    Test.assertMessage(d1 == 60, "a beat a second, settled at 80 within the minute: " + d1);
+    Test.assertMessage(d2 == 60, "and still at 80 two minutes after: " + d2);
     Test.assertMessage(recoveries.size() == 2 && recoveries[0] == peakAt + 60, "the recovery event a minute after the peak: " + recoveries);
-    Test.assertEqualMessage(t.saunaSeconds(), (at[1] - at[0]) + (at[3] - at[2]), "time in heat");
-    Test.assertEqualMessage(t.breakSeconds(), (at[2] - at[1]) + (1200 - at[3]), "time out");
-    Test.assertEqualMessage(t.maxHr(), 140, "visit max");
+    Test.assertEqualMessage(t.saunaSeconds(), 240 + 300, "time in heat");
+    Test.assertEqualMessage(t.breakSeconds(), 300 + (1200 - 899), "time out");
+    Test.assertEqualMessage(t.maxHr(), 130, "visit max, in the heat");
     var avg = t.avgDrop1() as Number;
-    Test.assertMessage(avg >= 40 && avg <= 45, "average drop: " + avg);
+    Test.assertMessage(avg >= 55 && avg <= 60, "average drop: " + avg);
     // the second heating runs five minutes from 33: 33 + 300 x 0.05
     var mt = t.maxTemp as Float;
     Test.assertMessage((mt - 48.0).abs() < 0.2, "watch peaked at 48: " + mt);
@@ -127,7 +135,7 @@ function testTrackerAuto(logger as Logger) as Boolean {
     Test.assertEqualMessage(row[SaunaHistory.KIND], KIND_SAUNA, "row kind");
     Test.assertEqualMessage(row[SaunaHistory.ROUNDS], 2, "row rounds");
     Test.assertEqualMessage(row[SaunaHistory.MAX_TEMP], 480, "row temperature in tenths");
-    Test.assertMessage(t.trace.size() > 0 && t.traceStart == at[2], "the chart holds the last round");
+    Test.assertMessage(t.trace.size() > 0 && t.traceStart == r2.start, "the chart holds the last round");
     Test.assertMessage(t.lastDone() == t.rounds[1] && t.previous() == t.rounds[0], "last and previous");
 
     // the same visit in a steam room, with its lower rates, notices the door sooner
@@ -139,7 +147,100 @@ function testTrackerAuto(logger as Logger) as Boolean {
         if (s >= 60) { temp += 0.05; }
         if (u.tick(90, temp) == EVENT_ENTER) { first = s; }
     }
-    Test.assertMessage((first - 76).abs() <= 1, "steam: in after 16 s of warming (0.8 degrees): " + first);
+    // 0.8 degrees after 16 s of warming, but not past a wrist's 34 until 20 s, then held
+    Test.assertMessage((first - 93).abs() <= 1, "steam: in after 34 s of warming: " + first);
+    return true;
+}
+
+// What used to be taken for a door: a swing that passes, the watch warming
+// back up after a cold plunge, and the sensitivity setting the hold.
+(:test)
+function testTrackerDoorSteady(logger as Logger) as Boolean {
+    // in the heat, a two-degree dip for ten seconds (an arm on a cool bench, a towel) is not going out
+    var t = new SaunaTracker();
+    t.guided = false;
+    t.mark();
+    var temp = 40.0;
+    var any = EVENT_NONE;
+    for (var s = 1; s <= 400; s++) {
+        if (s >= 200 && s < 210) {
+            temp -= 0.2;
+        } else if (s >= 210 && s < 220) {
+            temp += 0.2;
+        } else if (s < 200) {
+            temp += 0.02;
+        }
+        var e = t.tick(110, temp);
+        if (e != EVENT_NONE) { any = e; }
+    }
+    Test.assertEqualMessage(any, EVENT_NONE, "a passing dip is not going out");
+    Test.assertEqualMessage(t.phase, PHASE_SAUNA, "still in");
+
+    // out, a cold plunge takes the watch to 18 and it warms back to the wrist's 32 quickly: not going in
+    t.mark();
+    temp = 40.0;
+    any = EVENT_NONE;
+    for (var s = 1; s <= 600; s++) {
+        if (s < 120) {
+            temp -= 0.2;    // the plunge
+            if (temp < 18.0) { temp = 18.0; }
+        } else if (temp < 32.0) {
+            temp += 0.033;  // two degrees a minute back up, but never past the wrist
+        }
+        var e = t.tick(90, temp);
+        if (e != EVENT_NONE && e != EVENT_RECOVERY && e != EVENT_NOT_RECOVERED) { any = e; }
+    }
+    Test.assertEqualMessage(any, EVENT_NONE, "warming back up after a plunge is not going in");
+    Test.assertEqualMessage(t.phase, PHASE_BREAK, "still out");
+    // "stand up slowly" is from when the door was noticed, though the break is dated back
+    var s2 = new SaunaTracker();
+    s2.mark();
+    temp = 45.0;
+    var said = "";
+    for (var s = 1; s <= 400; s++) {
+        if (s >= 300) { temp -= 0.05; }
+        var e = s2.tick(110, temp);
+        if (e == EVENT_LEAVE) { said = s2.coach(); }
+    }
+    Test.assertMessage(s2.phase == PHASE_BREAK && said.equals("Stand up slowly"), "the fainting warning is not skipped: " + said);
+
+    // a cold watch walked into the heat (after a plunge or from outdoors) is
+    // noticed before it reaches a wrist's warmth, when it warms steeply
+    var cold = new SaunaTracker();
+    temp = 22.0;
+    var inAt = 0;
+    for (var s = 1; s <= 400 && inAt == 0; s++) {
+        if (s >= 100) { temp += 0.06; }   // 3.6 degrees a minute
+        if (cold.tick(90, temp) == EVENT_ENTER) { inAt = s; }
+    }
+    var cr = cold.current();
+    logger.debug("cold entry noticed at " + inAt + ", dated " + (cr == null ? -1 : cr.start) + ", watch " + cold.temp);
+    // dated back at most the minute the thermometer looks over: here 4 s after the door
+    Test.assertMessage(inAt > 0 && inAt < 180 && cr != null && cr.start >= 99 && cr.start <= 104, "a cold entry noticed and dated near the door");
+
+    // the sensitivity sets the hold: eager 9 s, normal 15, relaxed 23 (rounded), very relaxed 33
+    var hold = [] as Array<Number>;
+    var levels = [0.6, 1.0, 1.5, 2.2] as Array<Float>;
+    for (var k = 0; k < levels.size(); k++) {
+        var u = new SaunaTracker();
+        u.sensitivity = levels[k];
+        hold.add(u.confirmSeconds());
+    }
+    Test.assertEqualMessage(hold.toString(), "[9, 15, 23, 33]", "holds by sensitivity: " + hold);
+    // and the size of the change: a degree and a half of warming is enough
+    // for normal, not for relaxed
+    var noticed = [0, 0] as Array<Number>;
+    for (var k = 0; k < 2; k++) {
+        var u = new SaunaTracker();
+        u.sensitivity = k == 0 ? 1.0 : 1.5;
+        temp = 33.0;
+        for (var s = 1; s <= 200 && noticed[k] == 0; s++) {
+            if (s >= 60 && s < 90) { temp += 0.05; }   // 1.5 degrees, then it stays
+            if (u.tick(90, temp) == EVENT_ENTER) { noticed[k] = s; }
+        }
+    }
+    logger.debug("a degree and a half: normal at " + noticed[0] + ", relaxed " + noticed[1]);
+    Test.assertMessage(noticed[0] > 0 && noticed[1] == 0, "normal notices, relaxed does not");
     return true;
 }
 
@@ -180,11 +281,80 @@ function testTrackerDoorEachWay(logger as Logger) as Boolean {
         Test.assertEqualMessage(t.phase, PHASE_BREAK, "out at the end");
     }
     logger.debug("in by hand: " + events[0] + " at " + at[0] + "; out by hand: " + events[1] + " at " + at[1]);
-    // in by hand at 60, out noticed 25 s after leaving, as with both on, and
-    // three minutes of heat after the break (noticed at 630 with going in on) start nothing
-    Test.assertMessage(events[0].size() == 2 && at[0][0] == 60 && (at[0][1] - 325).abs() <= 1, "going out noticed alone");
-    // in noticed 30 s after the door; leaving went unnoticed until LAP at 330
-    Test.assertMessage(events[1].size() == 2 && (at[1][0] - 90).abs() <= 1 && at[1][1] == 330, "going in noticed alone");
+    // in by hand at 60, out noticed 39 s after leaving, as with both on, and
+    // three minutes of heat after the break (noticed at 644 with going in on) start nothing
+    Test.assertMessage(events[0].size() == 2 && at[0][0] == 60 && (at[0][1] - 339).abs() <= 1, "going out noticed alone");
+    // in noticed 44 s after the door; leaving went unnoticed until LAP at 330
+    Test.assertMessage(events[1].size() == 2 && (at[1][0] - 104).abs() <= 1 && at[1][1] == 330, "going in noticed alone");
+    return true;
+}
+
+// The last door taken back: a false going out reopens the round, a false
+// going in returns to the break; once only, and never the visit's first
+(:test)
+function testUndo(logger as Logger) as Boolean {
+    var t = new SaunaTracker();
+    t.plan.roundTarget = 0;
+    t.plan.roundMax = 0;
+    t.plan.heatCap = 0;
+    t.mark();
+    Test.assertMessage(!t.canUndo(), "the first going in is the visit: Discard, not Undo");
+    for (var s = 0; s < 300; s++) { t.tick(120, 45.0); }
+    t.mark();
+    for (var s = 0; s < 40; s++) { t.tick(125, 40.0); }
+    Test.assertMessage(t.canUndo() && t.phase == PHASE_BREAK, "out, and it can be taken back");
+    Test.assertMessage(t.undo() && t.phase == PHASE_SAUNA && t.roundCount() == 1, "back in round one");
+    var r1 = t.rounds[0];
+    Test.assertMessage(!r1.done() && r1.peakAt == null && r1.drop1 == null, "the round is open again, no recovery");
+    Test.assertEqualMessage(t.phaseSeconds(), 340, "and it ran on through the false break");
+    Test.assertEqualMessage(t.breakSeconds(), 0, "no break counted");
+    Test.assertEqualMessage(t.trace.size(), 340, "the chart stays a second an entry");
+    Test.assertMessage(!t.canUndo() && !t.undo(), "once only");
+    // the thermometer waits after an undo, as after a button
+    var temp = 45.0;
+    var any = EVENT_NONE;
+    for (var s = 0; s < 170; s++) {
+        temp -= 0.05;
+        var e = t.tick(120, temp);
+        if (e != EVENT_NONE) { any = e; }
+    }
+    Test.assertEqualMessage(any, EVENT_NONE, "no door noticed for three minutes after an undo");
+    t.mark();
+    for (var s = 0; s < 200; s++) { t.tick(100, 35.0); }
+    var breakBefore = t.breakSeconds();
+    t.mark();
+    for (var s = 0; s < 30; s++) { t.tick(110, 40.0); }
+    Test.assertMessage(t.roundCount() == 2 && t.canUndo(), "a second round, which can be taken back");
+    Test.assertMessage(t.undo() && t.phase == PHASE_BREAK && t.roundCount() == 1, "back in the break");
+    Test.assertEqualMessage(t.breakSeconds(), breakBefore + 30, "the break ran on through the false round");
+    Test.assertMessage(t.traceStart == t.rounds[0].start, "the chart is round one's again");
+    return true;
+}
+
+// Door sensing on the watch writes the phone's settings, and a running visit takes them
+(:test)
+function testDoorSettings(logger as Logger) as Boolean {
+    SaunaDoor.set("AutoIn", true);
+    SaunaDoor.set("AutoOut", true);
+    SaunaDoor.set("DoorSensitivity", 10);
+    Test.assertEqualMessage(SaunaDoor.summary(), "In and out · Normal", "the defaults");
+    SaunaDoor.set("AutoIn", false);
+    SaunaDoor.set("DoorSensitivity", 22);
+    Test.assertEqualMessage(SaunaDoor.summary(), "Out only · Very relaxed", "going in off, very relaxed");
+    SaunaDoor.set("DoorSensitivity", 12);
+    Test.assertEqualMessage(SaunaDoor.level(), 1, "an odd value reads as the nearest step");
+    var view = new SaunaView();
+    view.start(KIND_SAUNA, true, false);
+    var t = view.tracker() as SaunaTracker;
+    Test.assertMessage(!t.autoIn && t.autoOut, "the visit took them");
+    SaunaDoor.set("AutoOut", false);
+    view.reloadSettings();
+    Test.assertMessage(!t.autoIn && !t.autoOut, "and a change mid-visit");
+    Test.assertEqualMessage(SaunaDoor.summary(), "Off · you mark it", "both off");
+    view.discard();
+    SaunaDoor.set("AutoIn", true);
+    SaunaDoor.set("AutoOut", true);
+    SaunaDoor.set("DoorSensitivity", 10);
     return true;
 }
 
@@ -215,9 +385,11 @@ function testTrackerPlan(logger as Logger) as Boolean {
         if (e != EVENT_NONE) { got = e; }
     }
     Test.assertEqualMessage(got, EVENT_NONE, "no automatic change during the hold, no target yet");
-    Test.assertEqualMessage(t.coach(), "0:01 left", "counting down to the round target");
+    Test.assertEqualMessage(t.coach(), "Target 2 min", "the round's target");
+    Test.assertEqualMessage(t.remaining() as Number, 1, "the big digits count down to it");
     Test.assertEqualMessage(t.tick(120, temp), EVENT_ROUND_TARGET, "the round target at exactly two minutes");
     Test.assertEqualMessage(t.coach(), "Time to cool down", "told to come out");
+    Test.assertEqualMessage(t.remaining() as Number, 0, "at the target");
     for (var s = 0; s < 59; s++) {
         Test.assertEqualMessage(t.tick(120, temp), EVENT_NONE, "nothing until the longest round");
     }
@@ -241,7 +413,8 @@ function testTrackerPlan(logger as Logger) as Boolean {
     for (var s = 0; s < 25; s++) {
         Test.assertEqualMessage(t.tick(100, temp), EVENT_NONE, "break ticking");
     }
-    Test.assertEqualMessage(t.coach(), "Cool down 3:15 more", "then the cool-down countdown");
+    Test.assertEqualMessage(t.coach(), "Cool down, then round 2", "then the cool-down");
+    Test.assertEqualMessage(t.remaining() as Number, 195, "counting down the break");
     var recoveredAt = 0;
     for (var s = 0; s < 194; s++) {
         var e = t.tick(100, temp);
@@ -285,6 +458,7 @@ function testTrackerPlan(logger as Logger) as Boolean {
     }
     Test.assertEqualMessage(freeEvents, 0, "no targets, nags or caps when free");
     Test.assertEqualMessage(free.coach(), "Out when you like", "free heat line");
+    Test.assertMessage(free.remaining() == null, "a free visit counts up");
     free.mark();
     for (var s = 0; s < 100; s++) {
         free.tick(100, 40.0);
@@ -563,6 +737,7 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
     glance.reload();
     glance.onUpdate(glanceDc);
     Test.assertEqualMessage(glance.reads, 3, "and after a settings change");
+    Test.assertEqualMessage(SaunaText.headlineShort(SaunaHistory.last()), "Steam room · 24 min", "the narrow row's headline");
     Test.assertEqualMessage(SaunaText.fahrenheit, System.getDeviceSettings().temperatureUnits != System.UNIT_METRIC,
         "the glance applied the default unit, the watch's");
 
@@ -599,9 +774,11 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
     Test.assertEqualMessage(view.cueAt(w / 2 - (r * 0.7).toNumber(), h / 2 + (r * 0.5).toNumber()), TAP_DOWN, "eight o'clock is DOWN");
     Test.assertEqualMessage(view.cueAt(w / 2, h - 5), TAP_NONE, "six o'clock is nothing");
 
-    // a guided steam visit without a FIT file: arrival, a round, a break with a recovery
+    // a guided steam visit without a FIT file: starting is going in, then a break with a recovery
     view.start(KIND_STEAM, true, false);
     Test.assertMessage(view.recording() && view.guided(), "recording, guided");
+    Test.assertMessage((view.tracker() as SaunaTracker).phase == PHASE_SAUNA && (view.tracker() as SaunaTracker).roundCount() == 1,
+        "starting is going in: round one is running");
     var t = view.tracker() as SaunaTracker;
     Test.assertEqualMessage(t.plan.kind, KIND_STEAM, "the steam plan");
     Test.assertEqualMessage(t.baselineDrop as Number, 24, "the usual steam drop came from the history");
@@ -611,8 +788,6 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
     t.autoOut = false;
     view.onUpdate(screen);
     Test.assertEqualMessage(view.startCue(), "END", "recording START cue");
-    Test.assertEqualMessage(view.backCue(), "IN", "BACK goes in");
-    Test.assertMessage(delegate.onBack() && t.phase == PHASE_SAUNA, "BACK marks the door while recording");
     Test.assertEqualMessage(view.backCue(), "OUT", "BACK goes out");
     var temp = 36.0;
     for (var s = 0; s < 400; s++) {
@@ -620,7 +795,8 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
         t.tick(110 + (s % 20), temp);
     }
     view.onUpdate(screen);
-    view.mark();
+    Test.assertMessage(delegate.onBack() && t.phase == PHASE_BREAK, "BACK marks the door while recording");
+    Test.assertEqualMessage(view.backCue(), "IN", "BACK goes in");
     for (var s = 0; s < 150; s++) {
         t.tick(130 - (s / 2), temp);
     }
@@ -648,6 +824,15 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
     var row = SaunaHistory.last() as Array<Number>;
     logger.debug("saved row: " + row);
     Test.assertMessage(row[SaunaHistory.KIND] == KIND_STEAM && row[SaunaHistory.ROUNDS] == 1, "one steam round saved");
+    // START pressed by mistake and saved at once: starting is going in, but
+    // under a minute of heat is not a visit
+    view.start(KIND_SAUNA, true, false);
+    for (var s = 0; s < 20; s++) {
+        (view.tracker() as SaunaTracker).tick(80, 30.0);
+    }
+    view.save();
+    Test.assertMessage(!view.recording() && SaunaHistory.count() == 2, "a mistaken start is not kept");
+    Test.assertEqualMessage(view.message() as String, "Too short, not kept", "and says so");
     view.onUpdate(screen);
     // the demo: made-up rounds, history and readings on every screen, nothing kept
     view.startDemo();
@@ -668,11 +853,15 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
     Test.assertMessage(f.plan.rounds == 3 && !f.guided, "a free sauna this time");
     f.autoIn = false;
     f.autoOut = false;
-    view.mark();
     view.onUpdate(screen);
+    Test.assertMessage(f.phase == PHASE_SAUNA, "in from the start, free too");
     Test.assertEqualMessage(f.coach(), "Out when you like", "free coaching");
     view.setGuided(true);
-    Test.assertMessage(view.guided() && f.coach().find(" left") != null, "guided from here: " + f.coach());
+    Test.assertMessage(view.guided() && f.coach().equals("Target 15 min"), "guided from here: " + f.coach());
+    // touches do nothing during a visit: a drop of sweat is not a button
+    var r0 = f.roundCount();
+    Test.assertMessage(delegate.tapAt(w / 2 + (r * 0.75).toNumber(), h / 2 + (r * 0.5).toNumber())
+        && f.phase == PHASE_SAUNA && f.roundCount() == r0 && !view.paused(), "a tap at BACK's corner does nothing mid-visit");
     view.discard();
     Test.assertMessage(!view.recording() && SaunaHistory.count() == 2, "discarded");
     SaunaHistory.clear();

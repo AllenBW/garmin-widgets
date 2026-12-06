@@ -29,7 +29,8 @@ enum {
 
 // The app: four screens turned with UP and DOWN, each with a title band
 // across the top and page dots at the foot so a change is obvious. START
-// picks a sauna or a steam room and begins; later it opens the pause menu.
+// picks a sauna or a steam room and begins the visit as you go in: the
+// first round is running from that moment. Later it opens the pause menu.
 // LAP (BACK) marks the door by hand when the thermometer has not noticed.
 // Everything is sized for a hot room and steamed-up eyes: the live screen
 // is the phase timer in big digits, the coach's line, and the heart rate,
@@ -51,6 +52,7 @@ class SaunaView extends WatchUi.View {
     private var _tracker as SaunaTracker? = null;
     private var _recorder as SaunaRecorder = new SaunaRecorder();
     private var _timer as Timer.Timer? = null;
+    private var _messageTimer as Timer.Timer? = null;   // clears a message when no visit is ticking
     private var _screen as Number = SCREEN_LIVE;
     private var _paused as Boolean = false;
     private var _startUnix as Number = 0;
@@ -291,8 +293,10 @@ class SaunaView extends WatchUi.View {
         return _tracker;
     }
 
-    // Begin a visit of one kind, guided by its plan or free; `record` false
-    // keeps the FIT file out of it (tests)
+    // Begin a visit of one kind, guided by its plan or free, on the way in:
+    // starting is going in, so round one runs from now (with the button's
+    // hold, so the thermometer cannot undo it). `record` false keeps the
+    // FIT file out of it (tests).
     function start(kind as Number, guided as Boolean, record as Boolean) as Void {
         if (_tracker != null) {
             return;
@@ -302,6 +306,7 @@ class SaunaView extends WatchUi.View {
         t.guided = guided;
         applySettings(t);
         t.baselineDrop = SaunaHistory.avgDrop(kind);
+        t.mark();
         _tracker = t;
         _paused = false;
         _startUnix = Time.now().value();
@@ -366,9 +371,23 @@ class SaunaView extends WatchUi.View {
         startDemo();
         var t = _tracker;
         if (t != null) {
-            _screen = sampleScreen(t);
+            var screen = sampleScreen(t);
+            if (screen < 0) {
+                // the idle start screen over the demo's history (sample-start.jungle)
+                stopTimer();
+                _tracker = null;
+                _demo = false;
+                _screen = SCREEN_LIVE;
+                return;
+            }
+            _screen = screen;
             _startUnix = Time.now().value() - t.now;
         }
+    }
+
+    (:sample, :shotstart)
+    private function sampleScreen(t as SaunaTracker) as Number {
+        return -1;
     }
 
     // Four minutes into a third round, in the heat (sample.jungle)
@@ -504,6 +523,29 @@ class SaunaView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
+    // Take the last door back (the pause menu): a wrong press or a false notice
+    function undo() as Void {
+        var t = _tracker;
+        if (t != null && t.undo()) {
+            _screen = SCREEN_LIVE;
+            buzz(pattern([120, 100, 120]));
+        }
+    }
+
+    function canUndo() as Boolean {
+        var t = _tracker;
+        return t != null && t.canUndo();
+    }
+
+    // "Undo going in", or "Undo going out" with the round it returns to
+    function undoLabel() as [String, String] {
+        var t = _tracker;
+        if (t != null && t.phase == PHASE_SAUNA) {
+            return ["Undo going in", "back to the break"];
+        }
+        return ["Undo going out", "back into round " + (t == null ? 1 : t.roundCount())];
+    }
+
     function pause() as Void {
         if (_tracker == null || _paused) {
             return;
@@ -533,11 +575,16 @@ class SaunaView extends WatchUi.View {
             finish("Demo ended");
             return;
         }
+        // under a minute in the heat is a START pressed by mistake (starting is
+        // going in, so every visit has a round): nothing kept, nothing counted
+        if (t.saunaSeconds() < 60) {
+            _recorder.discard();
+            finish("Too short, not kept");
+            return;
+        }
         var bbEnd = _recorder.active() ? bodyBattery() : null;
         var saved = _recorder.save(t, _bbStart, bbEnd);
-        if (t.roundCount() > 0 || t.now >= 60) {
-            SaunaHistory.add(t.historyRow(_startUnix, _bbStart, bbEnd));
-        }
+        SaunaHistory.add(t.historyRow(_startUnix, _bbStart, bbEnd));
         finish(saved ? "Saved to Connect" : "Saved on the watch");
     }
 
@@ -565,9 +612,30 @@ class SaunaView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
+    // A few seconds of news: counted down by the visit's tick, or by a timer of its own when idle
     private function say(message as String) as Void {
         _message = message;
         _messageTicks = 4;
+        if (_tracker == null) {
+            var mt = _messageTimer;
+            if (mt == null) {
+                mt = new Timer.Timer();
+                _messageTimer = mt;
+            }
+            mt.stop();
+            mt.start(method(:onMessageDone), 4000, false);
+        }
+    }
+
+    function onMessageDone() as Void {
+        if (_tracker == null) {
+            _message = null;
+            WatchUi.requestUpdate();
+        }
+    }
+
+    function message() as String? {
+        return _message;
     }
 
     // The app is closing: keep a visit in progress rather than lose it
@@ -659,11 +727,16 @@ class SaunaView extends WatchUi.View {
             drawBand(dc, BAND, "SAUNA · STEAM", EMBER);
             var message = _message;
             dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.37).toNumber(), _valueFont, message == null ? "Press START" : fit(dc, message, _valueFont, (w * 0.9).toNumber()), centre);
+            dc.drawText(cx, (h * 0.35).toNumber(), _valueFont, message == null ? "Press START" : fit(dc, message, _valueFont, (w * 0.9).toNumber()), centre);
+            // starting is going in: round one runs from the press
+            if (message == null) {
+                dc.setColor(EMBER, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(cx, (h * 0.445).toNumber(), _lineFont, "as you go in", centre);
+            }
             var row = SaunaHistory.last();
             var kind = row == null ? KIND_SAUNA : row[SaunaHistory.KIND];
             dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.52).toNumber(), _lineFont, fit(dc, row == null ? "sauna or steam room" : "Last: " + SaunaText.headline(row), _lineFont, (w * 0.9).toNumber()), centre);
+            dc.drawText(cx, (h * 0.525).toNumber(), _lineFont, fit(dc, row == null ? "sauna or steam room" : "Last: " + SaunaText.headline(row), _lineFont, (w * 0.9).toNumber()), centre);
             dc.drawText(cx, (h * 0.60).toNumber(), _labelFont, fit(dc, SaunaText.week(SaunaSettings.plan(kind)), _labelFont, (w * 0.86).toNumber()), centre);
             drawReadings(dc, _hr, _temp, _breath);
             return;
@@ -686,11 +759,22 @@ class SaunaView extends WatchUi.View {
             dc.drawText(cx, (h * 0.25).toNumber(), _labelFont, "PAUSED", centre);
         }
 
-        // the phase timer and the coach
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.40).toNumber(), _bigFont, SaunaText.clock(t.phaseSeconds()), centre);
-        dc.setColor(t.hot || t.hrHigh() ? RED : WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.565).toNumber(), _lineFont, fit(dc, t.coach(), _lineFont, (w * 0.9).toNumber()), centre);
+        // the time of day, small at the top of the band
+        var bandText = t.hot ? WHITE : (t.phase == PHASE_ARRIVAL ? WHITE : Graphics.COLOR_BLACK);
+        dc.setColor(bandText, Graphics.COLOR_TRANSPARENT);
+        var now = System.getClockTime();
+        dc.drawText(cx, (h * 0.045).toNumber(), _labelFont, Lib.Fmt.clock(now.hour * 3600 + now.min * 60), centre);
+
+        // the phase timer: in a guided visit, down to the target and then the
+        // time past it in amber; in a free one, up from the door
+        var rem = t.remaining();
+        dc.setColor(rem != null && rem < 0 ? AMBER : WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, (h * 0.40).toNumber(), _bigFont,
+            rem == null ? SaunaText.clock(t.phaseSeconds()) : (rem >= 0 ? SaunaText.clock(rem) : "+" + SaunaText.clock(-rem)), centre);
+        // news ("Not recording a FIT file") takes the coach's line for a few seconds
+        var news = _message;
+        dc.setColor(news != null ? AMBER : (t.hot || t.hrHigh() ? RED : WHITE), Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, (h * 0.565).toNumber(), _lineFont, fit(dc, news != null ? news : t.coach(), _lineFont, (w * 0.9).toNumber()), centre);
 
         drawReadings(dc, _hr, t.temp, _breath);
     }
@@ -970,10 +1054,19 @@ class SaunaDelegate extends WatchUi.BehaviorDelegate {
         return false;
     }
 
-    // A touch near a cue does what that button does; anywhere else, nothing
+    // A touch near a cue does what that button does; anywhere else, nothing.
+    // During a visit touches do nothing at all: a drop of sweat must not mark
+    // the door or pause it, and every watch here has START and BACK buttons.
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
         var c = evt.getCoordinates();
-        var tap = _view.cueAt(c[0], c[1]);
+        return tapAt(c[0], c[1]);
+    }
+
+    function tapAt(x as Number, y as Number) as Boolean {
+        if (_view.recording()) {
+            return true;
+        }
+        var tap = _view.cueAt(x, y);
         if (tap == TAP_START) {
             pressStart();
         } else if (tap == TAP_BACK) {
@@ -1025,25 +1118,33 @@ class SaunaDelegate extends WatchUi.BehaviorDelegate {
         if (_view.recording()) {
             _view.pause();
             menu = new WatchUi.Menu2({:title => _view.demo() ? "Demo" : "Paused"});
+            // Resume first, as in Garmin's own activities: START twice goes on, never ends
             if (_view.demo()) {
-                menu.addItem(new WatchUi.MenuItem("End demo", "made-up numbers, nothing kept", :discard, null));
                 menu.addItem(new WatchUi.MenuItem("Resume", null, :resume, null));
+                menu.addItem(new WatchUi.MenuItem("End demo", "made-up numbers, nothing kept", :enddemo, null));
             } else {
-                menu.addItem(new WatchUi.MenuItem("Save", "end and keep the visit", :save, null));
                 menu.addItem(new WatchUi.MenuItem("Resume", null, :resume, null));
+                menu.addItem(new WatchUi.MenuItem("Save", "end and keep the visit", :save, null));
+                if (_view.canUndo()) {
+                    var undo = _view.undoLabel();
+                    menu.addItem(new WatchUi.MenuItem(undo[0], undo[1], :undo, null));
+                }
                 if (_view.guided()) {
                     menu.addItem(new WatchUi.MenuItem("Switch to free", "no targets, just in and out", :free, null));
                 } else {
                     menu.addItem(new WatchUi.MenuItem("Switch to guided", "follow the plan from here", :guided, null));
                 }
+                menu.addItem(new WatchUi.MenuItem("Door sensing", SaunaDoor.summary(), :door, null));
                 menu.addItem(new WatchUi.MenuItem("Discard", "throw it away", :discard, null));
             }
         } else {
-            menu = new WatchUi.Menu2({:title => "Start"});
+            // the title says it: choosing one starts round one, in the heat
+            menu = new WatchUi.Menu2({:title => "Going in now"});
             menu.addItem(new WatchUi.MenuItem("Guided sauna", planLine(KIND_SAUNA), :gsauna, null));
             menu.addItem(new WatchUi.MenuItem("Guided steam", planLine(KIND_STEAM), :gsteam, null));
-            menu.addItem(new WatchUi.MenuItem("Free sauna", "in and out as you like", :fsauna, null));
-            menu.addItem(new WatchUi.MenuItem("Free steam", "in and out as you like", :fsteam, null));
+            menu.addItem(new WatchUi.MenuItem("Free sauna", "no plan, in and out", :fsauna, null));
+            menu.addItem(new WatchUi.MenuItem("Free steam", "no plan, in and out", :fsteam, null));
+            menu.addItem(new WatchUi.MenuItem("Door sensing", SaunaDoor.summary(), :door, null));
             menu.addItem(new WatchUi.MenuItem("Demo", "every screen, made-up numbers", :demo, null));
             menu.addItem(new WatchUi.MenuItem("Clear visits", "forget the history", :clear, null));
         }
@@ -1068,9 +1169,26 @@ class SaunaMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
+        if (id == :door) {
+            // a menu of its own over this one; the visit stays paused under it
+            SaunaDoor.open(_view, item);
+            return;
+        }
+        if (id == :discard || id == :clear) {
+            // a wet finger must not throw a visit or the history away: asked first,
+            // and the menu goes so the question returns to the visit
+            WatchUi.popView(WatchUi.SLIDE_DOWN);
+            var discard = id == :discard;
+            WatchUi.pushView(new WatchUi.Confirmation(discard ? "Throw this visit away?" : "Forget every visit?"),
+                new SaunaConfirmDelegate(_view, discard), WatchUi.SLIDE_UP);
+            return;
+        }
         if (id == :save) {
             _view.save();
-        } else if (id == :discard) {
+        } else if (id == :undo) {
+            _view.undo();
+            _view.resume();
+        } else if (id == :enddemo) {
             _view.discard();
         } else if (id == :gsauna) {
             _view.start(KIND_SAUNA, true, true);
@@ -1088,8 +1206,6 @@ class SaunaMenuDelegate extends WatchUi.Menu2InputDelegate {
         } else if (id == :guided) {
             _view.setGuided(true);
             _view.resume();
-        } else if (id == :clear) {
-            SaunaHistory.clear();
         } else {
             _view.resume();
         }
@@ -1099,5 +1215,32 @@ class SaunaMenuDelegate extends WatchUi.Menu2InputDelegate {
     function onBack() as Void {
         _view.resume();
         WatchUi.popView(WatchUi.SLIDE_DOWN);
+    }
+}
+
+// Yes throws the visit away (or forgets the history); No goes back to it
+class SaunaConfirmDelegate extends WatchUi.ConfirmationDelegate {
+
+    private var _view as SaunaView;
+    private var _discard as Boolean;
+
+    function initialize(view as SaunaView, discard as Boolean) {
+        ConfirmationDelegate.initialize();
+        _view = view;
+        _discard = discard;
+    }
+
+    function onResponse(response as WatchUi.Confirm) as Boolean {
+        if (response == WatchUi.CONFIRM_YES) {
+            if (_discard) {
+                _view.discard();
+            } else {
+                SaunaHistory.clear();
+            }
+        } else {
+            _view.resume();
+        }
+        WatchUi.requestUpdate();
+        return true;
     }
 }

@@ -1,0 +1,2 @@
+# The sample build opening on the idle start screen, with the demo history (see sample.jungle)
+base.excludeAnnotations = live;glanceview;shotlive;shotbreak;shotrounds;shotrecovery;shothistory

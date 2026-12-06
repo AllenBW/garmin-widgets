@@ -17,6 +17,7 @@ class SaunaGlance extends WatchUi.GlanceView {
     // and again when the settings change,
     // not on every update; null until read
     private var _headline as String? = null;
+    private var _short as String = "";             // the headline without the rounds, for a narrow row
     private var _week as String = "";
     var reads as Number = 0;            // how often it read them (the tests)
 
@@ -38,6 +39,7 @@ class SaunaGlance extends WatchUi.GlanceView {
         var row = SaunaHistory.last();
         var kind = row == null ? KIND_SAUNA : row[SaunaHistory.KIND];
         _headline = SaunaText.headline(row);
+        _short = SaunaText.headlineShort(row);
         _week = SaunaText.weekShort(SaunaSettings.plan(kind));
         reads++;
     }
@@ -63,7 +65,14 @@ class SaunaGlance extends WatchUi.GlanceView {
         var inset = (w * 0.06).toNumber();
         dc.drawText(inset, (h * 0.17).toNumber(), Lib.Fmt.fitFont(dc, "SAUNA · STEAM", small, w - inset), "SAUNA · STEAM", left);
         dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(0, (h * 0.5).toNumber(), _bigFont, _headline as String, left);
+        // the headline drops the rounds where the row is narrow (Venu 4 41 mm,
+        // FR265S), and is trimmed if even that is too long
+        var headline = _headline as String;
+        if (dc.getTextWidthInPixels(headline, _bigFont) > w) {
+            headline = _short;
+        }
+        var fitted = Graphics.fitTextToArea(headline, _bigFont, w, Graphics.getFontHeight(_bigFont), true);
+        dc.drawText(0, (h * 0.5).toNumber(), _bigFont, fitted == null ? headline : fitted, left);
         // one line only: given the row's height the fit would wrap into the headline
         dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
         var text = _week;

@@ -15,9 +15,10 @@
         </setting>
         <setting propertyKey="@Properties.DoorSensitivity" title="@Strings.DoorTitle" prompt="@Strings.DoorPrompt">
             <settingConfig type="list">
-                <listEntry value="10">@Strings.DoorNormal</listEntry>
                 <listEntry value="6">@Strings.DoorEager</listEntry>
+                <listEntry value="10">@Strings.DoorNormal</listEntry>
                 <listEntry value="15">@Strings.DoorRelaxed</listEntry>
+                <listEntry value="22">@Strings.DoorVeryRelaxed</listEntry>
             </settingConfig>
         </setting>
         <setting propertyKey="@Properties.HotWatch" title="@Strings.HotWatchTitle" prompt="@Strings.HotWatchPrompt">

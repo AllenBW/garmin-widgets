@@ -1041,11 +1041,14 @@ heat. Every button has its job written beside it, each kind has its own
 plan and weekly goal, and the visit is saved to Garmin Connect as an
 activity.
 
-Rounds start and end on their own: the watch's own thermometer notices
-when it warms as you go in and cools as you come out. To mark the door
-yourself instead, turn off "Notice going in", "Notice going out" or both
-in the app's settings on your phone. LAP marks the door by hand at any
-time.
+Press START as you walk in: the first round starts then. After that,
+rounds start and end on their own: the watch's own thermometer notices
+when it warms as you go back in and cools as you come out, and waits for
+a steady change, so a moved arm is not a door. Turn either off, or make
+it more or less sensitive, under Door sensing on the watch or in the
+app's settings on your phone. LAP marks the door by hand at any time,
+and Undo in the pause menu takes the last one back. In a guided visit
+the big timer counts down to the round's target and the break's.
 
 The glance shows your last visit and how the week is going.
 

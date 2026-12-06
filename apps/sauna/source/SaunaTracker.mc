@@ -100,6 +100,11 @@ class SaunaRound {
 class SaunaTracker {
     const WINDOW = 60;          // seconds the temperature change is measured over
     const MIN_PHASE = 90;       // no automatic change this soon after the last one
+    const DOOR_CONFIRM = 15;    // seconds a change must hold before it counts, at normal sensitivity
+    const ENTER_FLOOR = 34.0;   // degrees C: warmer than a wrist out of the heat, so the
+                                // watch warming back up after a cold plunge is not going in...
+    const ENTER_STEEP = 2.0;    // ...unless it warms this many times the plan's rate: a cold
+                                // watch walked into the heat counts before it reaches the floor
     const MANUAL_HOLD = 180;    // nor this soon after a button press
     const PEAK_WINDOW = 30;     // seconds after leaving in which the peak is looked for
     const TRACE_MAX = 40 * 60;  // heart-rate samples kept for the chart
@@ -113,7 +118,8 @@ class SaunaTracker {
     var guided as Boolean = true;      // false: a free session, in and out as you like, no targets
     var autoIn as Boolean = true;      // the thermometer notices going in
     var autoOut as Boolean = true;     // and going out, each its own setting
-    var sensitivity as Float = 1.0;    // scales the plan's door rates: under 1 is more eager
+    var sensitivity as Float = 1.0;    // scales the plan's door rates and how long a change
+                                       // must hold: under 1 is more eager
     var hotTemp as Float = 50.0;       // 0 turns the heat guard off
     var baselineDrop as Number? = null;   // this kind's usual one-minute fall from earlier visits
 
@@ -144,8 +150,10 @@ class SaunaTracker {
     var recoveryDrop as Number? = null;
 
     private var _temps as Array<Float?>;   // the last WINDOW + 1 readings, a ring
+    private var _hrs as Array<Number?>;    // and the heart rates with them, to replay a door dated back
     private var _lastChange as Number = -100000;
     private var _lastManual as Number = -100000;
+    private var _doorFor as Number = 0;            // consecutive seconds the door's change has held
     private var _lastHot as Number = -100000;
     private var _breakStart as Number = 0;
     private var _breakTotal as Number = 0;
@@ -158,8 +166,18 @@ class SaunaTracker {
     private var _notRecoveredHr as Number = 0;
     private var _breakExtra as Number = 0;         // added to this break's goal by the recovery rule
 
+    // What the last door changed, so it can be taken back once (undo())
+    private var _canUndo as Boolean = false;
+    private var _undoPhase as Number = PHASE_ARRIVAL;
+    private var _undoBreakStart as Number = 0;
+    private var _undoBreakTotal as Number = 0;
+    private var _undoBreakExtra as Number = 0;
+    private var _undoTrace as Array<Number?> = [] as Array<Number?>;
+    private var _undoTraceStart as Number = 0;
+
     function initialize() {
         _temps = new [WINDOW + 1] as Array<Float?>;
+        _hrs = new [WINDOW + 1] as Array<Number?>;
     }
 
     // One second on, with the readings of that second (null when missing)
@@ -184,6 +202,7 @@ class SaunaTracker {
             }
         }
         _temps[now % (WINDOW + 1)] = self.temp;
+        _hrs[now % (WINDOW + 1)] = hr;
 
         var round = current();
         if (phase == PHASE_SAUNA && round != null) {
@@ -200,28 +219,30 @@ class SaunaTracker {
                 round.maxTemp = t;
             }
         } else if (round != null && round.done()) {
-            recover(round, hr);
+            recover(round, hr, now);
         }
         if (round != null && trace.size() < TRACE_MAX
                 && (phase == PHASE_SAUNA || now - (round.end as Number) <= 150)) {
             trace.add(hr);
         }
 
-        // the door
+        // the door: the change must hold for a while, so a passing swing (an
+        // arm moved, a ladle of water, a towel) is not a round
         var event = EVENT_NONE;
+        var door = false;
         if ((autoIn || autoOut) && now - _lastChange >= MIN_PHASE && now - _lastManual >= MANUAL_HOLD) {
+            door = phase != PHASE_SAUNA ? (autoIn && warming()) : (autoOut && cooling());
+        }
+        _doorFor = door ? _doorFor + 1 : 0;
+        if (door && _doorFor >= confirmSeconds()) {
+            // dated back to when the change began: the coolest moment before
+            // the warming, the hottest before the cooling
             if (phase != PHASE_SAUNA) {
-                var rise = autoIn ? rise() : null;
-                if (rise != null && rise >= plan.enterRate * sensitivity - 0.001) {
-                    enter();
-                    event = EVENT_ENTER;
-                }
+                enterAt(doorTime(false));
+                event = EVENT_ENTER;
             } else {
-                var fall = autoOut ? fall() : null;
-                if (fall != null && fall >= plan.leaveRate * sensitivity - 0.001) {
-                    leave();
-                    event = EVENT_LEAVE;
-                }
+                leaveAt(doorTime(true));
+                event = EVENT_LEAVE;
             }
         }
 
@@ -277,6 +298,26 @@ class SaunaTracker {
         return event;
     }
 
+    // Warming as walking into the heat does: quickly, and past a wrist's warmth
+    function warming() as Boolean {
+        var r = rise();
+        var t = self.temp;
+        var need = plan.enterRate * sensitivity - 0.001;
+        return r != null && t != null && r >= need && (t >= ENTER_FLOOR || r >= need * ENTER_STEEP);
+    }
+
+    // Cooling as walking out does
+    function cooling() as Boolean {
+        var f = fall();
+        return f != null && f >= plan.leaveRate * sensitivity - 0.001;
+    }
+
+    // Seconds the change must hold before the door counts
+    function confirmSeconds() as Number {
+        var s = (DOOR_CONFIRM * sensitivity + 0.5).toNumber();
+        return s < 1 ? 1 : s;
+    }
+
     // Degrees the watch is above its coolest reading of the last WINDOW
     // seconds: walking into the heat shows as a quick rise from that low.
     // Null until a minute of readings is in.
@@ -311,6 +352,23 @@ class SaunaTracker {
         return best;
     }
 
+    // When the window's coolest (or hottest) reading was, the latest if
+    // several tie, and never before the last change or button press
+    private function doorTime(highest as Boolean) as Number {
+        var at = now;
+        var best = null as Float?;
+        for (var when = now - WINDOW; when <= now; when++) {
+            var v = _temps[when % (WINDOW + 1)];
+            var b = best;
+            if (v != null && (b == null || (highest ? v >= b : v <= b))) {
+                best = v;
+                at = when;
+            }
+        }
+        var floor = (_lastChange > _lastManual ? _lastChange : _lastManual) + 1;
+        return at < floor ? floor : at;
+    }
+
     // The LAP button: into the heat, or out of it
     function mark() as Number {
         _lastManual = now;
@@ -323,16 +381,47 @@ class SaunaTracker {
     }
 
     function enter() as Void {
+        enterAt(now);
+    }
+
+    // Into the heat at `at`, now or up to a minute ago: the seconds since
+    // are the round's, replayed from the rings
+    private function enterAt(at as Number) as Void {
+        _canUndo = true;
+        _undoPhase = phase;
+        _undoBreakStart = _breakStart;
+        _undoBreakTotal = _breakTotal;
+        _undoBreakExtra = _breakExtra;
+        _undoTrace = trace;
+        _undoTraceStart = traceStart;
         if (phase == PHASE_BREAK) {
-            _breakTotal += now - _breakStart;
+            _breakTotal += at - _breakStart;
         }
         phase = PHASE_SAUNA;
         _lastChange = now;
+        _doorFor = 0;
         _breakExtra = 0;
         _hrHighFor = 0;
-        rounds.add(new SaunaRound(now));
+        var round = new SaunaRound(at);
+        rounds.add(round);
         trace = [] as Array<Number?>;
-        traceStart = now;
+        traceStart = at;
+        for (var when = at + 1; when <= now; when++) {
+            var h = _hrs[when % (WINDOW + 1)];
+            var t = _temps[when % (WINDOW + 1)];
+            trace.add(h);
+            if (h != null && h > 0) {
+                round.hrSum += h;
+                round.hrCount += 1;
+                if (h > round.maxHr) {
+                    round.maxHr = h;
+                }
+            }
+            var rt = round.maxTemp;
+            if (t != null && (rt == null || t > rt)) {
+                round.maxTemp = t;
+            }
+        }
     }
 
     // The heart rate has been over the ceiling for a minute
@@ -341,22 +430,65 @@ class SaunaTracker {
     }
 
     function leave() as Void {
-        var round = current();
-        if (round != null) {
-            round.end = now;
-        }
-        phase = PHASE_BREAK;
-        _lastChange = now;
-        _breakStart = now;
+        leaveAt(now);
     }
 
-    // The peak after leaving, then the falls a minute and two minutes later
-    private function recover(round as SaunaRound, hr as Number?) as Void {
+    // Out of the heat at `at`, now or up to a minute ago: the peak after
+    // leaving is looked for in the seconds since, replayed from the ring
+    private function leaveAt(at as Number) as Void {
+        _canUndo = true;
+        var round = current();
+        phase = PHASE_BREAK;
+        _lastChange = now;
+        _doorFor = 0;
+        _breakStart = at;
+        if (round != null) {
+            round.end = at;
+            unheat(round, at);
+            for (var when = at + 1; when <= now; when++) {
+                recover(round, _hrs[when % (WINDOW + 1)], when);
+            }
+        }
+    }
+
+    // The seconds after `at` were counted as heat while the door was being
+    // confirmed: take their heart rates back out of the round
+    private function unheat(round as SaunaRound, at as Number) as Void {
+        if (at >= now) {
+            return;
+        }
+        for (var when = at + 1; when <= now; when++) {
+            var h = _hrs[when % (WINDOW + 1)];
+            if (h != null && h > 0 && round.hrCount > 0) {
+                round.hrSum -= h;
+                round.hrCount -= 1;
+            }
+        }
+        // the trace holds the round second by second from its start: the max again, from it
+        if (traceStart == round.start) {
+            var n = at - traceStart;
+            if (n > trace.size()) {
+                n = trace.size();
+            }
+            var m = 0;
+            for (var i = 0; i < n; i++) {
+                var h = trace[i];
+                if (h != null && h > m) {
+                    m = h;
+                }
+            }
+            round.maxHr = m;
+        }
+    }
+
+    // The peak after leaving, then the falls a minute and two minutes later;
+    // `when` is the second the reading is from
+    private function recover(round as SaunaRound, hr as Number?, when as Number) as Void {
         var end = round.end as Number;
-        if (now - end <= PEAK_WINDOW) {
+        if (when - end <= PEAK_WINDOW) {
             if (hr != null && hr > round.peakHr) {
                 round.peakHr = hr;
-                round.peakAt = now;
+                round.peakAt = when;
             }
             return;
         }
@@ -364,20 +496,90 @@ class SaunaTracker {
         if (at == null || hr == null) {
             return;
         }
-        if (now == at + 60) {
+        if (when == at + 60) {
             round.drop1 = round.peakHr - hr;
-            recoveryAt = now;
+            recoveryAt = when;
             recoveryDrop = round.drop1;
             _recoveryNew = true;
             if (coachRecovery && hr > recoveryHr) {
                 _notRecoveredNew = true;
-                _notRecoveredAt = now;
+                _notRecoveredAt = when;
                 _notRecoveredHr = hr;
                 _breakExtra = BREAK_EXTENSION;
             }
-        } else if (now == at + 120) {
+        } else if (when == at + 120) {
             round.drop2 = round.peakHr - hr;
         }
+    }
+
+    // The last door can be taken back (a wrong press, a false notice), once,
+    // except the first going in: that is the visit itself, and Discard ends it
+    function canUndo() as Boolean {
+        return _canUndo && (phase == PHASE_BREAK || (phase == PHASE_SAUNA && rounds.size() > 1));
+    }
+
+    // Take the last door back: out again into the break it ended, or back
+    // into the round it ended. The thermometer then waits as after a button.
+    function undo() as Boolean {
+        if (!canUndo()) {
+            return false;
+        }
+        var round = current() as SaunaRound;
+        if (phase == PHASE_SAUNA) {
+            rounds = rounds.slice(0, rounds.size() - 1);
+            phase = _undoPhase;
+            _breakStart = _undoBreakStart;
+            _breakTotal = _undoBreakTotal;
+            _breakExtra = _undoBreakExtra;
+            trace = _undoTrace;
+            traceStart = _undoTraceStart;
+        } else {
+            var end = round.end as Number;
+            round.end = null;
+            round.peakHr = 0;
+            round.peakAt = null;
+            round.drop1 = null;
+            round.drop2 = null;
+            phase = PHASE_SAUNA;
+            _breakExtra = 0;
+            // what the break measured is not a recovery after all
+            var ra = recoveryAt;
+            if (ra != null && ra >= end) {
+                recoveryAt = null;
+                recoveryDrop = null;
+            }
+            _notRecoveredAt = null;
+            // the trace stays a second an entry across the seconds it skipped
+            if (traceStart == round.start) {
+                while (trace.size() < now - traceStart && trace.size() < TRACE_MAX) {
+                    trace.add(null);
+                }
+            }
+        }
+        _canUndo = false;
+        _lastManual = now;
+        _doorFor = 0;
+        _hrHighFor = 0;
+        return true;
+    }
+
+    // Seconds to this phase's target in a guided visit, negative past it,
+    // for the big countdown; null with no target (a free visit counts up)
+    function remaining() as Number? {
+        if (!guided) {
+            return null;
+        }
+        var ps = phaseSeconds();
+        if (phase == PHASE_SAUNA && plan.roundTarget > 0) {
+            return plan.roundTarget - ps;
+        }
+        if (phase == PHASE_BREAK) {
+            var goal = breakGoal();
+            if (goal > 0) {
+                return goal - ps;
+            }
+        }
+        return null;
     }
 
     // ---- the plan ----
@@ -428,14 +630,16 @@ class SaunaTracker {
             }
             return autoIn ? "Walk in when ready" : "LAP when you go in";
         }
-        if (phase == PHASE_BREAK && coachStand && ps < STAND_SHOWN) {
+        // from when the door was noticed, not the dated-back start, so none is skipped
+        var since = now - _lastChange;
+        if (phase == PHASE_BREAK && coachStand && since < STAND_SHOWN) {
             return "Stand up slowly";
         }
         if (!guided) {
             if (phase == PHASE_SAUNA) {
                 return "Out when you like";
             }
-            return ps < DRINK_SHOWN ? "Drink some water" : "In again when ready";
+            return since < DRINK_SHOWN ? "Drink some water" : "In again when ready";
         }
         if (phase == PHASE_SAUNA) {
             if (plan.heatCap > 0 && saunaSeconds() >= plan.heatCap) {
@@ -448,16 +652,19 @@ class SaunaTracker {
                 return "Time to cool down";
             }
             if (plan.roundTarget > 0) {
-                return SaunaText.clock(plan.roundTarget - ps) + " left";
+                return "Target " + (plan.roundTarget / 60) + " min";
             }
             return "In the heat";
         }
-        if (ps < DRINK_SHOWN) {
+        if (since < DRINK_SHOWN) {
             return "Drink some water";
         }
         var goal = breakGoal();
         if (ps < goal) {
-            return "Cool down " + SaunaText.clock(goal - ps) + " more";
+            if (breakExtended()) {
+                return "Heart still high · rest on";
+            }
+            return morePlanned() ? "Cool down, then round " + (roundCount() + 1) : "Cool down, then done";
         }
         if (morePlanned()) {
             return "Ready for round " + (roundCount() + 1);

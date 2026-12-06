@@ -87,6 +87,14 @@ module SaunaText {
         return kindName(row[SaunaHistory.KIND]) + " · " + rounds(row[SaunaHistory.ROUNDS]) + " · " + minutes(row[SaunaHistory.SAUNA_SEC]);
     }
 
+    // The glance's narrow version: "Steam room · 24 min"
+    function headlineShort(row as Array<Number>?) as String {
+        if (row == null) {
+            return "No visits yet";
+        }
+        return kindName(row[SaunaHistory.KIND]) + " · " + minutes(row[SaunaHistory.SAUNA_SEC]);
+    }
+
     // A visit's detail: "Tue 28 Oct · max 142 bpm · -31 in 1 min"
     function detail(row as Array<Number>?) as String {
         if (row == null) {
