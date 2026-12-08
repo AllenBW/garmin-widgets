@@ -1,0 +1,27 @@
+sauna
+1-key
+    Times the heat, round by round
+    Sauna or steam, with your heart's recovery. Free, with no ads.
+    1 Sauna or steam, and the round
+    2 Time left in the round
+    3 Heart rate, breaths, temperature
+    4 The time of day
+    5 END pauses, to save or go on
+    6 The round's target
+    7 OUT: the door, by hand
+2-visit
+    A visit, timed for you
+    Each round and break, then how fast your heart comes down
+    Press START as you go in
+    A break to cool down, then the next round
+    How fast your heart comes down after
+3-kept
+    This visit, and your last ones
+    Each round as you go, and every visit saved to Garmin Connect
+    Each round: its time, top heart rate and fall
+    Your recent visits, sauna and steam
+hero
+    Sauna and Steam
+    Times the heat, round by round.
+    With your heart's recovery after each.
+    Free, no ads. Saved to Garmin Connect.

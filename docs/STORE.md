@@ -19,7 +19,7 @@ the face on a fēnix 8 Pro; the words on them are in `<face>-story.txt`.
 |---|---|---|
 | Strata | <https://apps.garmin.com/apps/b19aa78e-870c-4bdd-8060-1d9b9e0e6279> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (the looks); 1.0.3 the same day (about 18 KB less memory); 1.0.4 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.5 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.5 live since 2026-11-08; a moving cover 2026-11-15 (`strata-cover.png`: three of its colour sets); 1.0.6 on 2026-11-26 (faster to start and wake: the time first, nothing reloaded or redrawn that hasn't changed); 1.0.7 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.7 live since 2026-11-27; 1.0.8 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.9 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
 | Rings | <https://apps.garmin.com/apps/607da8f9-d15c-4116-982d-faa381de3d5f> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (the looks); 1.0.3 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.4 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.4 live since 2026-11-08; a moving cover 2026-11-15 (`rings-cover.png`: its colour sets); 1.0.5 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.5 live since 2026-11-27; 1.0.6 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.7 on 2026-11-29 (the notes on its own timing left out of the store build), live; 1.0.8 on 2026-12-04 (the number by the steps ring can be the steps instead of the distance, a reviewer's ask; the reply on the review, and `rings-steps.jpg` as the fifth screen image); in review |
-| Sauna and Steam | <https://apps.garmin.com/apps/a5da0e99-f413-4173-8cb2-54e90a7ab815> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (going in and going out each their own setting), 1.0.3 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.3 live since 2026-11-08; a moving cover 2026-11-15 (`sauna-cover.png`: its screens); 1.0.4 on 2026-11-19 (the glance's lines fit the Venu 4 41 mm's narrower row), in review |
+| Sauna and Steam | <https://apps.garmin.com/apps/a5da0e99-f413-4173-8cb2-54e90a7ab815> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (going in and going out each their own setting), 1.0.3 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.3 live since 2026-11-08; a moving cover 2026-11-15 (`sauna-cover.png`: its screens); 1.0.4 on 2026-11-19 (the glance's lines fit the Venu 4 41 mm's narrower row), approved; 1.0.5 on 2026-12-08 (starting is going in, a steadier door set on the watch, undo, a countdown), in review; the listing re-made 2026-12-08 (`sauna-story-*`: the key, a visit, the rounds and visits; `sauna-hero.jpg`), its description saying what guided and free do and what can be set before the fold |
 | Forage | <https://apps.garmin.com/apps/65afb30e-8950-471a-bfda-65b926d8828f> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
 | Today | <https://apps.garmin.com/apps/b954d6a3-123c-4d78-ac5b-f61db6fe90d9> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
 | Daylight | <https://apps.garmin.com/apps/91c393da-910d-43e9-986f-8c2bbc84994c> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.2 live since 2026-11-27; 1.0.3 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.4 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
@@ -1040,26 +1040,39 @@ north and south it says when the Sun is up or down all day. Free, with no ads.
 
 **Sauna and Steam** (Health and fitness). Hi! I made this. The rest, and what's on the way: https://allenbw.github.io/soon
 
-Times a sauna or steam-room
-visit round by round. Your heart-rate recovery is measured after each
-round, and the coaching follows the published guidance for each kind of
-heat. Every button has its job written beside it, each kind has its own
-plan and weekly goal, and the visit is saved to Garmin Connect as an
-activity.
+Times a sauna or steam-room visit round by round, and measures how fast
+your heart rate comes down after each round. Guided, the big timer counts
+each round down to its target and each cool-down to its own. Free, it
+counts up and the timing is yours. Sauna and steam each have their own
+plan in the app's settings on your phone: round length, cool-down,
+rounds, the most heat in a visit and a weekly goal, the defaults from the
+published guidance.
 
-Press START as you walk in: the first round starts then. After that,
-rounds start and end on their own: the watch's own thermometer notices
+Press START as you walk in and choose guided or free, sauna or steam: the
+first round starts then. After that the watch's own thermometer notices
 when it warms as you go back in and cools as you come out, and waits for
 a steady change, so a moved arm is not a door. Turn either off, or make
 it more or less sensitive, under Door sensing on the watch or in the
-app's settings on your phone. LAP marks the door by hand at any time,
-and Undo in the pause menu takes the last one back. In a guided visit
-the big timer counts down to the round's target and the break's.
+app's settings on your phone. The button marked OUT or IN (LAP, or BACK
+on a Venu, vívoactive or Approach) marks the door by hand at any time,
+and Undo in the pause menu takes the last one back. Every button has its
+job written beside it. The vívoactive 6 has no thermometer: on it you
+mark the door yourself, and it shows no temperature and gives no heat
+warning.
 
-The glance shows your last visit and how the week is going.
+Heart-rate coaching, each rule with its own switch: a buzz when your
+heart rate stays over 180 minus your age (or a ceiling you set), a
+longer cool-down when it is still high a minute after a round,
+and "Stand up slowly" as you come out. The watch buzzes once a minute
+while it reads hotter than you choose. Garmin rates it to 113 °F
+(45 °C) and a sauna is hotter, so you wear it at your own risk.
 
-Coaching is general guidance, not medical advice. Free, no ads, no data
-collected. Open source: https://github.com/AllenBW/garmin-widgets
+Each visit is saved to Garmin Connect as a Meditation or Other activity,
+and the watch keeps your last 30. The glance shows your last visit and
+how the week is going.
+
+Coaching is general guidance, not medical advice. Free, with no ads.
+Nothing is sent to me. Open source: https://github.com/AllenBW/garmin-widgets
 
 **Tally** (Tools). Hi, I'm Allen. Everything I make, and what's next: https://allenbw.github.io/soon
 
