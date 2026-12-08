@@ -1,0 +1,38 @@
+suncompass
+1-key
+    The Sun now, and its path today
+    On a rose that turns with the watch's compass. Free, with no ads.
+    1 North, wherever you face
+    2 Your bearing
+    3 Where it sets
+    4 The Sun now, at its true bearing
+    5 The mark: the way you face
+    6 Next rise or set, its bearing
+    7 Where it rose
+    8 Its path today, hour by hour
+2-turn
+    Turn, and the Sun stays put
+    The rose turns with the watch's compass, the Sun at its true bearing
+    Facing south-east
+    Facing south-west, into the Sun
+    Round to the north-west
+    Facing north
+    And north-east
+3-day
+    Through the day
+    The same place, morning to evening
+    Morning
+    Midday
+    Afternoon
+    Evening, low in the west
+4-seasons
+    Through the year
+    The same place and hour: the path lengthens toward spring
+    December: short and low
+    November
+    March: longer and higher
+hero
+    Sun Compass
+    Where the Sun is, and where it goes today.
+    On a rose that turns with the watch's compass.
+    Free, with no ads. Nothing is sent to me.
