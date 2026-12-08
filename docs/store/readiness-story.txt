@@ -1,0 +1,66 @@
+readiness
+1-key
+    Your recovery, round the time
+    Body Battery, stress, sleep and training at a glance. Free, with no ads.
+    1 Body Battery, and its gauge
+    2 The date
+    3 The time: hold it for a new look
+    4 Stress, and its gauge
+    5 Sleep score, on newer watches
+    6 Hours to recover
+    7 Resting heart rate
+    8 Training status, on watches with it
+2-day
+    Your day on two gauges
+    Body Battery fills on the left, stress on the right
+    Morning: charged by a good night
+    After a run: 19 hours to recover
+    Evening: running low, stress up
+3-colours
+    Each gauge in its own colour
+    In the phone app or the face's settings on the watch
+    Body Battery blue, stress gold
+    Body Battery mint, stress red
+    Body Battery violet, stress amber
+    Body Battery lime, stress rose
+    As it comes: green and orange
+    5 Body Battery colours
+    5 stress colours
+    6 looks
+4-looks
+    Six looks: hold the time
+    Its name shows where the date is. Or pick one in the phone app.
+    High visibility: orange and white
+    High visibility, in blue
+    High visibility, in green
+    Low light: ember and cream
+    A new pair each day, five in turn
+    Your own pair, as you set it
+    [Your colors]
+    [High visibility, orange]
+    [High visibility, blue]
+    [High visibility, green]
+    [Low light]
+    [A new look each day]
+5-hold
+    Hold a reading to open it
+    The watch's own page for it opens, where it has one
+    Body Battery
+    Stress
+    Sleep score, on newer watches
+    Recovery time
+    RHR: opens heart rate
+    Training status
+    The time: the next look
+    [Body Battery]
+    [Stress]
+    [Sleep score]
+    [Recovery]
+    [Heart rate]
+    [Training]
+    [The time]
+hero
+    Readiness
+    Your recovery, round the time.
+    Body Battery, stress, sleep, recovery, training.
+    Five colours a gauge, six looks. Free, no ads.
