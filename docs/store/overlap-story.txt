@@ -1,0 +1,47 @@
+overlap
+1-key
+    Enormous hours, the minutes in front
+    A poster for your wrist. Free, with no ads.
+    1 The hours, huge and quiet
+    2 The date: hold it for the calendar
+    3 Reading 1: next sunrise or sunset
+    4 Cropped by the edge of the screen
+    5 Cut away round the minutes
+    6 The minutes, in your accent
+    7 Reading 2: temperature
+2-overlap
+    Hours too big for the screen
+    The hours as the backdrop, the minutes as the subject
+    23:52: cropped by the edge of the screen
+    14:38: the hours cut away round the minutes
+    09:41: always two digits
+    Always-on: the time in thin outlines, the date kept
+3-yours
+    Yours to set
+    On the watch or in the phone app
+    up to 3 typefaces as your watch has the fonts
+    8 accents or any, in the face editor on newer watches
+    5 data colours
+    up to 20 readings two at a time
+    Condensed, Sky, Ice | heart rate, steps
+    Rajdhani, Rose, Blush | Body Battery, stress
+    Bionic, Lime, Silver | watch battery, pressure
+    Condensed, Flame, Sand | distance walked, stress
+    Bionic, Amber, Bone, as it comes | sunrise or sunset, temperature
+4-looks
+    Hold the time for another look
+    Your own and five more, or pick one in the settings
+    6 looks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    Your settings
+hero
+    Overlap
+    Enormous hours, the minutes in front.
+    Six looks, two readings, your colours.
+    Free, with no ads.
+settings
+    Look; Typeface; Accent color; Data color; First reading; Second reading; Steps shown as; Bedside clock in standby during sleep hours
