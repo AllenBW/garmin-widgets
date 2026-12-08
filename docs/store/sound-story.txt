@@ -1,0 +1,27 @@
+sound
+1-key
+    Experimental: how loud it is now
+    An approximate meter from the watch's microphone. Free, with no ads.
+    1 The level now, in dB
+    2 What it is like
+    3 The scale, coloured by how loud
+    4 NIOSH's limit for a day of it
+    5 This sitting: loudest, average, how long, and dose
+2-levels
+    Louder, and NIOSH's limit for the day
+    NIOSH: 85 dB for 8 hours, half the time for each 3 dB more
+    Past 85 dB: a buzz, and a limit for the day
+    When the microphone clips, it says so
+    Quiet: no daily limit
+    Conversation: no daily limit
+    Busy traffic: still no limit
+3-more
+    Not a calibrated meter
+    It never records, stores or sends any sound
+    Set it against a phone meter, from the menu
+    The last two minutes
+hero
+    Sound Level
+    Experimental: how loud it is around you.
+    From the microphone, with NIOSH's limits.
+    Free, with no ads. Never records a sound.

@@ -28,7 +28,7 @@ the face on a fēnix 8 Pro; the words on them are in `<face>-story.txt`.
 | Sun and Moon | <https://apps.garmin.com/apps/58e942b4-a87e-475d-a9d4-1cf8ec00551c> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08 |
 | Sun Compass | <https://apps.garmin.com/apps/80bfaa63-896c-417b-be49-b961ed2b4af4> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08 |
 | Sound Level (beta) | Beta app (only the developer sees it) | Submitted 2026-10-31 as a beta; going public needs a new app id in its manifest; 1.0.1 on 2026-11-08 (the 26 API 6 watches with a microphone); superseded by the public listing below |
-| Sound Level | <https://apps.garmin.com/apps/9c478432-859b-4d73-9e76-8193771fdd66> | Submitted 2026-11-08 as 1.0.0 under a new app id (Tools; the 26 API 6 watches with a microphone); approved 2026-11-09, 1.0.0 live since 2026-11-09; 1.0.1 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
+| Sound Level | <https://apps.garmin.com/apps/9c478432-859b-4d73-9e76-8193771fdd66> | Submitted 2026-11-08 as 1.0.0 under a new app id (Tools; the 26 API 6 watches with a microphone); approved 2026-11-09, 1.0.0 live since 2026-11-09; 1.0.1 on 2026-11-29 (the notes on its own timing left out of the store build), approved; the listing re-made 2026-12-08 to show what it measures and that it is experimental (`sound-story-*`: the key, a room getting louder to past what the microphone reads, calibration and the trend; `sound-hero.jpg`) |
 | Field | <https://apps.garmin.com/apps/482f6139-7e6d-432c-b448-762fa167a467> | Submitted 2026-11-03; 1.0.1 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.2 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.2 live since 2026-11-08; a moving cover 2026-11-15 (`field-cover.png`: its looks); 1.0.3 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 live since 2026-11-27; 1.0.4 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.5 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
 | Tally (beta) | <https://apps.garmin.com/apps/f1199679-5038-4bd6-a4e8-b39fde08d3b0> | Submitted 2026-11-03 as a beta (only the developer sees it); 1.0.1 the same day (taps that log, readable text, History, past entries); 1.0.2 on 2026-11-04 (buttons made and changed on the watch); going public needs a new app id; 1.0.3 on 2026-11-08 (41 watches); superseded by the public listing below |
 | Tally | <https://apps.garmin.com/apps/f638472c-694c-42fd-8d16-d51708d7640d> | Submitted 2026-11-08 as 1.0.0 under a new app id (Tools; 41 watches), the beta never having been approved; approved 2026-11-09, 1.0.0 live since 2026-11-09; a moving cover 2026-11-15 (`tally-cover.png`: its screens) |
@@ -1029,8 +1029,14 @@ hour, and the moon's phase, worked out on the watch, offline.
 **Sun Compass** (Widget). Hello, I'm Allen. Feeling lucky? https://allenbw.github.io/random
 
 A compass rose that turns with the watch, with
-today's path of the sun drawn across it: where it rises, where it is now
-and where it sets.
+today's path of the Sun drawn across it (tomorrow's, once it has set), each
+at its true bearing: where it rises, where it is now, hour by hour along the
+way, and where it sets, with the time and bearing of the next sunrise or
+sunset. On a watch without a compass the rose stays with north at the top.
+The glance gives where the Sun is and its next rise or set without starting
+the compass. It works from the watch's last known position, from GPS or a
+phone sync, and needs no connection; nothing is sent anywhere. In the far
+north and south it says when the Sun is up or down all day. Free, with no ads.
 
 **Sauna and Steam** (Health and fitness). Hi! I made this. The rest, and what's on the way: https://allenbw.github.io/soon
 
@@ -1112,8 +1118,8 @@ first if you are injured, pregnant or recovering from surgery.
 Experimental. An approximate sound level meter
 from the watch microphone: the level in decibels coloured by how loud it
 is, NIOSH's daily limit at that level (85 dB for 8 hours, half the time
-for every 3 dB more), and a dose while the app is open. Past what the
-microphone can read it says "too loud to measure" rather than showing a
+for every 3 dB more), and a dose while the app is open. When the
+microphone clips it says "too loud to measure" rather than showing a
 number that is too low. It listens only while open, and never records,
 stores or sends audio. Not a calibrated instrument and not a medical
 device; calibrate it against a phone meter from the menu. If the
