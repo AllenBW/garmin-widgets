@@ -1,7 +1,7 @@
 burp
 1-key
     Times the feed. Cues the burp.
-    Free, with no ads. Nothing is sent to me.
+    Free, with no ads. Timings follow the AAP, NHS, CDC and others.
     1 The time of day
     2 How long since she was fed
     3 The breast to start on next
@@ -16,27 +16,36 @@ burp
     Double-tap: a burp, 2 min to try
     Then the other side
     Done: saved, 10 s to undo
-    How long since, and which side next
-    [Left]
+    Later: how long since, and which side next
+3-hands
+    One hand is enough
+    Half the screen a side: a knuckle will do
+    Between feeds: one tap
+    [Start next]
+    [Start left]
+    [Start right]
+    [Bottle]
+    While she feeds: a double tap. One tap does nothing
     [Burp]
-    [Right]
-    [Saved]
-    [Since fed]
+    [Pause]
+    [Switch]
+    In a burp: one tap to carry on
+    [Next side or Done]
+    [Start left]
+    [Start right]
+    [Bottle]
 3-yours
     Set the timings you want
     In Burp's menu, or the Connect IQ app
     Dim ember colours from 9 pm
     Count each side up, or down from 5 to 20 min
-    Pause: a double tap on her letter, or one
+    Pause: two taps on her letter, or one if you set it
     Try for a burp 30 s to 5 min
     Hold her upright 10, 20 or 30 min
     The ring fills toward the next feed
-    [Side times]
-    [Pause]
-    [Burp for]
-    [Upright]
-    [Feed reminder]
-    [Night]
+    7 ways to time a side
+    7 burp lengths
+    17 settings in all
 4-bottles
     Bottles, pumping, the day
     How much, what was in it, and pumping
@@ -62,4 +71,4 @@ hero
     Burp
     Times the feed. Cues the burp.
     Breast or bottle, with one hand.
-    Free, with no ads.
+    Free, with no ads. Nothing is sent to me.
