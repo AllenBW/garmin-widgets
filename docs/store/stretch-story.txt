@@ -1,0 +1,54 @@
+stretch
+1-key
+    A stretching coach on your wrist
+    Free, with no ads. Every stretch drawn, every hold timed.
+    1 The stretch, and which side
+    2 UP: ten seconds more
+    3 What to do now
+    4 DOWN eases off
+    5 The hold, round the bezel
+    6 START pauses
+    7 The figure, its muscle in orange
+    8 BACK skips
+    9 Time left in the hold
+2-stretch
+    Shown, then counted in
+    Each stretch drawn whole first, then held with you
+    Shown first, while you get set
+    Ease in, to mild tension
+    The hold fills the bezel
+    Ten seconds left: keep breathing
+    Ease out. Then the other leg
+3-range
+    From a desk chair to the floor
+    Stretches drawn standing, seated, kneeling and lying
+    Before bed: child's pose
+    Full body: wall chest
+    Desk break: neck tilt
+    Before bed: figure four
+    Before a hike: lunge and reach
+    39 stretches
+    12 routines
+    3 hold lengths
+4-hands
+    Stray touches can't stop a stretch
+    While you stretch, swipes and stray touches do nothing
+    START: go, when you're set
+    UP: ten seconds more. DOWN eases off
+    BACK skips on: the other side, or the next stretch
+5-routines
+    12 routines, and a streak
+    Morning, desk, bed, and before or after a sport
+    The one that suits now, how long, what for
+    Slow breaths, the figure breathing too
+    Push gently, then sink deeper: optional
+    Saved to Garmin Connect, the streak kept
+    [What suits now]
+    [Breathing]
+    [Contract-relax]
+    [Your streak]
+hero
+    Stretching God
+    A stretching coach on your wrist.
+    Every stretch drawn, every hold timed.
+    Free, with no ads. Nothing is sent to me.

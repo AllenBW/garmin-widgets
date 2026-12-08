@@ -32,7 +32,7 @@ the face on a fēnix 8 Pro; the words on them are in `<face>-story.txt`.
 | Field | <https://apps.garmin.com/apps/482f6139-7e6d-432c-b448-762fa167a467> | Submitted 2026-11-03; 1.0.1 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.2 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.2 live since 2026-11-08; a moving cover 2026-11-15 (`field-cover.png`: its looks); 1.0.3 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 live since 2026-11-27; 1.0.4 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.5 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
 | Tally (beta) | <https://apps.garmin.com/apps/f1199679-5038-4bd6-a4e8-b39fde08d3b0> | Submitted 2026-11-03 as a beta (only the developer sees it); 1.0.1 the same day (taps that log, readable text, History, past entries); 1.0.2 on 2026-11-04 (buttons made and changed on the watch); going public needs a new app id; 1.0.3 on 2026-11-08 (41 watches); superseded by the public listing below |
 | Tally | <https://apps.garmin.com/apps/f638472c-694c-42fd-8d16-d51708d7640d> | Submitted 2026-11-08 as 1.0.0 under a new app id (Tools; 41 watches), the beta never having been approved; approved 2026-11-09, 1.0.0 live since 2026-11-09; a moving cover 2026-11-15 (`tally-cover.png`: its screens) |
-| Stretching God | <https://apps.garmin.com/apps/23ceaee4-4ad6-4107-85dd-09e0e8deada4> | Submitted 2026-11-06 as 1.0.0 (Health & Fitness, Other), 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-06, 1.0.1 live since 2026-11-08; a moving cover 2026-11-15 (`stretch-cover.png`: the figure easing into its stretch); 1.0.2 on 2026-11-19 (the glance's lines fit the Venu 4 41 mm's narrower row), approved; 1.0.3 on 2026-12-08 (every figure moves only as a body can: each move checked against the normal ranges of motion, a dozen redrawn, the march a knee at a time), and 1.0.4 the same day (a touch held on the screen no longer pauses a stretch on the watches without a MENU button), in review |
+| Stretching God | <https://apps.garmin.com/apps/23ceaee4-4ad6-4107-85dd-09e0e8deada4> | Submitted 2026-11-06 as 1.0.0 (Health & Fitness, Other), 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-06, 1.0.1 live since 2026-11-08; a moving cover 2026-11-15 (`stretch-cover.png`: the figure easing into its stretch); 1.0.2 on 2026-11-19 (the glance's lines fit the Venu 4 41 mm's narrower row), approved; 1.0.3 on 2026-12-08 (every figure moves only as a body can: each move checked against the normal ranges of motion, a dozen redrawn, the march a knee at a time), and 1.0.4 the same day (a touch held on the screen no longer pauses a stretch on the watches without a MENU button), in review; the listing re-made 2026-12-08 to show how it is used (`stretch-story-*`: the key, a stretch on the watch, the range, the buttons, the routines; `stretch-hero.jpg`), its description stating what can be set before the fold |
 | Vessel | <https://apps.garmin.com/apps/744760ba-2ee2-4c0d-ada9-12a7e502f9b6> | Submitted 2026-10-31; 1.0.1 on 2026-11-01 (new defaults, larger text); 1.0.2 on 2026-11-03 (the looks); 1.0.3 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.4 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.4 live since 2026-11-08; a moving cover 2026-11-15 (`vessel-cover.png`: its looks); 1.0.5 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.5 live since 2026-11-27; 1.0.6 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.7 on 2026-11-29 (the notes on its own timing left out of the store build), live; 1.0.8 on 2026-12-05 (Steps shown as: a reading set to Steps can show the distance walked, the Rings reviewer's ask taken to every face with readings; `vessel-steps.jpg` as the third screen image); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
 | Inscription | <https://apps.garmin.com/apps/491cc91a-09e1-4fd9-b7f5-8dcc6eff0614> | Submitted 2026-10-31; 1.0.1 on 2026-11-01 (new defaults, larger text); 1.0.2 on 2026-11-03 (the looks); 1.0.3 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.4 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.4 live since 2026-11-08; a moving cover 2026-11-15 (`inscription-cover.png`: its looks); 1.0.5 on 2026-11-26 (faster to start and wake: the time first, nothing reloaded or redrawn that hasn't changed); 1.0.6 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.6 live since 2026-11-27; 1.0.7 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.8 on 2026-11-29 (the notes on its own timing left out of the store build), live; 1.0.9 on 2026-12-05 (Steps shown as: a reading set to Steps can show the distance walked, the Rings reviewer's ask taken to every face with readings; `inscription-steps.jpg` as the third screen image); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
 | Overlap | <https://apps.garmin.com/apps/0b67fd07-dbf4-4bc6-974b-344c4d78593a> | Submitted 2026-10-31; 1.0.1 on 2026-11-01 (new defaults, larger text); 1.0.2 on 2026-11-03 (the looks); 1.0.3 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.4 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.4 live since 2026-11-08; a moving cover 2026-11-15 (`overlap-cover.png`: its looks); 1.0.5 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.5 live since 2026-11-27; 1.0.6 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.7 on 2026-11-29 (the notes on its own timing left out of the store build), live; 1.0.8 on 2026-12-05 (Steps shown as: a reading set to Steps can show the distance walked, the Rings reviewer's ask taken to every face with readings; `overlap-steps.jpg` as the third screen image); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
@@ -1080,22 +1080,28 @@ together, not what caused what, and is not a medical device.
 **Stretching God** (Health and fitness). Made by Allen. Try a face you haven't seen: https://allenbw.github.io/random
 
 Guided stretching with a coach
-on your wrist. Thirty-nine stretches, each drawn as a figure that eases
-in, holds and comes out again with the muscle being stretched in orange,
-strung into twelve routines: morning, a quick five minutes, a desk break
-with no floor, before bed, a full-body session, and a warm-up or
-cool-down for a run, a ride, a hike or lifting. The glance and the
-opening card suggest the one that suits now, from your wake and sleep
-times, the move bar and your last activity. Each stretch is shown whole
-before it starts, then counted in; while it runs you get the coach's
-line, the time left and the hold round the bezel, and a buzz with its own
-meaning for each turn (go, ten seconds left, release, switch sides, next
-stretch, done), taught in a short tutorial so you can stretch without
-looking at the watch. Holds come in three lengths; contract-relax is
-optional in the full-body and after-activity routines. DOWN eases you out
-of anything that hurts and moves on. Routines are saved to Garmin Connect
-as Flexibility Training with a lap per stretch, and your streak is kept
-on the watch. The routines follow the published guidance on stretching
+on your wrist. 39 stretches, each drawn as a figure that eases in, holds
+and comes out again with the muscle being stretched in orange, in 12
+routines: morning, a quick five minutes, a desk break with no floor,
+before bed, full body, and a warm-up or cool-down for a run, a ride, a
+hike or lifting. In the Connect IQ app on your phone you choose how long
+to hold (gentle, standard or deep), contract-relax in the full-body and
+after-activity routines, a tone with each buzz, and saving to Garmin Connect.
+
+The glance and the opening card suggest the routine that suits now, from
+your wake and sleep times, the move bar and your last activity. Each
+stretch is shown whole before it starts, then counted in. While it runs
+you get the coach's line, the time left and the hold round the bezel, and
+a buzz with its own meaning for each turn (go, ten seconds left, release,
+switch sides, next stretch, done), taught in a short tutorial so you can
+stretch without looking at the watch. While you stretch, swipes and stray
+touches do nothing, so a wrist on the floor can't stop a hold: UP adds ten
+seconds, and DOWN eases you out of anything that hurts and moves on (on a
+watch without those buttons, tap their words at the screen's left edge).
+Every figure moves only as a body can, each move checked against published
+ranges of joint motion. Routines are saved to Garmin Connect as
+Flexibility Training with a lap per stretch, and your streak is kept on
+the watch. The routines follow the published guidance on stretching
 (about a minute a muscle, moving stretches before activity, nothing
 promised about injury or soreness). Educational use only, not medical
 advice or treatment: stop if anything hurts, and check with a clinician
