@@ -23,13 +23,13 @@ the face on a fēnix 8 Pro; the words on them are in `<face>-story.txt`.
 | Forage | <https://apps.garmin.com/apps/65afb30e-8950-471a-bfda-65b926d8828f> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
 | Today | <https://apps.garmin.com/apps/b954d6a3-123c-4d78-ac5b-f61db6fe90d9> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
 | Daylight | <https://apps.garmin.com/apps/91c393da-910d-43e9-986f-8c2bbc84994c> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.2 live since 2026-11-27; 1.0.3 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.4 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
-| Horizon | <https://apps.garmin.com/apps/c4305cc0-41b2-4604-9ab0-87e40858e8a4> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.2 live since 2026-11-27; 1.0.3 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.4 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
+| Horizon | <https://apps.garmin.com/apps/c4305cc0-41b2-4604-9ab0-87e40858e8a4> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.2 live since 2026-11-27; 1.0.3 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.4 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05); the listing re-made 2026-12-08 to show what it does and can be made into (`horizon-story-*`: the key, the next twelve hours through a day, the skies, the looks; `horizon-hero.jpg`) |
 | Night Sky | <https://apps.garmin.com/apps/a9a5898b-4678-42e7-bb82-3ac7f378b438> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
 | Sun and Moon | <https://apps.garmin.com/apps/58e942b4-a87e-475d-a9d4-1cf8ec00551c> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08 |
 | Sun Compass | <https://apps.garmin.com/apps/80bfaa63-896c-417b-be49-b961ed2b4af4> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; the listing re-made 2026-12-08 to show what it does (`suncompass-story-*`: the key, the watch turning, the day, the year; `suncompass-hero.jpg`) |
 | Sound Level (beta) | Beta app (only the developer sees it) | Submitted 2026-10-31 as a beta; going public needs a new app id in its manifest; 1.0.1 on 2026-11-08 (the 26 API 6 watches with a microphone); superseded by the public listing below |
 | Sound Level | <https://apps.garmin.com/apps/9c478432-859b-4d73-9e76-8193771fdd66> | Submitted 2026-11-08 as 1.0.0 under a new app id (Tools; the 26 API 6 watches with a microphone); approved 2026-11-09, 1.0.0 live since 2026-11-09; 1.0.1 on 2026-11-29 (the notes on its own timing left out of the store build), approved; the listing re-made 2026-12-08 to show what it measures and that it is experimental (`sound-story-*`: the key, a room getting louder to past what the microphone reads, calibration and the trend; `sound-hero.jpg`) |
-| Field | <https://apps.garmin.com/apps/482f6139-7e6d-432c-b448-762fa167a467> | Submitted 2026-11-03; 1.0.1 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.2 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.2 live since 2026-11-08; a moving cover 2026-11-15 (`field-cover.png`: its looks); 1.0.3 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 live since 2026-11-27; 1.0.4 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.5 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
+| Field | <https://apps.garmin.com/apps/482f6139-7e6d-432c-b448-762fa167a467> | Submitted 2026-11-03; 1.0.1 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.2 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.2 live since 2026-11-08; a moving cover 2026-11-15 (`field-cover.png`: its looks); 1.0.3 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 live since 2026-11-27; 1.0.4 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.5 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the listing re-made 2026-12-08 to show what it does and can be made into (`field-story-*`: the key, the day on its ring, what can be set, the looks, the readings; `field-hero.jpg`) |
 | Tally (beta) | <https://apps.garmin.com/apps/f1199679-5038-4bd6-a4e8-b39fde08d3b0> | Submitted 2026-11-03 as a beta (only the developer sees it); 1.0.1 the same day (taps that log, readable text, History, past entries); 1.0.2 on 2026-11-04 (buttons made and changed on the watch); going public needs a new app id; 1.0.3 on 2026-11-08 (41 watches); superseded by the public listing below |
 | Tally | <https://apps.garmin.com/apps/f638472c-694c-42fd-8d16-d51708d7640d> | Submitted 2026-11-08 as 1.0.0 under a new app id (Tools; 41 watches), the beta never having been approved; approved 2026-11-09, 1.0.0 live since 2026-11-09; a moving cover 2026-11-15 (`tally-cover.png`: its screens) |
 | Stretching God | <https://apps.garmin.com/apps/23ceaee4-4ad6-4107-85dd-09e0e8deada4> | Submitted 2026-11-06 as 1.0.0 (Health & Fitness, Other), 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-06, 1.0.1 live since 2026-11-08; a moving cover 2026-11-15 (`stretch-cover.png`: the figure easing into its stretch); 1.0.2 on 2026-11-19 (the glance's lines fit the Venu 4 41 mm's narrower row), approved; 1.0.3 on 2026-12-08 (every figure moves only as a body can: each move checked against the normal ranges of motion, a dozen redrawn, the march a knee at a time), and 1.0.4 the same day (a touch held on the screen no longer pauses a stretch on the watches without a MENU button), in review; the listing re-made 2026-12-08 to show how it is used (`stretch-story-*`: the key, a stretch on the watch, the range, the buttons, the routines; `stretch-hero.jpg`), its description stating what can be set before the fold |
@@ -77,22 +77,17 @@ and everyone who has it. Every face, side by side: https://allenbw.github.io
 
 **Field** (Watch face). Hi, I'm Allen. See what's coming at https://allenbw.github.io/soon or try one at random: https://allenbw.github.io/random
 
-An everyday face: the time large and legible, a
-24-hour daylight ring (or steps, or battery), three readings you choose
-(heart rate, steps and Body Battery by default), the next sunrise or
-sunset, and a row that lights up only for rain ahead, a falling
-barometer, a disconnected phone or do not disturb. Press and hold a
-reading to open it. To change the look, press and hold the time (the big
-numbers). Each hold moves to the next look and shows its name for a
-moment where the date is: your own settings, high visibility in orange,
-then blue, then green (the ring fluorescent, the text white), low light
-for a dark room (ember and cream), a new accent each day, and back to
-your own. The Look setting in the phone app picks one too. Choose the
-accent (amber, cyan, green, orange or white), the ring, the readings, the
-alerts and the footer in the phone app or in the face's settings on the
-watch, and the ring and the accent in the watch face editor (Customize)
-on the fēnix 8 and newer. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that shifts each
-minute.
+An everyday face: the time large and legible, inside a 24-hour ring of the day's light with the Sun at the time now. Choose 3 readings from a list of 13, one of 5 accent colours, 4 rings (daylight, step goal, battery or off), 3 footers and 6 looks, on the watch or in the phone app. Free, with no ads.
+
+The ring has noon at the top: daylight in the accent colour from sunrise to sunset, night in navy, and a dot for the Sun, so the light left in the day is the arc ahead of the dot. Above the date, a row lights up only for rain ahead (a 40% chance or more in the next three hours), a barometer that has fallen 4 hPa in three hours (on watches with one), a disconnected phone or do not disturb. Under the readings is the next sunrise or sunset, with the Moon's phase beside it at night.
+
+The readings are heart rate, steps and Body Battery as it comes, or calories, floors climbed, distance, stress, sunrise, sunset, your next calendar event, recovery time, today's high and low, and the sleep score on newer watches. A reading a watch doesn't keep shows a dash (floors climbed on the vívoactive 6 and Forerunner 70, recovery time on the Venu 3). Press and hold a reading to open the watch's own page for it, where it has one (distance has none).
+
+To change the look, press and hold the time (the big numbers). Each hold moves to the next look and shows its name for a moment where the date is: your own settings, high visibility in orange, then blue, then green (the ring fluorescent, the text white), low light for a dark room (ember and cream), a new colour each day, and back to your own. The Look setting in the phone app picks one too.
+
+Choose the accent (amber, cyan, green, orange or white), the ring, the readings, the alerts and the footer (the next sunrise or sunset, weather and notifications, or off) in the phone app or in the face's settings on the watch. On newer watches the ring and the accent are in Garmin's face editor (Customize) too. The time follows your watch's 12- or 24-hour setting.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that shifts each minute.
 
 **Daylight** (Watch face). Hi, I'm Allen. See what's coming at https://allenbw.github.io/soon or try one at random: https://allenbw.github.io/random
 
@@ -144,21 +139,15 @@ always-on mode of the brightest stars that shifts each minute.
 
 **Horizon** (Watch face). Hi, I'm Allen. Everything I make, and what's next: https://allenbw.github.io/soon
 
-The bezel is the next twelve hours: the chance of
-rain each hour, dark after sunset, and where the sun sets or rises and
-your next calendar event fall. Choose the sky: Clear, Storm, Ocean, Dusk
-or Winter (the rain as falling snow), each its own dry hours, dark hours,
-rain and sun marks, and a colour for the time and the hand (white,
-moonlight, sunlight, rain or amber), in the phone app, in the face's
-settings on the watch, or in Garmin's face editor on newer watches. To change the
-look, press and hold anywhere on the face. Each hold moves to the next
-look and shows its name for a moment where the date is: your own sky,
-high visibility in orange, then blue, then green (the rain fluorescent,
-the text white), low light for a dark room (ember and cream), a new sky
-each day, and back to your own. The Look setting in the phone app picks
-one too. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix,
-Forerunner, Venu, vívoactive and more), with a dim always-on mode that
-shifts each minute.
+The bezel is your next twelve hours, one segment an hour from the hour you're in: day or night, and lit where rain is forecast, brighter as the chance rises. A triangle marks where the sun sets or rises and a diamond your next calendar event, with the date, the time and the rain in words in the middle. Choose from 5 skies, 5 colours for the time and 6 looks, on the watch or in the phone app.
+
+The rain is the hourly forecast your phone passes to the watch, so it needs the phone within reach now and then. Until a forecast arrives the face says "no forecast" and draws those hours as a thin line, never as dry ones. The sun's times are worked out for where the watch last knew it was (or are the watch's own), and the diamond is the next event in the calendar your watch shows, placed at its time of day.
+
+Choose the sky: Clear, Storm, Ocean, Dusk or Winter, each with its own colours for day, night and rain, and a colour for the time, the hand and the event marks: white, moonlight, sunlight, rain or amber. Set them in the phone app, in the face's settings on the watch, or in Garmin's face editor on newer watches.
+
+To change the look, press and hold anywhere on the face. Each hold moves to the next look and shows its name for a moment where the date is: your own sky, high visibility in orange, then blue, then green (the time white, the rain vivid), low light for a dark room (ember and cream), a new sky each day, and back to your own. The Look setting, in the phone app or the face's settings on the watch, picks one too.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time, the next sunrise or sunset and the likely rain hours, and shifts each minute. Free, with no ads, and it sends nothing anywhere.
 
 **Forage** (Watch face). Hello, I'm Allen. Feeling lucky? https://allenbw.github.io/random
 

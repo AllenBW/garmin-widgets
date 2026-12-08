@@ -1,0 +1,56 @@
+horizon
+1-key
+    Your next twelve hours
+    Round the bezel: rain, dark hours, the sun, your next event. Free, no ads.
+    1 Dry hours after dark
+    2 The date
+    3 The time
+    4 Rain ahead, in words
+    5 Each hour's chance of rain
+    6 Dry hours, by day
+    7 Now, like an hour hand
+    8 Your next calendar event
+    9 This row: temperature, sun, event
+    10 Where the sun sets or rises
+2-day
+    It moves on with the day
+    Rain from your phone's forecast, the sun from where you are
+    Evening: rain now, sunrise at 6:50
+    Night: dry and dark until sunrise
+    Morning: dry, then rain from five
+    Afternoon: an event at 3:30, then rain
+3-skies
+    Five skies, five time colours
+    Each sky its own colours for day, night and rain
+    Storm sky, Amber time
+    Ocean sky, Moonlight time
+    Dusk sky, Sunlight time
+    Winter sky, Rain time
+    Clear sky, White time: as it comes
+    5 skies
+    5 time colours
+    6 looks
+4-looks
+    Six looks: hold the face
+    Each hold shows the next look and names it
+    High visibility: the time white, the rain vivid
+    High visibility, in blue
+    High visibility, in green
+    Low light, for a dark room
+    A new sky each day: here, Storm
+    Your look: your sky, as you set it
+    [Your sky]
+    [High visibility, orange]
+    [High visibility, blue]
+    [High visibility, green]
+    [Low light]
+    [A new sky each day]
+hero
+    Horizon
+    Your next twelve hours, round the bezel.
+    Rain, dark hours, the sun and your next event.
+    5 skies, 5 time colours, 6 looks. Free, no ads.
+settings
+    Look
+    Sky
+    Time color

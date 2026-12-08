@@ -1,0 +1,74 @@
+field
+1-key
+    The time, and today's light round it
+    Free, with no ads. An everyday face, read at a glance.
+    1 Alerts, shown only when they apply
+    2 The date
+    3 Daylight, on a 24-hour ring
+    4 Three readings of your choice
+    5 The Sun, where it is now
+    6 The time: hold it for another look
+    7 The next sunset or sunrise
+2-day
+    The ring is your day
+    Noon at the top, daylight in colour, the dot is the Sun
+    Morning: the Sun climbs toward noon
+    Afternoon: the arc ahead is the light left
+    Night: the next sunrise, and the Moon
+    Always-on: dim, shifted a little each minute
+3-yours
+    Yours to set
+    On the watch or in the phone app
+    Cyan, your step goal round the ring
+    Distance, stress, weather and notifications
+    Green, the battery round the ring
+    Calories, heart rate, Body Battery
+    No ring, no alerts, nothing below
+    The time, the date and three readings
+    As it comes: amber, the daylight ring
+    Heart rate, steps, Body Battery, next sunset
+    5 accent colours
+    4 ring choices
+    13 readings in the list
+4-looks
+    Hold the time for another look
+    Your own and five more, each named as it comes on
+    Each day the next of 6: Amber, Cyan, Green, Blaze, Volt, Flare
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    Your look: your own settings
+    [Your look]
+    [High visibility, orange]
+    [High visibility, blue]
+    [High visibility, green]
+    [Low light]
+    [A new look each day]
+    6 looks
+5-readings
+    Three places, up to 13 readings
+    Choose each one, on the watch or in the phone app
+    Left: stress
+    Middle: today's high and low
+    Right: sleep score, on newer watches
+    As it comes: heart rate, steps, Body Battery
+    [Heart rate]
+    [Steps]
+    [Body Battery]
+    [Calories]
+    [Floors climbed]
+    [Distance]
+    [Stress]
+    [Sunrise]
+    [Sunset]
+    [Next calendar event]
+    [Recovery time]
+    [Sleep score]
+    [High / low temperature]
+hero
+    Field
+    The time, and today's light round it.
+    5 colours, 4 ring choices, 6 looks, up to 13 readings.
+    Free, with no ads.
