@@ -1,0 +1,55 @@
+strata
+1-key
+    The day's readings, set into the earth
+    The layers part round each one, the time cut out of them. Free, with no ads.
+    1 The next sunset, and when
+    2 The date
+    3 The time, cut out of the layers
+    4 Four readings you choose
+    5 An alarm is set
+    6 Every fourth layer: how warm
+    7 Tonight's moon, its phase
+2-day
+    The ground changes with your day
+    By day every fourth layer takes the outside temperature's colour
+    07:50, 27°F: icy blue
+    14:38, 58°F: moss green as it warms
+    After sunset: graphite and moonlight
+    Always on: a few dim layers, the time in outline
+3-range
+    Yours to set
+    The layers, every fourth layer and the time, on the watch or the phone
+    Clay and ember, the time in sandstone
+    Body Battery and steps in places 1 and 3
+    Moss and lichen, the time a lichen outline
+    Humidity and wind in places 2 and 4
+    Slate, tone on tone
+    Sand and ochre, the time in ochre
+    Soil and the temperature: as it comes
+    5 strata colours
+    5 4th-layer tones
+    6 time colours
+4-readings
+    10 readings, any in any of 4 places
+    Each place under the time picks from the same list
+    [Outside temperature]
+    [Chance of rain]
+    [Heart rate]
+    [Distance walked]
+    [Body Battery]
+    [Elevation]
+    [Humidity]
+    [Wind]
+    [Watch battery]
+    [Steps]
+    Place 1: Body Battery
+    Place 2: Humidity
+    Place 3: Steps
+    Place 4: Elevation
+    Place 1: Wind
+    Place 3: Watch battery
+hero
+    Strata
+    The day's readings, set into the earth.
+    5 strata colours, 10 readings in 4 places.
+    Free, with no ads. Nothing is sent to me.

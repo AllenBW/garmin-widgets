@@ -17,8 +17,8 @@ the face on a fēnix 8 Pro; the words on them are in `<face>-story.txt`.
 
 | App | Store page | State |
 |---|---|---|
-| Strata | <https://apps.garmin.com/apps/b19aa78e-870c-4bdd-8060-1d9b9e0e6279> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (the looks); 1.0.3 the same day (about 18 KB less memory); 1.0.4 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.5 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.5 live since 2026-11-08; a moving cover 2026-11-15 (`strata-cover.png`: three of its colour sets); 1.0.6 on 2026-11-26 (faster to start and wake: the time first, nothing reloaded or redrawn that hasn't changed); 1.0.7 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.7 live since 2026-11-27; 1.0.8 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.9 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
-| Rings | <https://apps.garmin.com/apps/607da8f9-d15c-4116-982d-faa381de3d5f> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (the looks); 1.0.3 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.4 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.4 live since 2026-11-08; a moving cover 2026-11-15 (`rings-cover.png`: its colour sets); 1.0.5 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.5 live since 2026-11-27; 1.0.6 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.7 on 2026-11-29 (the notes on its own timing left out of the store build), live; 1.0.8 on 2026-12-04 (the number by the steps ring can be the steps instead of the distance, a reviewer's ask; the reply on the review, and `rings-steps.jpg` as the fifth screen image); in review |
+| Strata | <https://apps.garmin.com/apps/b19aa78e-870c-4bdd-8060-1d9b9e0e6279> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (the looks); 1.0.3 the same day (about 18 KB less memory); 1.0.4 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.5 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.5 live since 2026-11-08; a moving cover 2026-11-15 (`strata-cover.png`: three of its colour sets); 1.0.6 on 2026-11-26 (faster to start and wake: the time first, nothing reloaded or redrawn that hasn't changed); 1.0.7 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.7 live since 2026-11-27; 1.0.8 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.9 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the listing re-made 2026-12-08 to show what it does and can be made into (`strata-story-*`: the key, the ground through a day, what can be set, the readings; `strata-hero.jpg`) |
+| Rings | <https://apps.garmin.com/apps/607da8f9-d15c-4116-982d-faa381de3d5f> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (the looks); 1.0.3 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.4 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.4 live since 2026-11-08; a moving cover 2026-11-15 (`rings-cover.png`: its colour sets); 1.0.5 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.5 live since 2026-11-27; 1.0.6 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.7 on 2026-11-29 (the notes on its own timing left out of the store build), live; 1.0.8 on 2026-12-04 (the number by the steps ring can be the steps instead of the distance, a reviewer's ask; the reply on the review, and `rings-steps.jpg` as the fifth screen image); in review; the listing re-made 2026-12-08 to show what it does and can be made into (`rings-story-*`: the key, the rings through a day, what can be set, the looks; `rings-hero.jpg`), `rings-steps.jpg` off it, its choice in what can be set |
 | Sauna and Steam | <https://apps.garmin.com/apps/a5da0e99-f413-4173-8cb2-54e90a7ab815> | Submitted 2026-10-31; 1.0.1 the same night; 1.0.2 on 2026-11-03 (going in and going out each their own setting), 1.0.3 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.3 live since 2026-11-08; a moving cover 2026-11-15 (`sauna-cover.png`: its screens); 1.0.4 on 2026-11-19 (the glance's lines fit the Venu 4 41 mm's narrower row), approved; 1.0.5 on 2026-12-08 (starting is going in, a steadier door set on the watch, undo, a countdown), in review; the listing re-made 2026-12-08 (`sauna-story-*`: the key, a visit, the rounds and visits; `sauna-hero.jpg`), its description saying what guided and free do and what can be set before the fold |
 | Forage | <https://apps.garmin.com/apps/65afb30e-8950-471a-bfda-65b926d8828f> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
 | Today | <https://apps.garmin.com/apps/b954d6a3-123c-4d78-ac5b-f61db6fe90d9> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
@@ -180,39 +180,29 @@ today and any alarms set. No settings.
 
 **Strata** (Watch face). Hi, I'm Allen. Everything I make, and what's next: https://allenbw.github.io/soon
 
-The day's readings set into a field of soil
-layers that part round each one like water round a stone. The time is
-cut cleanly out of the layers, a stone turns up for every quarter mile
-walked, and the moon sits at the foot. Choose the colours and what each
-of the four readings shows (temperature, rain, heart rate, distance,
-Body Battery, elevation, humidity, wind, battery or steps). To change
-the look, press and hold the time (the big numbers). Each hold moves to
-the next look and shows its name for a moment where the date is: your
-own settings, high visibility in orange, then blue, then green (the
-layers dimmed, the time fluorescent, the text white), low light for a
-dark room (soil, ember and sandstone), a new look each day, and back to
-your own. The Look setting in the phone app picks one too. Every setting
-is in the phone app and in the face's settings on the watch; the strata,
-the time's colour and style and the four readings are in the watch face
-editor (Customize) on the fēnix 8 and newer too, and whichever you
-changed last is the one shown.
+The day's readings set into a field of soil layers that part round each one like water round a stone, with the time cut cleanly out of them. Four readings, each from a list of ten, five strata colours, five choices for every fourth layer, six colours for the time, filled or in outline, and six looks, all set on the watch or in the phone app. Free, with no ads, and nothing leaves your watch.
+
+The field changes with your day. Every fourth layer takes the outside temperature's colour in mineral tones: icy blue below 25°F (-4°C), then lichen, moss and ochre, to red clay at 100°F (38°C). From the first mile walked, a small dark stone turns up in the layers for every quarter mile, up to 35. After sunset the layers take their night colours (Soil goes from brown to graphite) and every fourth layer, when it shows the temperature, turns toward moonlight. Night colors after sunset turns that off, and A stone for every quarter mile turns the stones off.
+
+Above the time are the next sunrise or sunset, a small sun rising or setting beside its time, and a bell while an alarm is set. Under them is the date. At the foot is tonight's moon, lit as it is, its phase written in it.
+
+The four readings under the time begin as the outside temperature, the chance of rain, your heart rate and the distance walked today. Each of the four can be any of ten: outside temperature, chance of rain, heart rate, distance walked, Body Battery, elevation, humidity, wind, the watch's battery or steps. A reading the watch can't give shows as dashes. Press and hold a reading to open the watch's own page for it, where there is one.
+
+Choose the strata (Soil, Clay, Moss, Slate or Sand), every fourth layer (the temperature's colour, tone on tone, Ochre, Lichen or Ember) and the time's colour (Bone, the same as every fourth layer, Sandstone, Ochre, Lichen or Ember), filled or in outline (which lights fewer pixels). Every setting is in the phone app and in the face's settings on the watch. On newer watches, Garmin's face editor (Customize) has the strata, the time's colour and style, and the four readings from seven of the ten: there its Weather shows the chance of rain and its Steps the distance walked, and humidity, wind and the step count are chosen in the phone app or on the watch. Whichever you changed last is the one shown.
+
+To change the look, press and hold the time (the big numbers). Each hold moves to the next look and shows its name for a moment where the date is: your own settings, high visibility in orange, then blue, then green (the layers dimmed, the time fluorescent, the text white), low light for a dark room (soil, ember and sandstone), a new look each day, and back to your own. The Look setting in the phone app picks one too.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps a few dim layers, the time in outline, the sun line, the date and the moon's lit edge, and shifts each minute.
 
 **Rings** (Watch face). Made by Allen. Try a face you haven't seen: https://allenbw.github.io/random
 
-Three goal rings open to the right (steps,
-floors and Body Battery) with their numbers written along the curves,
-and the day's readings down the right side. Three colour sets. To change
-the look, press and hold the time (the big numbers). Each hold moves to
-the next look and shows its name for a moment where the date is: your
-own settings, high visibility in orange, then blue, then green
-(fluorescent rings, the text white), low light for a dark room (ember
-and cream), a new colour set each day, and back to your own. The Look
-setting in the phone app picks one too. Choose the colour set (Sunset,
-Berry or Forest) in the phone app, in the face's settings on the watch,
-or in the watch face editor (Customize) on the fēnix 8 and newer;
-whichever you changed last is the one shown. The number by the steps
-ring is the distance walked, or your steps: choose in the phone app or
-in the face's settings on the watch.
+Your day in three rings: steps against your step goal, floors climbed against your floors goal and Body Battery out of 100, each with its number written along its curve, and down the right side the Moon's phase, heart rate, date, the time, the next sunrise or sunset and the temperature. Three colour sets, six looks, and the number by the steps ring as the distance walked or your steps. Free, with no ads.
+
+Each ring fills from its lower end over a dim track of its own colour, the floors ring a segment for each floor of your goal, and a star takes the place of the footprints once the step goal is met. The time is in 24-hour form, the distance and temperature in your watch's units. On the vívoactive 6, which has no barometer, the floors ring stays empty. Press and hold a ring or a reading on the right (all but the Moon) to open the watch's own page for it, where it has one.
+
+To change the look, press and hold the time (the big numbers). Each hold moves to the next look and shows its name for a moment where the date is: your own settings, high visibility in orange, then blue, then green (fluorescent rings, the text white), low light for a dark room (ember and cream), a new colour set each day, and back to your own. The Look setting in the phone app or the face's settings on the watch picks one too.
+
+Choose the colour set (Sunset, Berry or Forest) in the phone app, in the face's settings on the watch, or in Garmin's face editor (Customize) on newer watches; whichever you changed last is the one shown. The number by the steps ring is the distance walked, or your steps: choose in the phone app or in the face's settings on the watch. Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the rings' fills as hairlines and the time in outline, and shifts each minute.
 
 **Vessel** (Watch face). Hi! I made this. The rest, and what's on the way: https://allenbw.github.io/soon
 

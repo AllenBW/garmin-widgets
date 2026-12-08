@@ -1,0 +1,49 @@
+rings
+1-key
+    Your day in three rings
+    Steps, floors and Body Battery, with the day down the side. Free, with no ads.
+    1 The Moon's phase
+    2 Heart rate
+    3 The date, and alarms set
+    4 The time: hold for another look
+    5 The next sunset or sunrise
+    6 The temperature outside
+    7 Body Battery, the inner ring
+    8 Floors climbed, the middle ring
+    9 Steps, and the distance walked
+2-day
+    Three rings that follow your day
+    Steps and floors against your own goals, Body Battery out of 100
+    Evening: both goals met, a star by the distance
+    Morning: Body Battery high, the rest to come
+    Afternoon: eight floors of ten, a segment each
+3-yours
+    Yours to set
+    In the phone app or in the face's own settings on the watch
+    Berry, and the steps by the outer ring
+    Forest, with the distance walked
+    Sunset with the distance: as it comes
+    3 colour sets
+    6 looks
+    2 steps or distance
+4-looks
+    Hold the time for another look
+    Your own and five more, each named for a moment where the date is
+    A new look each day: Sunset, Berry, Forest, Blaze, Volt, Flare
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    Your look
+    [Your colors]
+    [High visibility, orange]
+    [High visibility, blue]
+    [High visibility, green]
+    [Low light]
+    [A new look each day]
+hero
+    Rings
+    Your day in three rings.
+    Steps, floors and Body Battery.
+    3 colour sets and 6 looks. Free, with no ads.
