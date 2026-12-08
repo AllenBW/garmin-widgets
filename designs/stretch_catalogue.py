@@ -526,7 +526,7 @@ a = Pose(torso=12, bend=20, head=-20, **LUNGE)
 a.reach("n", "arm", floor_by_front_foot(a, 0.03), -1)
 j = a.joints()
 a.reach("f", "arm", (j["sh"][0] + 0.07, floor_by_front_foot(a, 0)[1]), -1)   # the floor under the shoulder
-b = Pose(torso=15, bend=17, head=24, yaw=90, fua=82, ffa=84, **LUNGE)
+b = Pose(torso=15, bend=17, head=24, yaw=104, fua=82, ffa=84, **LUNGE)
 b.reach("n", "arm", floor_by_front_foot(b, 0.03), -1)
 reps("worlds_greatest", "World's best", a, b, ["nth", "torso"], 3, 80,
      ["Step into a long lunge", "Hand to floor inside front foot", "Turn, reach the arm high",

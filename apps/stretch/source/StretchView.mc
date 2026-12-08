@@ -917,10 +917,14 @@ class StretchDelegate extends WatchUi.BehaviorDelegate {
     }
 
     // A watch without a MENU button (Venu 4, vivoactive 6): a hold on the
-    // screen stands in for it
+    // screen stands in for it, but not while a routine runs: a wrist on the
+    // floor holds the screen too, and START pauses there as everywhere
     function onHold(evt as WatchUi.ClickEvent) as Boolean {
         if (Lib.Cues.hasMenu()) {
             return false;
+        }
+        if (_view.running()) {
+            return true;
         }
         return onMenu();
     }
