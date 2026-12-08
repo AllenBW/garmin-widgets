@@ -92,9 +92,15 @@ class Pose:
         if limb == "arm":
             a, b = ik(j[side + "so"], target, L_UA, L_FA, bend)
             self.a[side + "ua"], self.a[side + "fa"] = a, b
+            end = self.joints()[side + "ha"]
         else:
             a, b = ik(j[side + "ho"], target, L_TH, L_SH, bend)
             self.a[side + "th"], self.a[side + "sh"] = a, b
+            end = self.joints()[side + "an"]
+        # how far short of the target it fell: out of reach, ik() stops at
+        # a straight limb, and a hand meant to hold something floats short of it
+        what = ("near " if side == "n" else "far ") + ("hand" if limb == "arm" else "ankle")
+        self.__dict__.setdefault("misses", {})[what] = math.hypot(end[0] - target[0], end[1] - target[1])
         return self
 
     def plant(self, other, shift, nbend=1, fbend=1):
@@ -167,9 +173,14 @@ def grounded(j):
 
 
 def lerp_angles(a, b, t):
+    """StretchFigure.angles: the shorter way round, a tie at 180 kept as the watch keeps it."""
     out = []
     for x, y in zip(a, b):
-        d = (y - x + 180) % 360 - 180
+        d = y - x
+        if d > 180:
+            d -= 360
+        elif d < -180:
+            d += 360
         out.append(x + d * t)
     return out
 
@@ -181,14 +192,16 @@ def quant(ang):
 
 
 def frame(st):
-    """lift (cut below the hips for close-ups) and the box both poses fill."""
+    """lift (cut below the hips for close-ups) and the box the whole move
+    fills, sampled through the blend: a limb that swings wider than either
+    end (an arm raised in front) stays inside it."""
     qa, qb = quant(st["a"].angles())[1], quant(st["b"].angles())[1]
-    ja, jb = placed(st, qa), placed(st, qb)
+    ja = placed(st, qa)
     lift = 0.0
     if st["flags"] & F_CLOSEUP:
         lift = ja["hip"][1] - 0.05
     pts = []
-    for j in (ja, jb):
+    for j in (placed(st, lerp_angles(qa, qb, k / 20)) for k in range(21)):
         pts += [(x, y - lift) for x, y in j.values() if y - lift > -0.01]
         hx, hy = j["head"]
         pts += [(hx - R_HEAD, hy - lift), (hx + R_HEAD, hy - lift + R_HEAD)]

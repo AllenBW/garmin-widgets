@@ -2,6 +2,10 @@
 # the watch uses (quantised angles, the same framing), the start pose as a
 # ghost behind the stretch, the stretched muscle in the accent:
 #   python3 -I designs/preview_stretch.py out.png [stretch_id ...]
+# or, with --frames, a filmstrip a stretch: the move at nine points of its
+# blend in the watch's arithmetic, to look for a body moving as no body can
+# (a range-of-motion check walks the same frames by number):
+#   python3 -I designs/preview_stretch.py --frames out.png [stretch_id ...]
 # Pillow lives in a scratchpad venv (see the watch-face-review skill).
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -103,7 +107,48 @@ def panel(st):
     return out
 
 
+STEPS = 9
+
+
+def strip(st, cell=240):
+    """One stretch at STEPS points of its blend, the start pose ghosted behind each."""
+    W = cell * SS
+    im = Image.new("RGB", (W * STEPS, W + 30 * SS), (0, 0, 0))
+    d = ImageDraw.Draw(im)
+    ground = int(0.82 * W) + 30 * SS
+    f = ImageFont.truetype(FONT, 20 * SS)
+    d.text((8 * SS, 4 * SS), st["id"], font=f, fill=WHITE)
+    for k in range(STEPS):
+        t = k / (STEPS - 1)
+        args = (k * W + W // 2, ground, int(0.84 * W), int(0.74 * W))
+        if k:
+            figure(d, st, 0.0, GHOST, GHOST, None, *args)
+        closeup, pen = figure(d, st, t, WHITE, FAR, ACCENT, *args)
+        if not st["top"] and not closeup:
+            d.line([(k * W + 0.05 * W, ground + 2 * SS), (k * W + 0.95 * W, ground + 2 * SS)], fill=GHOST, width=2 * SS)
+        small = ImageFont.truetype(FONT.replace("Bold", "Regular"), 16 * SS)
+        d.text((k * W + W // 2, 4 * SS), f"t={t:.2f}", font=small, fill=GRAY, anchor="ma")
+        if k:
+            d.line([(k * W, 30 * SS), (k * W, im.height)], fill=(40, 40, 40), width=SS)
+    return im.resize((im.width // SS, im.height // SS), Image.LANCZOS)
+
+
+def frames(out, sts):
+    rows = [strip(st) for st in sts]
+    sheet = Image.new("RGB", (rows[0].width, sum(r.height + 6 for r in rows)), (30, 30, 30))
+    y = 0
+    for r in rows:
+        sheet.paste(r, (0, y))
+        y += r.height + 6
+    sheet.save(out)
+    print(out, len(sts), "stretches,", STEPS, "frames each")
+
+
 def main():
+    if sys.argv[1] == "--frames":
+        want = sys.argv[3:]
+        frames(sys.argv[2], [s for s in C.STRETCHES if not want or s["id"] in want])
+        return
     out = sys.argv[1]
     want = sys.argv[2:]
     sts = [s for s in C.STRETCHES if not want or s["id"] in want]

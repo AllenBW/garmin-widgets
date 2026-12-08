@@ -42,7 +42,7 @@ module StretchShot {
 (:shotreps)
 module StretchShot {
     function start() as Array<Number>? {
-        return [StretchRoutines.R_BEFORE_RUN, 0, PH_REPS, 1, 7000] as Array<Number>;
+        return [StretchRoutines.R_BEFORE_RUN, 0, PH_REPS, 2, 7000] as Array<Number>;   // the march is a side at a time
     }
 }
 
