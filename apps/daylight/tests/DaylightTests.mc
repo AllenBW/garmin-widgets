@@ -12,12 +12,13 @@ function testLightText(logger as Logger) as Boolean {
     var rise = 8 * 3600 + 4 * 60;
     var set = 15 * 3600 + 53 * 60;
     var tomorrowRise = day + 86400 + rise;
-    Test.assertEqualMessage(DaylightText.light(6 * 3600, rise, set, tomorrowRise, day, true, false), "sunrise in 2h 04m", "before sunrise");
-    Test.assertEqualMessage(DaylightText.light(10 * 3600 + 8 * 60, rise, set, tomorrowRise, day, true, false), "5h 45m of light left", "daytime");
-    Test.assertEqualMessage(DaylightText.light(20 * 3600, rise, set, tomorrowRise, day, true, false), "sunrise in 12h 04m", "after sunset");
-    Test.assertEqualMessage(DaylightText.light(12 * 3600, null, null, null, day, true, false), "no sunrise today", "polar night");
-    Test.assertEqualMessage(DaylightText.light(12 * 3600, null, null, null, day, true, true), "no sunset today", "midnight sun");
-    Test.assertEqualMessage(DaylightText.light(12 * 3600, null, null, null, day, false, false), "no location yet", "never located");
+    // a sunrise is never spelt out: a rising or setting sun beside the number only
+    Test.assertMessage(DaylightTesting.lightIs(DaylightText.light(6 * 3600, rise, set, tomorrowRise, day, true, false), DaylightText.RISE, "2h 04m"), "before sunrise");
+    Test.assertMessage(DaylightTesting.lightIs(DaylightText.light(10 * 3600 + 8 * 60, rise, set, tomorrowRise, day, true, false), DaylightText.NO_ICON, "5h 45m of light left"), "daytime");
+    Test.assertMessage(DaylightTesting.lightIs(DaylightText.light(20 * 3600, rise, set, tomorrowRise, day, true, false), DaylightText.RISE, "12h 04m"), "after sunset");
+    Test.assertMessage(DaylightTesting.lightIs(DaylightText.light(12 * 3600, null, null, null, day, true, false), DaylightText.RISE, "--:--"), "polar night: no sunrise");
+    Test.assertMessage(DaylightTesting.lightIs(DaylightText.light(12 * 3600, null, null, null, day, true, true), DaylightText.SET, "--:--"), "midnight sun: no sunset");
+    Test.assertMessage(DaylightTesting.lightIs(DaylightText.light(12 * 3600, null, null, null, day, false, false), DaylightText.NO_ICON, "no location yet"), "never located");
     return true;
 }
 
@@ -48,6 +49,16 @@ function testFaceDrawsBothModes(logger as Logger) as Boolean {
     // a wake reads the altitude and pressure afresh, but the three hours'
     // history only every ten minutes
     Test.assertEqualMessage(view.trendReads, 1, "the pressure history read once, not again on the wake");
+    // the day's sun is kept, and the next start's first frame draws from it
+    // without working anything out (no barometer history read)
+    var kept = Application.Storage.getValue("DaySun");
+    Test.assertMessage(kept instanceof Array && (kept as Array).size() == 10, "the day's sun kept for the next start");
+    var again = new DaylightView();
+    again.onLayout(dc);
+    again.onUpdate(dc);
+    Test.assertEqualMessage(again.trendReads, 0, "a start's first frame reads no history");
+    again.onUpdate(dc);
+    Test.assertEqualMessage(again.trendReads, 1, "the frame after does");
     logger.debug("location: " + Lib.Location.get());
     var stats = System.getSystemStats();
     logger.debug("memory: " + stats.usedMemory + " of " + stats.totalMemory + " bytes used");
@@ -57,6 +68,11 @@ function testFaceDrawsBothModes(logger as Logger) as Boolean {
 // ------------------------------------------------------------ the settings
 
 module DaylightTesting {
+
+    // The light line is this icon and this text, with no sunrise or sunset in words
+    function lightIs(line as [Number, String], icon as Number, text as String) as Boolean {
+        return line[0] == icon && line[1].equals(text) && line[1].find("sun") == null;
+    }
 
     function screen() as Graphics.Dc {
         var s = System.getDeviceSettings();

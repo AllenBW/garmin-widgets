@@ -1,4 +1,5 @@
 import Toybox.Activity;
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -33,6 +34,9 @@ class DaylightView extends WatchUi.WatchFace {
     private var _minute as Number = -1;
 
     // Today's sun as seconds since local midnight (null: unknown or never)
+    private const KEPT = "DaySun";   // the day's sun as last worked out: [the key, then the fields below]
+    private var _started as Boolean = false;       // a start's first frame drawn
+    private var _sunKnown as Boolean = true;       // false on a first frame with nothing kept for today
     private var _dayStart as Number = 0;
     private var _located as Boolean = false;
     private var _sunKey as String = "";            // the day and place the sun times are for
@@ -91,6 +95,7 @@ class DaylightView extends WatchUi.WatchFace {
         _labelFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.044).toNumber(), Graphics.FONT_XTINY);
         // The hour ticks never move: their ends are worked out once
         var w = dc.getWidth();
+        Lib.Icons.setWidth(w);                   // the sun icon's line weights
         var cx = w / 2;
         var cy = h / 2;
         _ticks = [] as Array<Number>;
@@ -107,7 +112,17 @@ class DaylightView extends WatchUi.WatchFace {
         if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
             reloadSettings();     // a new day, a new sky
         }
-        refresh();
+        if (_started) {
+            refresh();
+        } else {
+            // A start's first frame draws the time and the dial from what
+            // was kept, and works nothing out: the place, the sun maths,
+            // the barometer's history and the watch's settings come in the
+            // frame after, which the face asks for at once
+            _started = true;
+            quick();
+            WatchUi.requestUpdate();
+        }
         _log.part = System.getTimer() - started;   // the readings: the face's costly part
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
@@ -152,6 +167,43 @@ class DaylightView extends WatchUi.WatchFace {
         sample();
     }
 
+    // The first frame's sun: today's as kept by the last start that worked
+    // it out (one Storage read), or none for this one frame
+    private function quick() as Void {
+        var clock = System.getClockTime();
+        _dayStart = Time.now().value() - (clock.hour * 3600 + clock.min * 60 + clock.sec);
+        var kept = null;
+        try {
+            kept = Application.Storage.getValue(KEPT);
+        } catch (e) {
+            kept = null;
+        }
+        _sunKnown = kept instanceof Array && kept.size() == 10 && kept[0] instanceof String
+            && (kept[0] as String).find(dayKey() + "|") == 0;
+        if (_sunKnown) {
+            var k = kept as Array;
+            _sunKey = k[0] as String;
+            _rise = k[1] as Number?;
+            _set = k[2] as Number?;
+            _goldenMorningStart = k[3] as Number?;
+            _goldenMorningEnd = k[4] as Number?;
+            _goldenEveningStart = k[5] as Number?;
+            _goldenEveningEnd = k[6] as Number?;
+            _tomorrowRise = k[7] as Number?;
+            var located = k[8];
+            var polar = k[9];
+            _located = (located instanceof Boolean) ? located : false;
+            _polarDay = (polar instanceof Boolean) ? polar : false;
+        }
+        sample();
+    }
+
+    // Today, as the sun's key begins: the local midnight in whole minutes,
+    // so a second's difference between the clock and the time reads the same
+    private function dayKey() as String {
+        return ((_dayStart + 30) / 60).toString();
+    }
+
     // The readings of the store screenshot: a late-October day at 39 N,
     // sunrise 7:12, sunset 19:22, golden hours either side, 1,240 ft, a
     // steady barometer; the sample build (sample.jungle) swaps them in
@@ -161,6 +213,7 @@ class DaylightView extends WatchUi.WatchFace {
 
     (:sample)
     private function sample() as Void {
+        _sunKnown = true;
         _located = true;
         _polarDay = false;
         _rise = 7 * 3600 + 12 * 60;
@@ -189,7 +242,8 @@ class DaylightView extends WatchUi.WatchFace {
 
     private function refreshSun() as Void {
         var where = Lib.Location.get();
-        var key = _dayStart.toString() + ((where != null) ? where[0].format("%.2f") + where[1].format("%.2f") : "");
+        var key = dayKey() + "|" + ((where != null) ? where[0].format("%.2f") + where[1].format("%.2f") : "");
+        _sunKnown = true;
         if (key.equals(_sunKey)) {
             return;
         }
@@ -219,6 +273,12 @@ class DaylightView extends WatchUi.WatchFace {
             var rise = _rise;
             _tomorrowRise = (rise != null) ? _dayStart + 86400 + rise : null;
         }
+        // kept for the next start's first frame, once a day and place
+        try {
+            Application.Storage.setValue(KEPT, [key, _rise, _set, _goldenMorningStart, _goldenMorningEnd, _goldenEveningStart,
+                                                _goldenEveningEnd, _tomorrowRise, _located, _polarDay] as Array<Application.Storage.ValueType>);
+        } catch (e) {
+        }
     }
 
     private function sinceMidnight(unix as Number?) as Number? {
@@ -229,7 +289,7 @@ class DaylightView extends WatchUi.WatchFace {
         var info = Activity.getActivityInfo();
         var altitude = (info != null) ? info.altitude : null;
         if (altitude != null) {
-            var metric = System.getDeviceSettings().elevationUnits == System.UNIT_METRIC;
+            var metric = Lib.Device.settings().elevationUnits == System.UNIT_METRIC;
             _altitude = metric
                 ? Lib.Fmt.thousands(Math.round(altitude).toNumber()) + " m"
                 : Lib.Fmt.thousands(Math.round(altitude * 3.28084).toNumber()) + " ft";
@@ -348,12 +408,34 @@ class DaylightView extends WatchUi.WatchFace {
         // Centre stack; for a moment after a hold, the look's name in place
         // of the light left
         dc.setColor(c[Skies.DAY], Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.37).toNumber(), _smallFont, Lib.Look.shown() ? Skies.title(_look)
-            : DaylightText.light(nowSecs, _rise, _set, _tomorrowRise, _dayStart, _located, _polarDay), center);
+        if (Lib.Look.shown()) {
+            dc.drawText(cx, (h * 0.37).toNumber(), _smallFont, Skies.title(_look), center);
+        } else if (_sunKnown) {
+            drawLight(dc, cx, (h * 0.37).toNumber(), h,
+                      DaylightText.light(nowSecs, _rise, _set, _tomorrowRise, _dayStart, _located, _polarDay));
+        }
         dc.setColor(c[Skies.TIME], Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * 0.489).toNumber(), Graphics.FONT_NUMBER_MEDIUM, Lib.Fmt.clock(nowSecs), center);
-        drawSunTimes(dc, cx, (h * 0.612).toNumber(), w, _timesFont, c[Skies.TEXT], c[Skies.DAY], c[Skies.GOLDEN]);
+        if (_sunKnown) {
+            drawSunTimes(dc, cx, (h * 0.612).toNumber(), w, _timesFont, c[Skies.TEXT], c[Skies.DAY], c[Skies.GOLDEN]);
+        }
         drawEnvironment(dc, cx, (h * 0.692).toNumber(), w);
+    }
+
+    // The light line: its words, or a rising or setting sun (Lib.Icons.sun)
+    // beside the number only, never "sunrise" spelt out; the pair centred on cx
+    private function drawLight(dc as Dc, cx as Number, y as Number, h as Number, line as [Number, String]) as Void {
+        var text = line[1];
+        if (line[0] == DaylightText.NO_ICON) {
+            dc.drawText(cx, y, _smallFont, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            return;
+        }
+        var s = h * 0.046;                       // the icon as tall as the words' font
+        var iconW = s * 1.04;                    // Lib.Icons.sun's horizon, end to end
+        var gap = h * 0.014;
+        var x = cx - (iconW + gap + dc.getTextWidthInPixels(text, _smallFont)) / 2.0;
+        Lib.Icons.sun(dc, x + iconW / 2.0, y.toFloat(), s, line[0] == DaylightText.RISE);
+        dc.drawText(x + iconW + gap, y, _smallFont, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // A band on the ring between two times of day (seconds since midnight)

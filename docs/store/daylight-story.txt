@@ -1,0 +1,55 @@
+daylight
+1-key
+    The day's light, round the clock
+    A 24-hour dial: noon at the top, the Sun at the time now. Free, no ads.
+    1 Daylight, sunrise to sunset
+    2 The golden hours
+    3 The time
+    4 Today's sunrise
+    5 Altitude
+    6 The Sun, at the time now
+    7 The light left, in words
+    8 Today's sunset
+    9 Air pressure and its trend
+    10 Night
+2-day
+    It follows the Sun through your day
+    Worked out on the watch for where you are
+    4:40 pm: 18 minutes of light left
+    8:30 pm: night, the hours till the Sun rises
+    5:40 am: before dawn
+    7:10 am: 20 minutes after sunrise
+    Noon: the Sun at the top
+    2:38 pm: the afternoon
+    Always-on: the time, the Sun, the next sunset
+3-skies
+    Six skies, five time colours, six looks
+    On the watch or in the phone app. Hold the face for another look.
+    Azure sky, Alpenglow time
+    Dusk sky, Sunlight time
+    Winter sky, Moonlight time
+    Desert sky, Amber time
+    Hold: hi-vis, here in orange
+    Low light: warm, for a dark room
+    A new sky each day: Summer
+    Clear sky, White time: as it comes
+    6 skies
+    5 time colours
+    6 looks
+4-year
+    Through the year, wherever you are
+    The same hour, 2:38 pm, through the year and far north
+    21 June at 39° N: the longest day
+    20 March: day and night near even
+    21 December: the shortest day
+    21 December at 70° N: the Sun never rises
+    21 June at 70° N: the Sun never sets
+hero
+    Daylight
+    The day's light, round a 24-hour dial.
+    Golden hours, light left, the Sun at the time now.
+    6 skies, 5 time colours, 6 looks. Free, no ads.
+settings
+    Look
+    Sky
+    Time color
