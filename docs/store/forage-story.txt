@@ -1,0 +1,58 @@
+forage
+1-key
+    Are the bees flying? When can I open the hive?
+    One glance, from your phone's forecast. Free, no ads.
+    1 The date
+    2 The time, always 24-hour
+    3 What the bees are doing now
+    4 When to open the hive
+    5 This hour, outlined
+    6 Capped: a good hour to open it
+    7 The season for the bees
+    8 Nectar flows, and today's dot
+    9 The temperature now
+    10 Honey: the bees can fly
+    11 Empty: the bees stay home
+    12 A drop: rain is likely
+2-day
+    It reads the weather for your bees
+    Hour by hour, the same day: 15 May in Virginia
+    12:15: open the hive now, until 14:00
+    16:30: a shower, the bees at home
+    21:30: night, the bees at home
+    06:50: too cold to fly yet
+    10:38: flying; open the hive 11:00 to 14:00
+    Always-on: the time, the bees, the temperature
+3-honeys
+    Five honeys, five time colours, six looks
+    On the watch or in the phone app. Hold the time for another look.
+    Buckwheat honey, Lavender time
+    Heather honey, Propolis time
+    Manuka honey, Smoke time
+    Hold: hi-vis, here in orange
+    Low light: warm, for a dark room
+    A new honey each day: Acacia
+    Clover honey, Cream time: as it comes
+    5 honeys
+    5 time colours
+    6 looks
+4-year
+    The beekeeper's year, along the bezel
+    The nectar flows, the season and today. Mid-Atlantic US.
+    Fall flow: open the hive now [1 Sep to 20 Oct]
+    Winter prep: too cold, flying by noon [21 Oct to 30 Nov]
+    Winter cluster: snow, the bees at home [1 Dec to 14 Feb]
+    Maple and willow: cleansing flights [15 Feb to 31 Mar]
+    Fruit bloom: too windy to fly [1 Apr to 30 Apr]
+    Main flow: open the hive 11:00 to 14:00 [1 May to 15 Jun]
+    Clover: rain now, the hive after 13:00 [16 Jun to 15 Jul]
+    Summer dearth: too hot to open the hive [16 Jul to 31 Aug]
+hero
+    Forage
+    Whether the bees are flying, and when to open the hive.
+    Twelve hours as comb, the year along the bezel.
+    5 honeys, 5 time colours, 6 looks. Free, no ads.
+settings
+    Look
+    Honey
+    Time color
