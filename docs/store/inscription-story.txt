@@ -1,0 +1,57 @@
+inscription
+1-key
+    The time as a coin
+    Five readings round the rim like its legend. Free, with no ads.
+    1 The date: hold for your calendar
+    2 The hours, in the data colour
+    3 The temperature
+    4 The beaded rim
+    5 Heart rate
+    6 Steps, or the distance walked
+    7 A bell while an alarm is set
+    8 Pressure, with its trend
+    9 The minutes, in your accent
+    10 The sun, rising or setting next
+2-day
+    Your day round the rim
+    The legend follows your day
+    08:12 · 1480 steps so far, 41°
+    14:38 · 8412 steps, 46°
+    23:52 · softer after sunset, the sun rising next
+    23:52 · always-on, the time outlined, the sides left off
+3-yours
+    Yours to set
+    On the watch or in the phone app
+    up to 4 typefaces as your watch has the fonts
+    8 accents or any, in the face editor on newer watches
+    5 data colours
+    up to 20 readings five at a time
+    Bionic, Sky, Ice | Sides: heart rate, Body Battery | Below: steps, stress, watch battery
+    Condensed, Rose, Blush | Sides: watch battery, stress | Below: sunrise or sunset, heart rate, pressure
+    Rajdhani, Lime, Silver | Sides: pressure, heart rate | Below: temperature, distance walked, stress
+    Pridi, Flame, Sand | Sides: stress, Body Battery | Below: watch battery, temperature, heart rate
+    Pridi, Amber, Bone, as it comes | Sides: temperature, pressure | Below: heart rate, steps, sunrise or sunset
+4-looks
+    Hold the time for another look
+    Your own and five more, each named where the date is
+    A new look each day: Gold, Ember, Orchard, Dusk, Blaze, Volt, Flare
+    6 looks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    Your settings, named Your look
+    [High visibility, orange]
+    [High visibility, blue]
+    [High visibility, green]
+    [Low light]
+    [A new look each day]
+    [Your settings]
+hero
+    Inscription
+    The time as a coin, your day round its rim.
+    Six looks, five readings, your colours.
+    Free, with no ads.
+settings
+    Look; Typeface; Accent color; Data color; Left of the rim; Right of the rim; Bottom left; Bottom middle; Bottom right; Steps shown as; Bedside clock in standby during sleep hours

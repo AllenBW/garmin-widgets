@@ -15,10 +15,11 @@ import Toybox.WatchUi;
 // (the weather's temperature by default), one at three (the barometer),
 // three along the bottom reading left to right (heart rate, steps, the
 // next sunrise or sunset), each its value and the word that names it ("72
-// BPM", "8412 STEPS", "SUNSET 19:22"), the value brighter than its word.
-// A beaded rim sets the field off from the legend. No icons and no gauges
-// but the barometer's arrow, up, down or level with its trend. With the
-// Pridi typeface the legend is set in Pridi too.
+// BPM", "8412 STEPS"), the value brighter than its word; the sun is a small
+// sun rising or setting before its time, never the word. A beaded rim sets
+// the field off from the legend. No other icons and no gauges but the
+// barometer's arrow, up, down or level with its trend. With the Pridi
+// typeface the legend is set in Pridi too.
 //
 // Everything is set in the watch face editor or the phone app's settings
 // (Lib.Config): the typeface, the accent (any colour), the data colour,
@@ -51,7 +52,10 @@ class InscriptionView extends WatchUi.WatchFace {
     private const WORD_TRACK = 0.008;            // in a word and the date
     private const TIGHT_TRACK = 0.004;           // in a word, when the legend would not fit
     private const WORD_GAP = 0.022;              // between a value and its word
-    private const WORD_SPACE = 0.013;            // between the words of a name ("BODY BATT")
+    // between the words of a name ("BODY BATT"), on top of the letter spacing
+    // either side of it: at 0.013 it was hardly more than the gap between two
+    // letters, and the two words read as one, BODYBATT
+    private const WORD_SPACE = 0.022;
     private const SEPARATOR_GAP = 0.024;         // either side of the dot between bottom readings
     private const TIGHT_GAP = 0.0145;            // and when the bottom would not fit
     private const BEADS = 72;                    // the beaded rim: a dot every 5°
@@ -64,6 +68,13 @@ class InscriptionView extends WatchUi.WatchFace {
     private const AOD_WORD = 0.45;
     private const ARROW = 0.040;                 // the barometer's arrow
     private const ARROW_GAP = 0.010;             // from the reading to it
+    // The sun before the next sunrise or sunset (Lib.Icons.sun's shape, set
+    // round the rim like the text): its size and the room it takes along the
+    // rim, in the legend's em, so it keeps to the text in every look and
+    // typeface, and the gap from it to the time, in px on the 454 px screen
+    private const SUN = 1.0;
+    private const SUN_ROOM = 1.1;
+    private const SUN_GAP = 0.012;
     private const AOD_DATE = 0.6;
     private const BELL_Y = 0.165;                // the alarm bell, at twelve inside the beads
     private const BELL = 0.026;
@@ -82,6 +93,10 @@ class InscriptionView extends WatchUi.WatchFace {
     private const RISING = "↗";
     private const STEADY = "→";
     private const FALLING = "↘";
+    // and for the sun, rising, setting, or neither known (no location yet)
+    private const SUNRISE = "⇧";
+    private const SUNSET = "⇩";
+    private const SUN_ONLY = "⇳";
 
     enum Style { PRIDI, BIONIC, CONDENSED, RAJDHANI }
     private const FACES = [Lib.Ink.PRIDI, Lib.Ink.BIONIC_BOLD, Lib.Ink.CONDENSED_BOLD, Lib.Ink.BIONIC_MEDIUM] as Array<Number>;
@@ -113,6 +128,7 @@ class InscriptionView extends WatchUi.WatchFace {
     private var _legendFont as FontType = Graphics.FONT_XTINY;
     private var _aodLegendFont as FontType = Graphics.FONT_XTINY;
     private var _legend as FontType = Graphics.FONT_XTINY;     // the one this draw uses
+    private var _legendEm as Float = 0.0;                       // and its em, px
     // Each legend character's width, by font (awake's, standby's), measured
     // once: the legend is set a character at a time and fitted by trying
     // its readings' long and short words, so each draw asked again for the
@@ -237,6 +253,7 @@ class InscriptionView extends WatchUi.WatchFace {
 
     function onLayout(dc as Dc) as Void {
         _w = dc.getWidth();
+        Lib.Icons.setWidth(_w);
         makeFonts();
         var r = _w * BEAD_RADIUS;
         var beads = [] as Array<Float>;
@@ -409,6 +426,7 @@ class InscriptionView extends WatchUi.WatchFace {
         var data = Lib.Config.scale(_data, dim);
         var accent = Lib.Config.scale(_accent, dim);
         _legend = thin ? _aodLegendFont : _legendFont;
+        _legendEm = _w * (thin ? AOD_LEGEND_EM : (_big ? BIG_LEGEND_EM : LEGEND_EM));
         _known = thin ? _aodWidths : _widths;
         if (!thin) {
             drawBeads(dc, cx, cy, Lib.Config.scale(data, BEAD));
@@ -555,9 +573,9 @@ class InscriptionView extends WatchUi.WatchFace {
 
     // A reading as it is inscribed, as runs: its value, its unit set tight
     // against it, and (by `level`) the word that names it, closed up when
-    // `tight`; the word first for the sun ("SUNSET 19:22") and another
-    // app's label, as Lib.Slots.word has it. The barometer ends with its
-    // trend's arrow.
+    // `tight`; the word first for another app's label, as Lib.Slots.word has
+    // it. The sun has no word at any level: a small sun rising or setting
+    // before its time. The barometer ends with its trend's arrow.
     private function item(n as Number, level as Number, tight as Boolean, value as Number, word as Number) as Array<Run> {
         var r = _readings[n];
         var kind = _kinds[n];
@@ -568,14 +586,18 @@ class InscriptionView extends WatchUi.WatchFace {
             unit = "°";
             text = text.substring(0, text.length() - 1) as String;
         }
-        var name = (level < BARE) ? Lib.Slots.word(kind, r, level != LONG).toUpper() : "";
+        var sun = kind == Lib.Slots.SUN;
+        var name = (level < BARE && !sun) ? Lib.Slots.word(kind, r, level != LONG).toUpper() : "";
         var track = _w * (tight ? TIGHT_TRACK : WORD_TRACK);
-        var first = !name.equals("") && (kind == Lib.Slots.SUN || kind == Lib.Slots.OTHER || kind == Lib.Slots.VO2);
+        var first = !name.equals("") && (kind == Lib.Slots.OTHER || kind == Lib.Slots.VO2);
         var runs = [] as Array<Run>;
         if (first) {
             runs.add([name, word, track, 0.0, _w * WORD_SPACE]);
         }
-        runs.add([text, value, _w * VALUE_TRACK, first ? _w * WORD_GAP : 0.0, 0.0]);
+        if (sun) {
+            runs.add([(r[4] > 0) ? SUNRISE : ((r[4] < 0) ? SUNSET : SUN_ONLY), value, 0.0, 0.0, 0.0]);
+        }
+        runs.add([text, value, _w * VALUE_TRACK, first ? _w * WORD_GAP : (sun ? _w * SUN_GAP : 0.0), 0.0]);
         if (!unit.equals("")) {
             runs.add([unit, value, _w * VALUE_TRACK, 0.0, 0.0]);
         }
@@ -617,6 +639,9 @@ class InscriptionView extends WatchUi.WatchFace {
         }
         if (arrow(ch) != null) {
             return _w * ARROW;
+        }
+        if (ch.equals(SUNRISE) || ch.equals(SUNSET) || ch.equals(SUN_ONLY)) {
+            return _legendEm * SUN_ROOM;
         }
         return glyph(dc, ch);
     }
@@ -683,6 +708,15 @@ class InscriptionView extends WatchUi.WatchFace {
                     Lib.Icons.trend(dc, cx + r * sin, cy - r * cos, _w * ARROW, way, sign * cos, sign * sin, sign * sin, -sign * cos);
                     continue;
                 }
+                if (ch.equals(SUNRISE) || ch.equals(SUNSET) || ch.equals(SUN_ONLY)) {
+                    // the sun, set like the text round it, as the arrow is
+                    var t = Math.toRadians(a);
+                    var sin = Math.sin(t).toFloat();
+                    var cos = Math.cos(t).toFloat();
+                    sun(dc, cx + r * sin, cy - r * cos, _legendEm * SUN, ch.equals(SUNRISE) ? 1 : (ch.equals(SUNSET) ? -1 : 0),
+                        sign * cos, sign * sin, sign * sin, -sign * cos);
+                    continue;
+                }
                 if (radial) {
                     // From the character's start, left-justified: centring
                     // uses drawRadialText's own glyph widths, narrower than
@@ -705,6 +739,45 @@ class InscriptionView extends WatchUi.WatchFace {
             }
         }
         return total;
+    }
+
+    // Lib.Icons.sun's shape (the sun half risen on its horizon under a
+    // chevron, up for sunrise (`way` 1), down for sunset (-1), none when
+    // neither is known (0)), `s` tall and centred on (x, y), turned to follow
+    // text set round the rim: (ax, ay) the text's forward direction on the
+    // screen and (ux, uy) its up, as in Lib.Icons.trend. In the colour set.
+    // At the legend's size the house proportions ran together (the chevron's
+    // tip 1.6 px off the sun: an X, or a small aeroplane, beside the time:
+    // the buyer's-eye review, 2026-12-09), so here the sun is larger and the
+    // chevron shorter and further off it.
+    private function sun(dc as Dc, x as Float, y as Float, s as Float, way as Number,
+                         ax as Float, ay as Float, ux as Float, uy as Float) as Void {
+        // a point of the upright icon, (across, down) from its centre, on the screen
+        var hy = s * 0.40;
+        var rr = s * 0.36;
+        var points = [] as Array<Graphics.Point2D>;
+        for (var i = 0; i <= 10; i++) {
+            var q = Math.PI * i / 10;
+            var px = rr * Math.cos(q);
+            var py = hy - rr * Math.sin(q);
+            points.add([x + px * ax - py * ux, y + px * ay - py * uy] as Graphics.Point2D);
+        }
+        dc.fillPolygon(points);
+        dc.setPenWidth(Lib.Icons.pen(2.5));
+        dc.drawLine(x - s * 0.52 * ax - hy * ux, y - s * 0.52 * ay - hy * uy, x + s * 0.52 * ax - hy * ux, y + s * 0.52 * ay - hy * uy);
+        if (way == 0) {
+            dc.setPenWidth(1);
+            return;
+        }
+        var k = s * 0.26;
+        var near = hy - rr - s * 0.24;
+        var far = near - s * 0.24;
+        var wing = (way > 0) ? near : far;
+        var tip = (way > 0) ? far : near;
+        dc.setPenWidth(Lib.Icons.pen(3.0));
+        dc.drawLine(x - k * ax - wing * ux, y - k * ay - wing * uy, x - tip * ux, y - tip * uy);
+        dc.drawLine(x - tip * ux, y - tip * uy, x + k * ax - wing * ux, y + k * ay - wing * uy);
+        dc.setPenWidth(1);
     }
 
     // The trend a stand-in for the barometer's arrow stands for, or null
