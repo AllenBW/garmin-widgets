@@ -4,7 +4,7 @@ Free, open-source watch faces, widgets and apps for the **Garmin fēnix 8**
 family, written in Monkey C for Connect IQ.
 
 Every one side by side, by kind or by family, with what's coming:
-<https://allenbw.github.io>.
+<https://allenbw.github.io/garmin/>.
 
 ## The apps
 
