@@ -31,7 +31,7 @@ the face on a fēnix 8 Pro; the words on them are in `<face>-story.txt`.
 | Sound Level | <https://apps.garmin.com/apps/9c478432-859b-4d73-9e76-8193771fdd66> | Submitted 2026-11-08 as 1.0.0 under a new app id (Tools; the 26 API 6 watches with a microphone); approved 2026-11-09, 1.0.0 live since 2026-11-09; 1.0.1 on 2026-11-29 (the notes on its own timing left out of the store build), approved; the listing re-made 2026-12-08 to show what it measures and that it is experimental (`sound-story-*`: the key, a room getting louder to past what the microphone reads, calibration and the trend; `sound-hero.jpg`) |
 | Field | <https://apps.garmin.com/apps/482f6139-7e6d-432c-b448-762fa167a467> | Submitted 2026-11-03; 1.0.1 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.2 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.2 live since 2026-11-08; a moving cover 2026-11-15 (`field-cover.png`: its looks); 1.0.3 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 live since 2026-11-27; 1.0.4 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.5 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the listing re-made 2026-12-08 to show what it does and can be made into (`field-story-*`: the key, the day on its ring, what can be set, the looks, the readings; `field-hero.jpg`) |
 | Tally (beta) | <https://apps.garmin.com/apps/f1199679-5038-4bd6-a4e8-b39fde08d3b0> | Submitted 2026-11-03 as a beta (only the developer sees it); 1.0.1 the same day (taps that log, readable text, History, past entries); 1.0.2 on 2026-11-04 (buttons made and changed on the watch); going public needs a new app id; 1.0.3 on 2026-11-08 (41 watches); superseded by the public listing below |
-| Tally | <https://apps.garmin.com/apps/f638472c-694c-42fd-8d16-d51708d7640d> | Submitted 2026-11-08 as 1.0.0 under a new app id (Tools; 41 watches), the beta never having been approved; approved 2026-11-09, 1.0.0 live since 2026-11-09; a moving cover 2026-11-15 (`tally-cover.png`: its screens) |
+| Tally | <https://apps.garmin.com/apps/f638472c-694c-42fd-8d16-d51708d7640d> | Submitted 2026-11-08 as 1.0.0 under a new app id (Tools; 41 watches), the beta never having been approved; approved 2026-11-09, 1.0.0 live since 2026-11-09; a moving cover 2026-11-15 (`tally-cover.png`: its screens); the listing re-made 2026-12-09 to show what it does and can be made into (`tally-story-*`: the key, a tap and the pattern, the buttons you make, what is kept; `tally-hero.jpg`), the old screens off it |
 | Stretching God | <https://apps.garmin.com/apps/23ceaee4-4ad6-4107-85dd-09e0e8deada4> | Submitted 2026-11-06 as 1.0.0 (Health & Fitness, Other), 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-06, 1.0.1 live since 2026-11-08; a moving cover 2026-11-15 (`stretch-cover.png`: the figure easing into its stretch); 1.0.2 on 2026-11-19 (the glance's lines fit the Venu 4 41 mm's narrower row), approved; 1.0.3 on 2026-12-08 (every figure moves only as a body can: each move checked against the normal ranges of motion, a dozen redrawn, the march a knee at a time), and 1.0.4 the same day (a touch held on the screen no longer pauses a stretch on the watches without a MENU button), in review; the listing re-made 2026-12-08 to show how it is used (`stretch-story-*`: the key, a stretch on the watch, the range, the buttons, the routines; `stretch-hero.jpg`), its description stating what can be set before the fold |
 | Vessel | <https://apps.garmin.com/apps/744760ba-2ee2-4c0d-ada9-12a7e502f9b6> | Submitted 2026-10-31; 1.0.1 on 2026-11-01 (new defaults, larger text); 1.0.2 on 2026-11-03 (the looks); 1.0.3 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.4 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.4 live since 2026-11-08; a moving cover 2026-11-15 (`vessel-cover.png`: its looks); 1.0.5 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.5 live since 2026-11-27; 1.0.6 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.7 on 2026-11-29 (the notes on its own timing left out of the store build), live; 1.0.8 on 2026-12-05 (Steps shown as: a reading set to Steps can show the distance walked, the Rings reviewer's ask taken to every face with readings; `vessel-steps.jpg` as the third screen image); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
 | Inscription | <https://apps.garmin.com/apps/491cc91a-09e1-4fd9-b7f5-8dcc6eff0614> | Submitted 2026-10-31; 1.0.1 on 2026-11-01 (new defaults, larger text); 1.0.2 on 2026-11-03 (the looks); 1.0.3 on 2026-11-04 (blue and green high visibility, the descriptions say how to switch looks), 1.0.4 on 2026-11-08 (41 watches); approved 2026-11-04, 1.0.4 live since 2026-11-08; a moving cover 2026-11-15 (`inscription-cover.png`: its looks); 1.0.5 on 2026-11-26 (faster to start and wake: the time first, nothing reloaded or redrawn that hasn't changed); 1.0.6 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.6 live since 2026-11-27; 1.0.7 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.8 on 2026-11-29 (the notes on its own timing left out of the store build), live; 1.0.9 on 2026-12-05 (Steps shown as: a reading set to Steps can show the distance walked, the Rings reviewer's ask taken to every face with readings; `inscription-steps.jpg` as the third screen image); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
@@ -1036,25 +1036,60 @@ Nothing is sent to me. Open source: https://github.com/AllenBW/garmin-widgets
 
 **Tally** (Tools). Hi, I'm Allen. Everything I make, and what's next: https://allenbw.github.io/soon
 
-Buttons you make, one tap to log, and the pattern
-they draw. Set up to twelve buttons on your phone (Garmin Connect, the
-app's settings): a name, a colour, normal or large, and the hours each
-shows, so the morning's buttons give way to the evening's. Buttons can
-be added, renamed, recoloured, resized and removed on the watch too
-(All, then Buttons). On the watch they sit in a ring; a tap logs the
-moment with a buzz, and a tap in the middle within six seconds takes it
-back. The All list has every button, every name used in the last 90
-days, and Other for anything unexpected, typed on the watch; add an
-entry you missed earlier, or open History to change or delete one. Swipe
-for the last two weeks: a ring per day with each entry a dot at its
-time, so a habit lines up as a spoke ("usually 7:55, 12 of 14 days"); a
-strip of what came before; and which buttons tend to come before one,
-against the days it didn't happen. The glance shows the newest entry and
-how long ago. Optionally every entry also goes to a Google Sheet of your
-own, with a summary for sharing (setup guide:
-github.com/AllenBW/garmin-widgets/tree/main/apps/tally/sheet). The entries stay on your watch and
-in your own sheet; nothing else is collected. It shows what happened
-together, not what caused what, and is not a medical device.
+Buttons you make, one tap to log, and the pattern they draw over two
+weeks. Up to 12 buttons, each with a name, one of 12 colours, normal or
+large, and the hours it shows, so the morning's buttons give way to the
+evening's. Make them on your phone or on the watch. Three pages then show
+when each one happens, what came before it, and how often that came at
+the same time on days without it. Free, with no ads.
+
+On the watch the buttons for this hour sit in a ring of eight places (a
+large one takes two). Past eight, the ones you log most around this hour
+stay. A tap logs the moment with a buzz, and a tap in the middle within
+six seconds takes it back. Otherwise the middle shows your newest entry
+and how long ago, and a tap there (or START) opens All: every button
+whatever the hour, every other name used in the last 90 days, Other to
+type a name on the watch, Add a past entry (today or the six days
+before), History (your last 100 entries, to change one's button, set
+its time to one in the last seven days, or delete it) and Buttons.
+
+On your phone the buttons are Button 1 to 12 in Tally's settings (the
+Connect IQ app or Garmin Connect). On the watch, All then Buttons adds,
+renames, recolours, resizes or removes one, or sets its hours, in the
+same twelve. A removed or renamed button's entries keep their old name.
+Tally comes with four to start: Meal, Drink, Medicine and Symptom.
+
+Swipe up or down for the pattern of one button at a time (a tap moves to
+the next). Rings: each of the last 14 days a ring, today outermost, each
+entry a dot at its time on a 24-hour dial, so a habit lines up as a
+spoke, with its usual time and on how many of the days it came then.
+Strip: nine hours of each day from six hours before its usual time, the
+other buttons in their own colours. Before: up to two buttons that came
+within six hours before it at least twice, how long before as a rule,
+and how often they came before that time on the days without it, so a
+daily routine isn't taken for a cause. It shows what happened together,
+not what caused what.
+
+The glance shows the newest entry (or one button's, chosen in the
+settings), its time, how long ago and how many days running. The watch
+keeps at least your newest 5,500 entries.
+
+A Google Sheet of your own, if you want one: every entry also goes to
+it, with a Summary tab of the last 28 days to share or print. Setting it
+up takes about five minutes on a computer: make a sheet, paste Tally's
+script into it (Extensions, Apps Script), deploy the script as a web app
+that runs as you and anyone can reach (allow it when Google asks), and
+paste its link into Google Sheet link in Tally's settings on your
+phone. Entries go when Tally opens, and every 15 minutes or so while
+any are waiting, with your phone nearby. Keep
+the link to yourself: anyone who has it could add or change rows. The
+guide: https://github.com/AllenBW/garmin-widgets/tree/main/apps/tally/sheet
+
+Your entries stay on your watch and in your own sheet, and nothing is
+sent to me: the internet permission is only for your sheet. Not a
+medical device. Built for Garmin's round AMOLED watches on Connect IQ
+5.1 and up (fēnix 8 and 9, epix 2, Forerunner, Venu 3 and 4, vívoactive
+6 and more).
 
 **Stretching God** (Health and fitness). Made by Allen. Try a face you haven't seen: https://allenbw.github.io/random
 

@@ -1,0 +1,43 @@
+tally
+1-key
+    Buttons you make. A tap logs it.
+    Then the pattern over two weeks. Free, with no ads.
+    1 Shown only in the hours you set
+    2 How long since the newest entry
+    3 Tap the middle: All and History
+    4 Large: two places in the ring
+    5 How many today
+    6 A button: a tap logs it
+    7 The newest entry, in its colour
+2-tap
+    Tap to log. Swipe for the pattern.
+    A buzz, then each button's last 14 days
+    Logged, with a buzz. 6 seconds to take it back
+    When it usually comes, and on how many days
+    Its hours each day, with what came before
+    What came before it, against days without it
+3-yours
+    Up to 12 buttons, yours to make
+    Name, colour, size and hours, on the phone or the watch
+    Added and changed on the watch too
+    Each one's colour, size and hours
+    8:40 am: the morning's buttons
+    7:55 pm: the evening's take their place
+    As it comes: four to rename or add to
+    12 buttons
+    12 colours
+    8 in the ring
+4-kept
+    Your entries, kept on the watch
+    And in a Google Sheet of yours, if you set one up
+    Change or delete any of the last 100
+    Any button, or Other to type a new name
+    One you missed, today or up to six days back
+    [History]
+    [All]
+    [A past entry]
+hero
+    Tally
+    Buttons you make. A tap logs it.
+    Then the pattern they draw over two weeks.
+    Free, with no ads. Nothing is sent to me.
