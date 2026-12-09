@@ -229,6 +229,63 @@ function testLog(logger as Logger) as Boolean {
     return true;
 }
 
+// The sheet gets an entry as soon as it can no longer be taken back: the
+// app the moment its undo window closes, the background SETTLE seconds on
+(:test)
+function testSend(logger as Logger) as Boolean {
+    TallyTestKit.clearLog();
+    var t = 1700000000;
+    TallyLog.add(t, "Milk");
+    var until = t + TallyView.UNDO;
+    Test.assertMessage(TallySender.cutoff(t, until) == null && TallySender.cutoff(until - 1, until) == null,
+                       "nothing while it can be taken back");
+    var batch = TallyLog.unsent(10, TallySender.cutoff(until, until) as Number);
+    Test.assertMessage(batch != null && batch[1].size() == 1 && batch[1][0] == t, "sent the moment the window closes");
+    // a second tap before the window closed opens a new one; both go when it closes
+    TallyLog.add(t + 3, "Bed");
+    until = t + 3 + TallyView.UNDO;
+    Test.assertMessage(TallySender.cutoff(t + TallyView.UNDO, until) == null, "the first waits for the second's window");
+    batch = TallyLog.unsent(10, TallySender.cutoff(until, until) as Number);
+    Test.assertMessage(batch != null && batch[0] == 0 && batch[1].size() == 2, "then both go");
+    // the app opened again later (no window): everything waiting goes
+    Test.assertMessage(TallyLog.unsent(10, TallySender.cutoff(t + 600, 0) as Number) != null, "on the next open");
+    // the background can't see the window, so it waits SETTLE seconds from the tap
+    Test.assertMessage(TallySender.SETTLE > TallyView.UNDO, "longer than the window");
+    batch = TallyLog.unsent(10, TallySender.cutoff(t + 3 + TallyView.UNDO, null) as Number);
+    Test.assertMessage(batch == null, "the background leaves a tap that was just made");
+    batch = TallyLog.unsent(10, TallySender.cutoff(t + 3 + TallySender.SETTLE + 1, null) as Number);
+    Test.assertMessage(batch != null && batch[1].size() == 2, "and sends it once it has settled");
+    TallyTestKit.clearLog();
+    return true;
+}
+
+// History: confirming an entry's time unchanged leaves it where it was,
+// even one older than the picker's seven days; a changed time keeps to them
+(:test)
+function testHistoryTime(logger as Logger) as Boolean {
+    var today = Time.today().value();
+    var now = Time.now().value();
+    var old = today - 10 * 86400 + 7 * 3600 + 42 * 60 + 35;
+    var from = TallyTimePicker.start(old, today);
+    Test.assertEqualMessage(from[0], TallyTimePicker.DAYS_BACK - 1, "a ten-day-old entry starts at the oldest day offered");
+    // the fault: the picker's own starting values name a day six back
+    Test.assertMessage(TallyTimePicker.at(from, today, now) > old + 3 * 86400, "its values alone would move it");
+    Test.assertEqualMessage(TallyTimePicker.picked(old, from, from, today, now), old, "confirmed unchanged: left where it was");
+    var edited = TallyTimePicker.picked(old, from, [from[0], from[1], (from[2] + 1) % 60] as Array<Number>, today, now);
+    Test.assertMessage(edited != old && edited >= today - TallyTimePicker.DAYS_BACK * 86400 && edited <= now,
+                       "a changed minute lands within the seven days");
+    // a recent entry keeps its seconds when confirmed, and moves when changed
+    var recent = now - 3600 - 17;
+    var r = TallyTimePicker.start(recent, today);
+    Test.assertEqualMessage(TallyTimePicker.picked(recent, r, r, today, now), recent, "its seconds kept");
+    var hour = TallyTimePicker.picked(recent, r, [r[0], (r[1] + 23) % 24, r[2]] as Array<Number>, today, now);
+    Test.assertMessage(hour != recent && hour <= now, "an hour earlier, or now at the latest");
+    // a past entry's time, from today, never later than now
+    Test.assertEqualMessage(TallyTimePicker.at([0, 23, 59] as Array<Number>, today, today + 3600), today + 3600, "never later than now");
+    Test.assertEqualMessage(TallyTimePicker.at([1, 8, 30] as Array<Number>, today, now), today - 86400 + 8 * 3600 + 1800, "yesterday 8:30");
+    return true;
+}
+
 // Every page draws, with and without entries, on this device's screen
 (:test)
 function testDraw(logger as Logger) as Boolean {

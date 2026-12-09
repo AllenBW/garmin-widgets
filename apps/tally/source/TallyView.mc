@@ -23,7 +23,7 @@ enum TallyPage {
 class TallyView extends WatchUi.View {
 
     const DAYS = 14;
-    const UNDO = 6;                 // seconds
+    static const UNDO = 6;          // seconds
 
     // the log page, as fractions of the width
     const R_OUT = 0.480;
@@ -97,6 +97,9 @@ class TallyView extends WatchUi.View {
     function onShow() as Void {
         reload();
         sync();
+        if (undoing()) {
+            startTimer();       // back within a tap's undo window: send when it closes
+        }
     }
 
     function onHide() as Void {
@@ -143,8 +146,8 @@ class TallyView extends WatchUi.View {
 
     function log(name as String) as Void {
         TallyLog.add(Time.now().value(), name);
-        reload();
         _undoUntil = Time.now().value() + UNDO;
+        reload();
         if (Attention has :vibrate) {
             Attention.vibrate([new Attention.VibeProfile(60, 70)] as Array<Attention.VibeProfile>);
         }
@@ -228,11 +231,13 @@ class TallyView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
-    // Send what the sheet hasn't confirmed (after the undo window)
+    // Send what the sheet hasn't confirmed, once the undo window has
+    // closed (onTick calls this the moment it does)
     function sync() as Void {
-        if (_sender == null && !undoing()) {
+        var before = TallySender.cutoff(Time.now().value(), _undoUntil);
+        if (_sender == null && before != null) {
             var sender = new TallySender(method(:onSynced));
-            if (sender.send()) {
+            if (sender.send(before)) {
                 _sender = sender;
             }
         }

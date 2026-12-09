@@ -333,12 +333,12 @@ class TallyTimePicker extends WatchUi.Picker {
 
     static const DAYS_BACK = 7;
 
+    var today as Number;            // the midnight the days count back from
+    var from as Array<Number>;      // the values it started at
+
     function initialize(t as Number) {
-        var today = Time.today().value();
-        var ago = (t >= today) ? 0 : (today - t + 86399) / 86400;
-        if (ago >= DAYS_BACK) {
-            ago = DAYS_BACK - 1;
-        }
+        today = Time.today().value();
+        from = start(t, today);
         var days = [] as Array<String>;
         for (var d = 0; d < DAYS_BACK; d++) {
             days.add((d == 0) ? "Today" : (d == 1) ? "Yesterday"
@@ -352,19 +352,46 @@ class TallyTimePicker extends WatchUi.Picker {
         for (var m = 0; m < 60; m++) {
             minutes.add(m.format("%02d"));
         }
-        var wall = Lib.Fmt.localSeconds(t);
         Picker.initialize({:title => new WatchUi.Text({:text => "Time", :font => Graphics.FONT_SMALL,
                                                        :locX => WatchUi.LAYOUT_HALIGN_CENTER, :locY => WatchUi.LAYOUT_VALIGN_BOTTOM,
                                                        :color => Graphics.COLOR_WHITE}),
                            :pattern => [new TallyChoices(days), new TallyChoices(hours), new TallyChoices(minutes)],
-                           :defaults => [ago, wall / 3600, (wall / 60) % 60]});
+                           :defaults => from});
     }
 
-    // The moment the picked values name, never later than now
-    static function moment(values as Array) as Number {
-        var t = Time.today().value() - (values[0] as Number) * 86400 + (values[1] as Number) * 3600 + (values[2] as Number) * 60;
-        var now = Time.now().value();
+    // The values the picker starts at for `t`: [days before `today`, hour,
+    // minute], the days no more than the picker offers (an older entry
+    // starts at its oldest day)
+    static function start(t as Number, today as Number) as Array<Number> {
+        var ago = (t >= today) ? 0 : (today - t + 86399) / 86400;
+        if (ago >= DAYS_BACK) {
+            ago = DAYS_BACK - 1;
+        }
+        var wall = Lib.Fmt.localSeconds(t);
+        return [ago, wall / 3600, (wall / 60) % 60] as Array<Number>;
+    }
+
+    // The moment the picked values name, never later than `now`
+    static function at(values as Array<Number>, today as Number, now as Number) as Number {
+        var t = today - values[0] * 86400 + values[1] * 3600 + values[2] * 60;
         return (t > now) ? now : t;
+    }
+
+    static function moment(values as Array<Number>) as Number {
+        return at(values, Time.today().value(), Time.now().value());
+    }
+
+    // An entry at `t` once the picker that started at `from` is accepted:
+    // where it was when nothing was changed (its seconds, and a day older
+    // than the picker offers, kept), else the moment picked, which is
+    // within the picker's seven days
+    static function picked(t as Number, from as Array<Number>, values as Array<Number>, today as Number, now as Number) as Number {
+        for (var i = 0; i < from.size(); i++) {
+            if (values[i] != from[i]) {
+                return at(values, today, now);
+            }
+        }
+        return t;
     }
 }
 
@@ -372,17 +399,23 @@ class TallyTimeDelegate extends WatchUi.PickerDelegate {
 
     private var _view as TallyView;
     private var _n as Number;
+    private var _picker as TallyTimePicker;
 
     function initialize(view as TallyView, n as Number, picker as TallyTimePicker) {
         PickerDelegate.initialize();
         _view = view;
         _n = n;
+        _picker = picker;
     }
 
+    // An unchanged time leaves the entry where it was (and sends the sheet nothing)
     function onAccept(values as Array) as Boolean {
         var e = TallyLog.entry(_n);
         if (e != null) {
-            TallyLog.change(_n, TallyTimePicker.moment(values), e[1]);
+            var t = TallyTimePicker.picked(e[0], _picker.from, values as Array<Number>, _picker.today, Time.now().value());
+            if (t != e[0]) {
+                TallyLog.change(_n, t, e[1]);
+            }
         }
         TallyHistory.back(_view);
         return true;
@@ -426,7 +459,7 @@ class TallyPastTimeDelegate extends WatchUi.PickerDelegate {
 
     // Logged at the picked time, then History shows where it landed
     function onAccept(values as Array) as Boolean {
-        TallyLog.add(TallyTimePicker.moment(values), _name);
+        TallyLog.add(TallyTimePicker.moment(values as Array<Number>), _name);
         TallyHistory.back(_view);
         return true;
     }

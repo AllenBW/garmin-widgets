@@ -19,7 +19,7 @@ import Toybox.Time;
 module TallyLog {
 
     const CHUNK = 500;
-    const KEEP = 12;            // 6,000 entries on the watch
+    const KEEP = 12;            // the newest 5,500 to 6,000 entries on the watch
 
     const NAMES = "names";      // Array<String>
     const COUNT = "count";      // entries ever logged: the next entry's number

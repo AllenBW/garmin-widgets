@@ -1,9 +1,10 @@
 # Tally's Google Sheet
 
 Every tap on the watch also goes to a Google Sheet of your own, a row per
-entry, through a small Apps Script web app. The watch keeps the last
-6,000 entries itself either way; the sheet is for keeping everything,
-your own analysis, and sharing.
+entry, through a small Apps Script web app. The watch keeps at least
+your newest 5,500 entries itself either way (it drops the oldest 500 at
+a time once it holds 6,000); the sheet is for keeping everything, your
+own analysis, and sharing.
 
 ## Set up (once, about five minutes)
 
@@ -19,10 +20,12 @@ your own analysis, and sharing.
 5. On the phone: Garmin Connect → the watch → Connect IQ apps → Tally →
    Settings → **Google Sheet link**, paste the link, save.
 
-The watch sends what the sheet hasn't confirmed about 15 seconds after a
-tap (after the undo window), whenever the app opens, and every 15
-minutes in the background while anything is waiting. It needs the phone
-nearby (or Wi-Fi).
+While Tally is open, an entry goes to the sheet as soon as its six
+seconds to take it back are up, and a change made in History as soon as
+it is made. Anything still waiting (an entry made just before Tally
+closed, or one that couldn't be sent) goes the next time the app opens,
+or from the background, which tries every 15 minutes while anything is
+waiting. It needs the phone nearby (or Wi-Fi).
 
 ## Tabs
 

@@ -11,13 +11,14 @@ import Toybox.Time;
 // it wants, so a batch that arrives twice is written once. Once the sheet
 // has every entry, changes made in the History list go the same way.
 //
-// Runs in the foreground (after a tap settles) and in the background
-// service (every SYNC_MINUTES while anything is waiting).
+// Runs in the app (as soon as a tap's undo window closes, and when it
+// opens) and in the background service (every SYNC_MINUTES while
+// anything is waiting).
 (:background)
 class TallySender {
 
     static const BATCH = 25;
-    static const SETTLE = 15;           // seconds: the undo window, and a little
+    static const SETTLE = 15;           // seconds: the background's wait, past the app's undo window (TallyView.UNDO)
     static const SYNC_MINUTES = 15;
 
     private var _done as Method(ok as Boolean) as Void or Null;
@@ -31,14 +32,28 @@ class TallySender {
         return (url instanceof String) ? url : "";
     }
 
-    // Start sending; false when there is nothing to send or nowhere to send it
-    function send() as Boolean {
+    // Entries logged before this may go to the sheet, or null for none
+    // yet. The app knows when its undo window closes (`undoUntil`): it
+    // sends nothing while the window is open and everything once it has
+    // closed. The background service can't know (`undoUntil` null), so it
+    // waits SETTLE seconds from the tap, and an entry is never sent while
+    // it can still be taken back.
+    static function cutoff(now as Number, undoUntil as Number?) as Number? {
+        if (undoUntil == null) {
+            return now - SETTLE;
+        }
+        return (now < undoUntil) ? null : now + 1;
+    }
+
+    // Start sending what was logged before `before`; false when there is
+    // nothing to send or nowhere to send it
+    function send(before as Number) as Boolean {
         var link = url();
         if (link.find("https://") != 0) {
             return false;
         }
         var params = {"id" => TallyLog.installId()} as Dictionary<Object, Object>;
-        var batch = TallyLog.unsent(BATCH, Time.now().value() - SETTLE);
+        var batch = TallyLog.unsent(BATCH, before);
         var lines = "";
         if (batch != null) {
             for (var i = 0; i < batch[1].size(); i++) {
@@ -127,7 +142,7 @@ class TallyService extends System.ServiceDelegate {
     }
 
     function onTemporalEvent() as Void {
-        if (!new TallySender(method(:done)).send()) {
+        if (!new TallySender(method(:done)).send(TallySender.cutoff(Time.now().value(), null) as Number)) {
             done(false);
         }
     }

@@ -1052,10 +1052,10 @@ up takes about five minutes on a computer: make a sheet, paste Tally's
 script into it (Extensions, Apps Script), deploy the script as a web app
 that runs as you and anyone can reach (allow it when Google asks), and
 paste its link into Google Sheet link in Tally's settings on your
-phone. Entries go when Tally opens, and every 15 minutes or so while
-any are waiting, with your phone nearby. Keep
-the link to yourself: anyone who has it could add or change rows. The
-guide: https://github.com/AllenBW/garmin-widgets/tree/main/apps/tally/sheet
+phone. While Tally is open, an entry goes as soon as its six seconds to
+take it back are up; any still waiting go when Tally next opens, or
+every 15 minutes or so, with your phone nearby. Keep the link to
+yourself: anyone who has it could add or change rows. The guide: https://github.com/AllenBW/garmin-widgets/tree/main/apps/tally/sheet
 
 Your entries stay on your watch and in your own sheet, and nothing is
 sent to me: the internet permission is only for your sheet. Not a
