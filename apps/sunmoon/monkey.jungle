@@ -4,9 +4,10 @@ project.manifest = manifest.xml
 base.sourcePath = source;tests
 
 # Shared code: the Lib barrel at the repo root (lib/). solar, location and
-# fmt are glance-safe; moon is used by the full app only.
+# fmt are glance-safe; moon, sky and moonpath (the Moon's actual phase) are
+# used by the full app only.
 base.barrelPath = ../../lib/monkey.jungle
-base.Lib.annotations = solar;location;fmt;moon
+base.Lib.annotations = solar;location;fmt;moon;sky;moonpath
 
 # A build with sample readings for screenshots (the simulator has no
 # location, so no sun and no moon):

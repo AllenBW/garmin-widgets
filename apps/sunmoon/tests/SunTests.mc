@@ -156,3 +156,112 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
     logger.debug("memory: " + stats.usedMemory + " of " + stats.totalMemory + " bytes used");
     return true;
 }
+
+// The Moon's actual phase (Lib.MoonPath, from where the Moon and the Sun
+// are), against the year's two eclipses: full at the total lunar eclipse of
+// 3 March 2026 (11:38 UTC), new at the total solar eclipse of 12 August 2026
+// (17:46 UTC). Lib.Moon's mean month is 0.014 and 0.020 of a month out there.
+(:test)
+function testMoonPhase(logger as Logger) as Boolean {
+    var full = Lib.MoonPath.phase(1772537880);
+    var nu = Lib.MoonPath.phase(1786556760);
+    logger.debug("full " + full + " new " + nu);
+    Test.assertMessage((full - 0.5).abs() < 0.005, "full at the lunar eclipse: " + full);
+    Test.assertMessage(nu < 0.005 || nu > 0.995, "new at the solar eclipse: " + nu);
+    Test.assertMessage(Lib.Moon.illumination(full) > 0.999, "all lit at full");
+    // 2 December 2026, 14:38 EST: a third lit (designs/terrain/sky.py: 33.6 %),
+    // where the mean month said 42 %
+    var lit = Lib.Moon.illumination(Lib.MoonPath.phase(1796240280));
+    Test.assertMessage((lit - 0.336).abs() < 0.01, "a third lit on 2 December: " + lit);
+    return true;
+}
+
+// Near the pole at the equinox the Sun circles between +2 and -2 degrees:
+// golden hour (+6 to -4) all day, with no end in the two days worked out
+(:test)
+function testGoldenAllDay(logger as Logger) as Boolean {
+    var now = 1774008000;   // 20 March 2026, 12:00 UTC
+    var s = SunModel.statusAt(88.0, 0.0, now);
+    logger.debug(SunText.headline(s) + " / " + SunText.goldenLine(s, now));
+    Test.assertMessage(s.goldenNow && s.goldenAt == null, "golden now, with no end found");
+    Test.assertEqualMessage(SunText.goldenLine(s, now), "golden hour all day", "the glance says so");
+    // and where there is simply none to come: at 80 N in June the Sun stays
+    // between +13 and +33 degrees
+    var june = SunModel.statusAt(80.0, 18.96, 1718920800 + 12 * 3600);
+    Test.assertMessage(!june.goldenNow && june.goldenAt == null, "no golden hour at 80 N in June");
+    Test.assertEqualMessage(SunText.goldenLine(june, 1718920800 + 12 * 3600), "no golden hour soon", "none soon");
+    return true;
+}
+
+// The last sunrise before Tromso's polar night: after that day's sunset the
+// glance says there is none tomorrow (it rose today), and on the next day
+// that there is none today. The day is found with the watch's own sums, in
+// the simulator's time zone, so the test holds wherever it runs.
+(:test)
+function testPolarBoundary(logger as Logger) as Boolean {
+    var lat = 69.65;
+    var lon = 18.96;
+    var last = null;
+    for (var d = 0; d < 20 && last == null; d++) {
+        var start = SunModel.localDayStart(1794700800 + d * 86400 + 43200);   // from 15 November 2026
+        var day = Lib.Solar.day(lat, lon, start);
+        var next = Lib.Solar.day(lat, lon, start + 86400);
+        if (day.rise != null && day.set != null && next.rise == null) {
+            last = day;
+        }
+    }
+    Test.assertMessage(last != null, "a last sunrise in late November");
+    var set = (last as Lib.SunDay).set as Number;
+    var after = SunModel.statusAt(lat, lon, set + 1800);
+    logger.debug("after the last sunset: " + SunText.headline(after));
+    Test.assertEqualMessage(SunText.headline(after), "No sunrise tomorrow", "it rose today");
+    var dark = SunModel.statusAt(lat, lon, set + 86400);
+    Test.assertEqualMessage(SunText.headline(dark), "No sunrise today", "the next day");
+    return true;
+}
+
+// Round the end of Tromso's midnight sun a sunset can fall after midnight,
+// before that day's sunrise: every three hours for three weeks, the next
+// event is a sunrise exactly when the Sun is down, and it is still to come
+(:test)
+function testNextEventNearThePole(logger as Logger) as Boolean {
+    var lat = 69.65;
+    var lon = 18.96;
+    for (var k = 0; k < 21 * 8; k++) {
+        var now = 1783641600 + k * 3 * 3600 + 1234;   // from 10 July 2026
+        var s = SunModel.statusAt(lat, lon, now);
+        var el = Lib.Solar.elevation(lat, lon, now);
+        var next = s.nextEvent;
+        if (next != null && (el - Lib.Solar.RISE_SET).abs() > 0.3) {
+            Test.assertMessage(next > now, "the next event is to come at " + now);
+            Test.assertMessage(s.nextIsRise == (el < Lib.Solar.RISE_SET),
+                "at " + now + " the Sun is at " + el + " and the next event is a " + (s.nextIsRise ? "sunrise" : "sunset"));
+        }
+    }
+    return true;
+}
+
+// Whenever the Sun passes the horizon within the next hour, the glance has
+// that event, of the right kind, to come: half-hourly over the nights the
+// midnight sun begins at Tromso (mid May) and at McMurdo (late October),
+// where a night's short dip is found by yesterday's sums and no sunrise by
+// today's or tomorrow's (it said "No sunrise today" with the Sun about to rise)
+(:test)
+function testNoMissedEvent(logger as Logger) as Boolean {
+    var places = [[69.65, 18.96, 1778803200], [-77.8, 166.7, 1792454400]] as Array<Array<Numeric>>;
+    for (var p = 0; p < places.size(); p++) {
+        var lat = places[p][0].toFloat();
+        var lon = places[p][1].toFloat();
+        for (var k = 0; k < 8 * 48; k++) {
+            var now = (places[p][2] as Number) + k * 1800 + 77;
+            var up = Lib.Solar.elevation(lat, lon, now) > Lib.Solar.RISE_SET;
+            if ((Lib.Solar.elevation(lat, lon, now + 3600) > Lib.Solar.RISE_SET) != up) {
+                var s = SunModel.statusAt(lat, lon, now);
+                var next = s.nextEvent;
+                Test.assertMessage(next != null && next > now && next <= now + 3660 && s.nextIsRise == !up,
+                    "at " + now + " (" + lat + ") the Sun passes the horizon within the hour: " + SunText.headline(s));
+            }
+        }
+    }
+    return true;
+}

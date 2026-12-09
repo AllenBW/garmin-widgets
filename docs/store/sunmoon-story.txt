@@ -1,0 +1,39 @@
+sunmoon
+1-key
+    Golden hour, blue hour and the Moon
+    Worked out on the watch, offline. Free, with no ads.
+    1 The Sun now, on its arc
+    2 Sunrise today
+    3 Sunset today
+    4 When golden hour begins
+    5 When blue hour begins
+    6 The Moon: its phase, % lit
+    7 Next sunrise or sunset
+    8 Time to golden hour
+2-day
+    Through the day
+    One day in one place: its golden and blue hours
+    Golden hour now, and when it ends
+    Blue hour now, after sunset
+    Blue hour before dawn
+    Golden hour after sunrise
+    Afternoon: the next of each
+3-glance
+    In your glance list
+    The next sunrise or sunset, and the time to golden hour
+    The afternoon: the sunset, and golden hour to come
+    In golden hour: when it ends
+    At night: the sunrise, and the time to golden hour
+    Before its first location, it says how to give one
+4-moon
+    The Moon, through the month
+    Waxing or waning, and how much of it is lit
+    19 November: waxing, 73% lit
+    24 November: full
+    2 December: waning, 34% lit
+    6 December: waning, 5% lit
+hero
+    Sun and Moon
+    Golden hour, blue hour and the Moon.
+    Worked out on the watch, with no connection.
+    Free, with no ads. Nothing is sent to me.
