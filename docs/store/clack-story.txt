@@ -1,0 +1,54 @@
+clack
+1-key
+    A flip clock with no case
+    Four leaves, a digit each, that flip as the minutes turn. Free, with no ads.
+    1 Leaves run past the screen's edge
+    2 The hours, a leaf for each digit
+    3 The slot and its pivot pins
+    4 AM or PM, in 12-hour time
+    5 The minutes, a leaf for each digit
+    6 The date, on a leaf: it flips too
+2-roll
+    Leaves that fall like the real thing
+    Push, fall, bounce. Raise your wrist and they roll on to now.
+    9:59: the minutes' leaves lift and fall
+    Past flat, the minutes come down first
+    The hours follow a beat behind
+    10:00, held until the next minute
+    After sunset, an amber lamp comes on
+    Always-on: the digits as outlines
+3-yours
+    Yours to set
+    On the watch or in the phone app
+    5 views
+    6 leaf colours
+    5 digit colours
+    Original, Roboto | Teak leaves, cream digits
+    Zoomed in, Antonio | Navy leaves, ice digits
+    Zoomed in, Bebas Neue | Oxblood leaves, amber digits
+    Zoomed in, Roboto | Forest leaves, lemon digits
+    Original, Roboto | Slate leaves, white digits, the date off
+    Zoomed in, League Gothic | Black leaves, white digits, as it comes
+4-looks
+    Hold the face for another look
+    Your own and five more, or pick one in the settings
+    6 looks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    New each day: HARBOUR today
+    Your look, as you set it
+    Hi-vis orange
+    Hi-vis blue
+    Hi-vis green
+    Low light
+    New each day
+    Your look
+hero
+    Clack
+    Each leaf falls like the real thing.
+    Five views, six leaf colours, six looks.
+    Free, with no ads.
+settings
+    Look; View; Leaves; Digits; Show the date
