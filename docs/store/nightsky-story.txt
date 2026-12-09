@@ -1,0 +1,56 @@
+nightsky
+1-key
+    The sky over you, right now
+    Worked out on the watch for the last place it knew. Free, no ads.
+    1 Constellation lines
+    2 Planets, each lettered
+    3 East on the left
+    4 Orion, in the south-east
+    5 Brighter stars bigger
+    6 North at the top
+    7 The time
+    8 The Moon, in its phase
+    9 The date
+    10 The horizon, all round
+2-night
+    It turns with the night
+    One night, 17 to 18 December, at 39° N
+    11 pm: the Moon low in the west
+    3 am: the Moon down, other stars up
+    8 am: the Sun up, the stars dimmed
+    Always-on: dim, the time outlined
+3-skies
+    Five skies, five time colours
+    The sky colours the stars, the lines and the horizon
+    Red light sky and time: for night vision
+    Moonlit sky, Aurora time
+    Desert sky, Red light time
+    Aurora sky, Moonlight time
+    Clear sky, White time: the default
+    5 skies
+    5 time colours
+    6 looks
+4-looks
+    Six looks: hold the face
+    Each hold shows the next look and names it
+    High visibility, in orange
+    High visibility, in blue
+    High visibility, in green
+    Low light, for a dark room
+    A new sky each day: here, Aurora
+    Your look: your sky, as you set it
+    [Your sky]
+    [High visibility, orange]
+    [High visibility, blue]
+    [High visibility, green]
+    [Low light]
+    [A new sky each day]
+hero
+    Night Sky
+    The real sky over you, right now.
+    The Moon, the planets, the stars that are up.
+    5 skies, 5 time colours, 6 looks. Free, no ads.
+settings
+    Look
+    Sky
+    Time color

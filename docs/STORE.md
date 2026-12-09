@@ -24,7 +24,7 @@ the face on a fēnix 8 Pro; the words on them are in `<face>-story.txt`.
 | Today | <https://apps.garmin.com/apps/b954d6a3-123c-4d78-ac5b-f61db6fe90d9> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review |
 | Daylight | <https://apps.garmin.com/apps/91c393da-910d-43e9-986f-8c2bbc84994c> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.2 live since 2026-11-27; 1.0.3 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.4 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
 | Horizon | <https://apps.garmin.com/apps/c4305cc0-41b2-4604-9ab0-87e40858e8a4> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.2 live since 2026-11-27; 1.0.3 on 2026-11-28 (faster to start: the watch's settings read once at a start, not again for every reading); 1.0.4 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05); the listing re-made 2026-12-08 to show what it does and can be made into (`horizon-story-*`: the key, the next twelve hours through a day, the skies, the looks; `horizon-hero.jpg`) |
-| Night Sky | <https://apps.garmin.com/apps/a9a5898b-4678-42e7-bb82-3ac7f378b438> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05) |
+| Night Sky | <https://apps.garmin.com/apps/a9a5898b-4678-42e7-bb82-3ac7f378b438> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; 1.0.2 on 2026-11-27 (the look and colours changeable on the watch, in its settings and the face editor, as on the phone; the description says how); 1.0.3 on 2026-11-29 (the notes on its own timing left out of the store build); in review; the description says Garmin's face editor is on newer watches, as it is (2026-12-05); the listing re-made 2026-12-09 to show what it does and can be made into (`nightsky-story-*`: the key, the sky through a night, the skies and time colours, the looks; `nightsky-hero.jpg`) |
 | Sun and Moon | <https://apps.garmin.com/apps/58e942b4-a87e-475d-a9d4-1cf8ec00551c> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08 |
 | Sun Compass | <https://apps.garmin.com/apps/80bfaa63-896c-417b-be49-b961ed2b4af4> | Submitted 2026-10-31; 1.0.1 on 2026-11-08 (41 watches); approved 2026-11-03, 1.0.1 live since 2026-11-08; the listing re-made 2026-12-08 to show what it does (`suncompass-story-*`: the key, the watch turning, the day, the year; `suncompass-hero.jpg`) |
 | Sound Level (beta) | Beta app (only the developer sees it) | Submitted 2026-10-31 as a beta; going public needs a new app id in its manifest; 1.0.1 on 2026-11-08 (the 26 API 6 watches with a microphone); superseded by the public listing below |
@@ -121,21 +121,15 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 **Night Sky** (Watch face). Made by Allen. Try a face you haven't seen: https://allenbw.github.io/random
 
-The real sky over you right now: the bright
-stars, the constellations, the Moon and the planets, worked out on the
-watch from your last known position. No phone needed. Choose the sky:
-Clear, Red light (every star, line and letter red, the way astronomers
-keep their eyes used to the dark), Moonlit, Desert or Aurora, and a colour
-for the time (white, starlight, moonlight, red light or aurora), in the
-phone app, in the face's settings on the watch, or in Garmin's face editor on
-newer watches. To change the look, press and hold anywhere on the face. Each hold
-moves to the next look and shows its name for a moment where the date is:
-your own sky, high visibility in orange, then blue, then green (white
-stars, the horizon fluorescent), low light for a dark room (the stars in
-warm cream), a new sky each day, and back to your own. The Look setting in
-the phone app picks one too. Built for Garmin's round AMOLED watches
-(fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim
-always-on mode of the brightest stars that shifts each minute.
+The sky over you right now, worked out on the watch for this minute and the last place it knew: the Moon in its phase, Venus, Mars, Jupiter and Saturn, each lettered, and 345 stars with the constellation lines, each placed while it is above the horizon. Choose from 5 skies, 5 colours for the time and 6 looks, on the watch or in the phone app. The edge is the horizon and the middle is straight up, north at the top and east on the left, as it looks when you lie back.
+
+Through the night the stars wheel across, the planets rise and set and the Moon moves among them. By day the Sun is drawn and the stars are dimmed. The place is the one your watch last knew: the phone's weather, an activity, or its last GPS fix. Nothing is switched on to find it, and once it has one no phone is needed. Until then the face says "no location yet".
+
+Choose the sky: Clear, Red light (every star, line and letter red, to keep your eyes used to the dark), Moonlit, Desert or Aurora, and a colour for the time: white, starlight, moonlight, red light or aurora. Set them in the phone app, in the face's settings on the watch, or in Garmin's face editor on newer watches.
+
+To change the look, press and hold anywhere on the face. Each hold moves to the next look and shows its name for a moment where the date is: your own sky, high visibility in orange, then blue, then green (white stars, the horizon bright), low light for a dark room (the stars in warm cream), a new sky each day, and back to your own. The Look setting, in the phone app or the face's settings on the watch, picks one too.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode of the twenty brightest stars up and the time in outline, shifted each minute. Free, with no ads, and it sends nothing anywhere.
 
 **Horizon** (Watch face). Hi, I'm Allen. Everything I make, and what's next: https://allenbw.github.io/soon
 
