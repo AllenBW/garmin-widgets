@@ -1,0 +1,35 @@
+battery
+1-key
+    When to charge, from your week
+    It learns how fast your battery goes. Free, with no ads.
+    1 The battery now
+    2 Time left at your pace
+    3 The day to charge, at 10% left
+    4 The last seven days, today last
+    5 A heavy day, in orange
+    6 Your pace: a usual day's use
+    7 That day, and its activity time
+2-week
+    Your week sets the date
+    Logged every 30 minutes. The pace is a usual day's use.
+    A quiet week: a week left, no heavy day
+    A heavy week: charge sooner
+    Day one: the watch's own estimate at first
+3-glance
+    In your glance list
+    The time left and the day to charge, without opening it
+    Time left, the day to charge, a line of the week
+    On the charger: the time to full, and when
+4-charge
+    On the charger, the time to full
+    Timed on your own charger, slower near the top
+    The time to full, and the hour it will be
+    How fast it is charging now
+    Slower near the top, as batteries are
+    Full, and how long that will last you
+    The very first time, it times your charger
+hero
+    Battery Planner
+    When to charge, from your week.
+    On the charger, the time until it is full.
+    Free, with no ads. Nothing is sent to me.
