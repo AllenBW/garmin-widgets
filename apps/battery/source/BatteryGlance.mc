@@ -14,6 +14,7 @@ class BatteryGlance extends WatchUi.GlanceView {
     private const GREEN = 0x5BD96A;
     private const WHITE = 0xF2F2F2;
     private const GRAY = 0x8A8A8A;
+    private const SPARK = 0.74;      // the sparkline from here, a share of the row
 
     private var _summary as BatterySummary?;
     private var _bigFonts as Array<FontType> = [Graphics.FONT_MEDIUM] as Array<FontType>;
@@ -60,28 +61,41 @@ class BatteryGlance extends WatchUi.GlanceView {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
 
-        var sparkX = (w * 0.74).toNumber();
-        var headline = BatteryText.headline(s);
+        var rows = layout(dc, s);
+        dc.setColor(s.charging ? GREEN : CYAN, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(0, (h * 0.15).toNumber(), rows[1], rows[0], left);
+        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(0, (h * 0.5).toNumber(), rows[3], rows[2], left);
+        dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(0, (h * 0.85).toNumber(), rows[5], rows[4], left);
+
+        // the narrowest rows (140 px on the Forerunner 255S) give a long headline the sparkline's room
+        var sparkX = (w * SPARK).toNumber();
+        if (dc.getTextWidthInPixels(rows[2], rows[3]) <= sparkX) {
+            drawSparkline(dc, s.levels, sparkX, (h * 0.28).toNumber(), w - sparkX - 2, (h * 0.44).toNumber());
+        }
+    }
+
+    // The row's three lines and their fonts: the title, the headline and the
+    // line under it
+    function layout(dc as Dc, s as BatterySummary) as [String, FontType, String, FontType, String, FontType] {
+        var w = dc.getWidth();
         // the small lines drop to the smaller system font where the row is narrow (274 px on the Venu 4 41 mm)
         var small = [Graphics.FONT_GLANCE, Graphics.FONT_XTINY] as Array<FontType>;
         var title = BatteryText.title(s, "BATTERY");
-        dc.setColor(s.charging ? GREEN : CYAN, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(0, (h * 0.15).toNumber(), Lib.Fmt.fitFont(dc, title, small, w), title, left);
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        var room = sparkX - (w * 0.03).toNumber();
-        var bigFont = Lib.Fmt.fitFont(dc, headline, _bigFonts, room);
-        dc.drawText(0, (h * 0.5).toNumber(), bigFont, headline, left);
-        dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
+        var room = (w * SPARK).toNumber() - (w * 0.03).toNumber();
+        var headline = BatteryText.headline(s);
         var charge = BatteryText.chargeLine(s);
-        if (dc.getTextWidthInPixels(charge, Graphics.FONT_XTINY) > w) {
+        var last = _bigFonts[_bigFonts.size() - 1];
+        if (BatteryText.splits(s) && dc.getTextWidthInPixels(headline, last) > room) {
+            // too wide for the row even in the smallest type: the time alone, "to full" under it
+            headline = BatteryText.countdown(s);
+            charge = BatteryText.toFullLine(s);
+        } else if (dc.getTextWidthInPixels(charge, Graphics.FONT_XTINY) > w) {
             charge = BatteryText.shortLine(s);
         }
-        dc.drawText(0, (h * 0.85).toNumber(), Lib.Fmt.fitFont(dc, charge, small, w), charge, left);
-
-        // the narrowest rows (140 px on the Forerunner 255S) give a long headline the sparkline's room
-        if (dc.getTextWidthInPixels(headline, bigFont) <= sparkX) {
-            drawSparkline(dc, s.levels, sparkX, (h * 0.28).toNumber(), w - sparkX - 2, (h * 0.44).toNumber());
-        }
+        return [title, Lib.Fmt.fitFont(dc, title, small, w), headline, Lib.Fmt.fitFont(dc, headline, _bigFonts, room),
+                charge, Lib.Fmt.fitFont(dc, charge, small, w)];
     }
 
     // Battery level over the log, 0 % at the bottom of the box, 100 % at the top

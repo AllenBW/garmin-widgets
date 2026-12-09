@@ -19,9 +19,8 @@ module BatteryText {
             if (s.full) {
                 return "Full";
             }
-            var toFull = s.toFull;
-            if (toFull != null) {
-                return Lib.Fmt.countdown((toFull < 60) ? 60 : toFull) + " to full";
+            if (splits(s)) {
+                return countdown(s) + " to full";
             }
             return "Charging";
         }
@@ -56,6 +55,24 @@ module BatteryText {
         return "watch estimate, logging day 1";
     }
 
+    // Whether the headline can be told in two lines, the time alone above
+    // and toFullLine under it: on the charger with a time to full
+    function splits(s as BatterySummary) as Boolean {
+        return s.charging && !s.full && s.toFull != null;
+    }
+
+    // "1h 07m": the time to full alone, where "1h 07m to full" is too wide
+    function countdown(s as BatterySummary) as String {
+        var toFull = s.toFull as Number;
+        return Lib.Fmt.countdown((toFull < 60) ? 60 : toFull);
+    }
+
+    // "to full at 14:32": the line under countdown, so the two read on
+    function toFullLine(s as BatterySummary) as String {
+        var fullAt = s.fullAt;
+        return (fullAt != null) ? "to full at " + Lib.Fmt.clockAt(fullAt) : "to full";
+    }
+
     // chargeLine where a glance row is too narrow for it: the first day's
     // (274 px on the Venu 4 41 mm, 176 on the Forerunner 955), or a long date
     // on the narrowest (140 px on the Forerunner 255S)
@@ -73,10 +90,11 @@ module BatteryText {
         return (hours != null) ? "lasts " + Lib.Fmt.duration(hours) : "";
     }
 
-    // "+82% an hour": the charger's speed at this level
+    // "+82% an hour": the charger's speed at this level; nothing when full,
+    // as a full battery gains nothing
     function speedLine(s as BatterySummary) as String {
         var perHour = s.perHour;
-        return (perHour != null) ? "+" + perHour.format("%.0f") + "% an hour" : "";
+        return (perHour != null && !s.full) ? "+" + perHour.format("%.0f") + "% an hour" : "";
     }
 
     // "pace -11%/day"

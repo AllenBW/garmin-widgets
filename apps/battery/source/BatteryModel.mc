@@ -80,7 +80,8 @@ module BatteryModel {
             spans[i] = 0;
         }
 
-        // Drain between consecutive samples, skipping charging and gaps
+        // Drain between consecutive samples, skipping charging (into a
+        // reading after a charge too: BatteryLog.AFTER) and gaps
         var stride = BatteryLog.STRIDE;
         var n = log.size() / stride;
         var totalDrain = 0.0;
@@ -92,7 +93,7 @@ module BatteryModel {
             var t1 = log[k * stride];
             var p1 = log[k * stride + 1];
             var c1 = log[k * stride + 2];
-            if (c0 != 0 || c1 != 0 || p1 > p0 || t1 <= t0 || t1 - t0 > GAP) {
+            if (c0 == BatteryLog.ON || c1 != BatteryLog.OFF || p1 > p0 || t1 <= t0 || t1 - t0 > GAP) {
                 continue;
             }
             var idx = DAYS - 1 - daysAgo(today0, t1);
