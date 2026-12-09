@@ -110,6 +110,51 @@ function testFaceDrawsBothModes(logger as Logger) as Boolean {
     return true;
 }
 
+// A planet's letter: where it has always been when that is clear, and
+// otherwise the first place round the dot clear of the Moon, the Sun, the
+// time's backing, the other letters and the screen's edge
+(:test)
+function testPlanetLetters(logger as Logger) as Boolean {
+    var w = 454;
+    var fh = 19;
+    var none = [] as Array<Number>;
+    // nothing near: up and right, exactly as before
+    Test.assertEqualMessage(Labels.place(150, 120, w, fh, none, none), 0, "a clear sky: the usual place");
+    Test.assertEqualMessage(Labels.anchorX(0, 150, w), 150 + 7, "the usual place: 0.016 of the width right");
+    Test.assertEqualMessage(Labels.anchorY(0, 120, w, fh), 120 - 4, "and 0.01 of it up");
+    // every place keeps clear of its own dot
+    for (var p = 0; p < Labels.PLACES; p++) {
+        Test.assertMessage(Labels.clear(Labels.box(p, 150, 120, w, fh), w, [150, 120, 4] as Array<Number>, none),
+            "place " + p + " clear of its own dot");
+    }
+    // the Moon up and right of Saturn, as at 11 pm on 17 December: the S goes elsewhere, clear of it
+    var moon = [416, 252, 14] as Array<Number>;
+    var at = Labels.place(406, 270, w, fh, moon, none);
+    logger.debug("the S beside the Moon: place " + at);
+    Test.assertMessage(at > 0, "not under the Moon: " + at);
+    Test.assertMessage(Labels.clear(Labels.box(at, 406, 270, w, fh), w, moon, none), "and clear of it");
+    // the time's backing to the right as well: neither the Moon nor the backing
+    var backing = [86, 163, 368, 291] as Array<Number>;
+    at = Labels.place(200, 150, w, fh, none, backing);
+    Test.assertMessage(at >= 0 && Labels.clear(Labels.box(at, 200, 150, w, fh), w, none, backing), "clear of the backing: " + at);
+    Test.assertEqualMessage(at, 0, "above it, the usual place");
+    at = Labels.place(200, 296, w, fh, none, backing);
+    Test.assertMessage(at >= 2, "just under the backing, a place below: " + at);
+    // another letter where this one would go
+    var other = Labels.box(0, 150, 120, w, fh);
+    at = Labels.place(146, 126, w, fh, none, other);
+    Test.assertMessage(at > 0 && Labels.clear(Labels.box(at, 146, 126, w, fh), w, none, other), "clear of another letter: " + at);
+    // at the bezel on the right: the letter on the left, on the screen
+    at = Labels.place(w - 14, w / 2, w, fh, none, none);
+    Test.assertEqualMessage(at, 1, "on the screen, to the left");
+    // nowhere clear: NONE, drawn in the usual place outlined
+    Test.assertEqualMessage(Labels.place(150, 120, w, fh, [150, 120, 60] as Array<Number>, none), Labels.NONE, "nowhere clear");
+    // the same on the 360 px watch
+    at = Labels.place(330 - 20, 200, 360, 15, [330 - 20 + 12, 200 - 6, 12] as Array<Number>, none);
+    Test.assertMessage(at > 0 && Labels.clear(Labels.box(at, 310, 200, 360, 15), 360, [322, 194, 12] as Array<Number>, none), "at 360 px: " + at);
+    return true;
+}
+
 // ------------------------------------------------------------ the settings
 
 module NightSkyTesting {

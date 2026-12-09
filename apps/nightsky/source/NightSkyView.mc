@@ -54,6 +54,14 @@ class NightSkyView extends WatchUi.WatchFace {
 
     private var _dateFont as FontType = Graphics.FONT_XTINY;
     private var _labelFont as FontType = Graphics.FONT_XTINY;
+    private var _labelH as Number = 16;        // its height, for where a planet's letter fits
+
+    // The planets on the screen and where each one's letter goes (Labels),
+    // worked out once a minute: -1 for a planet below the horizon
+    private var _letterMinute as Number = -1;
+    private var _px as Array<Number> = [-1, -1, -1, -1] as Array<Number>;
+    private var _py as Array<Number> = [0, 0, 0, 0] as Array<Number>;
+    private var _letterAt as Array<Number> = [-1, -1, -1, -1] as Array<Number>;
 
     // How quickly the face lights, for the watch's log
     private var _log as Lib.Timing.Log;
@@ -92,6 +100,8 @@ class NightSkyView extends WatchUi.WatchFace {
         var h = dc.getHeight();
         _dateFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.046).toNumber(), Graphics.FONT_XTINY);
         _labelFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.036).toNumber(), Graphics.FONT_XTINY);
+        _labelH = dc.getFontHeight(_labelFont);
+        _letterMinute = -1;
     }
 
     function onUpdate(dc as Dc) as Void {
@@ -245,24 +255,31 @@ class NightSkyView extends WatchUi.WatchFace {
         dc.drawText(cx - r.toNumber() + inset, cy, _labelFont, "E", center);
         dc.drawText(cx + r.toNumber() - inset, cy, _labelFont, "W", center);
 
+        // The time's black backing, which the planets' letters keep clear of
+        var boxW = (w * 0.62).toNumber();
+        var boxH = (h * 0.28).toNumber();
+
         if (_located) {
+            var m = (_moon[0] > -2.0) ? project(_moon[0], _moon[1], cx, cy, r) : null;
+            var s = (_sun[0] > -1.0) ? project(_sun[0], _sun[1], cx, cy, r) : null;
+            if (_letterMinute != _minute) {
+                _letterMinute = _minute;
+                placeLetters(cx, cy, r, w, boxW, boxH, inset, m, s);
+            }
             drawLines(dc);
             drawStars(dc);
-            drawPlanets(dc, cx, cy, r, w);
-            if (_moon[0] > -2.0) {
-                var m = project(_moon[0], _moon[1], cx, cy, r);
+            drawPlanets(dc);
+            if (m != null) {
                 Lib.Moon.draw(dc, m[0], m[1], (w * 0.028).toNumber(), moonPhase(), c[Skies.MOON], c[Skies.HORIZON]);
             }
-            if (_sun[0] > -1.0) {
-                var s = project(_sun[0], _sun[1], cx, cy, r);
+            if (s != null) {
                 dc.setColor(c[Skies.SUN], Graphics.COLOR_TRANSPARENT);
                 dc.fillCircle(s[0], s[1], (w * 0.03).toNumber());
             }
+            drawLetters(dc, w);
         }
 
-        // The time on a black backing, the date under it
-        var boxW = (w * 0.62).toNumber();
-        var boxH = (h * 0.28).toNumber();
+        // The time on its backing, the date under it
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(cx - boxW / 2, cy - boxH / 2, boxW, boxH, (w * 0.03).toNumber());
         dc.setColor(c[Skies.TIME], Graphics.COLOR_TRANSPARENT);
@@ -330,23 +347,91 @@ class NightSkyView extends WatchUi.WatchFace {
         }
     }
 
-    // Venus, Mars, Jupiter, Saturn with a letter so they are not taken for stars
-    private function drawPlanets(dc as Dc, cx as Number, cy as Number, r as Float, w as Number) as Void {
-        var c = _c;
-        var colors = [c[Skies.VENUS], c[Skies.MARS], c[Skies.JUPITER], c[Skies.SATURN]];
-        var letters = ["V", "M", "J", "S"];
-        var sizes = [3, 2, 3, 2];
-        var left = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+    // Each planet's place on the screen and its letter's (Labels): clear of
+    // the Moon, the Sun, the time's backing, the compass points and the
+    // other planets and their letters, Venus's letter placed first
+    private function placeLetters(cx as Number, cy as Number, r as Float, w as Number, boxW as Number, boxH as Number,
+                                  inset as Number, m as [Number, Number]?, s as [Number, Number]?) as Void {
+        var discs = [] as Array<Number>;
+        if (m != null) {
+            discs.addAll([m[0], m[1], (w * 0.028).toNumber() + 2]);
+        }
+        if (s != null) {
+            discs.addAll([s[0], s[1], (w * 0.03).toNumber() + 2]);
+        }
         for (var p = 0; p < 4; p++) {
+            _letterAt[p] = Labels.NONE;
+            _px[p] = -1;
             var altAz = _planets[p];
-            if (altAz[0] <= 0.0) {
+            if (altAz[0] > 0.0) {
+                var pt = project(altAz[0], altAz[1], cx, cy, r);
+                _px[p] = pt[0];
+                _py[p] = pt[1];
+                discs.addAll([pt[0], pt[1], 4]);   // its dot (its own letter's places keep clear of it)
+            }
+        }
+        // the backing, then the compass points, each a capital's box as Labels.box sizes one
+        var hw = (_labelH * 0.31).toNumber();
+        var hh = (_labelH * 0.36).toNumber();
+        var ri = r.toNumber() - inset;
+        var boxes = [cx - boxW / 2, cy - boxH / 2, cx + boxW / 2, cy + boxH / 2,
+                     cx - hw, cy - ri - hh, cx + hw, cy - ri + hh,
+                     cx - hw, cy + ri - hh, cx + hw, cy + ri + hh,
+                     cx - ri - hw, cy - hh, cx - ri + hw, cy + hh,
+                     cx + ri - hw, cy - hh, cx + ri + hw, cy + hh] as Array<Number>;
+        for (var p = 0; p < 4; p++) {
+            if (_px[p] < 0) {
                 continue;
             }
-            var pt = project(altAz[0], altAz[1], cx, cy, r);
+            if ((_px[p] - cx).abs() < boxW / 2 - 1 && (_py[p] - cy).abs() < boxH / 2 - 1) {
+                _letterAt[p] = Labels.HIDDEN;   // most of its dot behind the time: nothing to name
+                continue;
+            }
+            var at = Labels.place(_px[p], _py[p], w, _labelH, discs, boxes);
+            _letterAt[p] = at;
+            boxes.addAll(Labels.box((at == Labels.NONE) ? 0 : at, _px[p], _py[p], w, _labelH));
+        }
+    }
+
+    // Venus, Mars, Jupiter, Saturn, each with a letter (drawLetters) so they
+    // are not taken for stars
+    private function drawPlanets(dc as Dc) as Void {
+        var c = _c;
+        var colors = [c[Skies.VENUS], c[Skies.MARS], c[Skies.JUPITER], c[Skies.SATURN]];
+        var sizes = [3, 2, 3, 2];
+        for (var p = 0; p < 4; p++) {
+            if (_px[p] < 0) {
+                continue;
+            }
             dc.setColor(_day ? c[Skies.STAR3] : colors[p], Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(pt[0], pt[1], sizes[p]);
-            dc.setColor(c[Skies.HORIZON], Graphics.COLOR_TRANSPARENT);
-            dc.drawText(pt[0] + (w * 0.016).toNumber(), pt[1] - (w * 0.01).toNumber(), _labelFont, letters[p], left);
+            dc.fillCircle(_px[p], _py[p], sizes[p]);
+        }
+    }
+
+    // The letters, after the Moon and the Sun: each where Labels found it
+    // clear, or, with nowhere clear, in its usual place outlined in black
+    // over whatever is there
+    private function drawLetters(dc as Dc, w as Number) as Void {
+        var letters = ["V", "M", "J", "S"];
+        for (var p = 0; p < 4; p++) {
+            var at = _letterAt[p];
+            if (_px[p] < 0 || at == Labels.HIDDEN) {
+                continue;
+            }
+            var place = (at == Labels.NONE) ? 0 : at;
+            var x = Labels.anchorX(place, _px[p], w);
+            var y = Labels.anchorY(place, _py[p], w, _labelH);
+            var how = ((place >= 4) ? Graphics.TEXT_JUSTIFY_CENTER
+                : ((place % 2 == 0) ? Graphics.TEXT_JUSTIFY_LEFT : Graphics.TEXT_JUSTIFY_RIGHT)) | Graphics.TEXT_JUSTIFY_VCENTER;
+            if (at == Labels.NONE) {
+                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(x - 1, y, _labelFont, letters[p], how);
+                dc.drawText(x + 1, y, _labelFont, letters[p], how);
+                dc.drawText(x, y - 1, _labelFont, letters[p], how);
+                dc.drawText(x, y + 1, _labelFont, letters[p], how);
+            }
+            dc.setColor(_c[Skies.HORIZON], Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x, y, _labelFont, letters[p], how);
         }
     }
 
