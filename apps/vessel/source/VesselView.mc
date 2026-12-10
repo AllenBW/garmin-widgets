@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.UserProfile;
@@ -14,9 +15,10 @@ import Toybox.WatchUi;
 // and high), the minutes to the second (the heart rate, from resting to
 // the maximum). Each reading's number sits on its waterline, to the right
 // of the glass, marked by a small triangle pointing at it. The date in
-// spaced capitals over the time, a third reading under it in words
-// ("SUNSET 19:22" by default), nothing else; the accent is the minutes'
-// alone. A reading with no range fills its glass, unmarked.
+// spaced capitals over the time, a third reading under it in spaced
+// capitals (by default the next sunrise or sunset: a small rising or
+// setting sun and the time, never the word), nothing else; the accent is
+// the minutes' alone. A reading with no range fills its glass, unmarked.
 //
 // Everything is set in the watch face editor or the phone app's settings
 // (Lib.Config): the typeface, the accent (any colour), the data colour,
@@ -58,7 +60,10 @@ class VesselView extends WatchUi.WatchFace {
     private const DATE = 0.85;                   // their share of the data colour
     private const AOD_DATE = 0.55;
     private const TRACK = 0.007;                 // the spaced capitals' letter spacing
+    private const EDGE = 0.015;                  // the least room between the date or foot and the screen's edge
     private const FOOT_Y = 0.870;
+    private const FOOT_SUN = 0.95;               // the foot's small sun, in the foot's em
+    private const FOOT_SUN_GAP = 0.014;          // from it to the time
     private const BELL_GAP = 0.048;              // from the date's end to the alarm bell's centre
     private const EM_HEIGHT = 1.173;             // Roboto Condensed's height per em (Lib.Ink.HEIGHT)
     private const NIGHT = 0.85;                  // the colours after sunset
@@ -86,6 +91,7 @@ class VesselView extends WatchUi.WatchFace {
     // Fonts
     private var _w as Number = 454;
     private var _em as Float = 0.0;
+    private var _face as Number = Lib.Ink.BIONIC_BOLD;   // the time's face as drawn: the style's, or the nearest the watch has
     private var _aodEm as Float = 0.0;
     private var _timeFont as FontType = Graphics.FONT_NUMBER_HOT;
     private var _aodTimeFont as FontType = Graphics.FONT_NUMBER_MEDIUM;
@@ -93,6 +99,7 @@ class VesselView extends WatchUi.WatchFace {
     private var _aodValueFont as FontType = Graphics.FONT_TINY;
     private var _unitFont as FontType = Graphics.FONT_XTINY;
     private var _dateFont as FontType = Graphics.FONT_XTINY;
+    private var _smallDateFont as FontType = Graphics.FONT_XTINY;   // the usual size, for a long line in a larger look
 
     private var _awake as Boolean = true;
     private var _burnIn as Boolean = false;
@@ -215,6 +222,7 @@ class VesselView extends WatchUi.WatchFace {
 
     private function makeFonts() as Void {
         var face = Lib.Ink.resolve(FACES[_style]);   // the nearest face a watch without this one has
+        _face = face;                                 // and measured with the same face as drawn (Lib.Ink.resolve)
         _em = Lib.Ink.em(face, _w * DIGITS);
         _aodEm = Lib.Ink.em(face, _w * AOD_DIGITS);
         _timeFont = Lib.Ink.font(face, _em, Graphics.FONT_NUMBER_HOT);
@@ -223,6 +231,7 @@ class VesselView extends WatchUi.WatchFace {
         _aodValueFont = font("RobotoCondensedBold", AOD_VALUE_EM, Graphics.FONT_TINY);
         _unitFont = font("RobotoCondensedBold", (_big ? BIG_VALUE_EM : VALUE_EM) * UNIT, Graphics.FONT_XTINY);
         _dateFont = font("RobotoCondensedBold", _big ? BIG_DATE_EM : DATE_EM, Graphics.FONT_XTINY);
+        _smallDateFont = _big ? font("RobotoCondensedBold", DATE_EM, Graphics.FONT_XTINY) : _dateFont;
     }
 
     private function font(face as String, em as Float, fallback as FontType) as FontType {
@@ -363,7 +372,7 @@ class VesselView extends WatchUi.WatchFace {
         var dim = _night ? NIGHT : 1.0;
         var data = Lib.Config.scale(_data, dim);
         var accent = Lib.Config.scale(_accent, dim);
-        var face = FACES[_style];
+        var face = _face;
         var em = thin ? _aodEm : _em;
         var font = thin ? _aodTimeFont : _timeFont;
         var digits = Lib.Ink.height(face, em);
@@ -416,7 +425,7 @@ class VesselView extends WatchUi.WatchFace {
         // the date and the foot in the data colour, a little quieter: the accent is the minutes'
         var dateColor = Lib.Config.scale(data, thin ? AOD_DATE : (_big ? 1.0 : DATE));
         var date = (!thin && Lib.Look.shown()) ? Lib.Look.title(_look, Lib.Config.NAMES) : _date;
-        var dateWidth = spaced(dc, w * AXIS + ox, h * DATE_Y + oy, _dateFont, date, dateColor);
+        var dateWidth = spaced(dc, w * AXIS + ox, h * DATE_Y + oy, lineFont(dc, h * DATE_Y, date, 0.0), date, dateColor);
         if (_alarms > 0) {
             Lib.Icons.bell(dc, w * AXIS + ox + dateWidth / 2 + w * BELL_GAP, h * DATE_Y + oy, w * 0.036, dateColor);
         }
@@ -469,20 +478,39 @@ class VesselView extends WatchUi.WatchFace {
         }
     }
 
-    // The third reading in spaced capitals with its word, no icon: "SUNSET
-    // 19:22", "81% BATTERY", another app's label before its value
+    // The third reading in spaced capitals with its word: "81% BATTERY",
+    // "72 BPM", another app's label before its value; the sun alone has an
+    // icon, a small rising or setting sun before the time ("19:22"), never
+    // the word (the owner, 2026-11-29)
     private function drawFoot(dc as Dc, cx as Float, y as Float, reading as Lib.Slots.Reading, kind as Number,
                               color as Number) as Void {
         var w = _w;
         var value = reading[0] + reading[1];
         var word = Lib.Slots.word(kind, reading, false);
         var text = value;
-        if (kind == Lib.Slots.SUN || kind == Lib.Slots.OTHER || kind == Lib.Slots.VO2) {
+        if (kind == Lib.Slots.OTHER || kind == Lib.Slots.VO2) {
             text = word.equals("") ? value : word + " " + value;
         } else if (!word.equals("")) {
             text = value + " " + word;
         }
-        var width = spaced(dc, cx, y, _dateFont, text, color);
+        var sun = kind == Lib.Slots.SUN;
+        var s = w * (_big ? BIG_DATE_EM : DATE_EM) * FOOT_SUN;
+        var room = sun ? s * 1.04 + w * FOOT_SUN_GAP : 0.0;   // the icon's horizon, end to end, and the gap after it
+        var face = lineFont(dc, y, text, room);
+        if (face != _dateFont) {                               // stepped down to the usual size: the icon too
+            s = w * DATE_EM * FOOT_SUN;
+            room = sun ? s * 1.04 + w * FOOT_SUN_GAP : 0.0;
+        }
+        var width = spacedWidth(dc, face, text);
+        if (sun) {
+            var left = cx - (room + width) / 2;
+            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+            Lib.Icons.sun(dc, left + s * 0.52, y, s, reading[4] > 0);
+            spaced(dc, left + room + width / 2, y, face, text, color);
+            width += room;
+        } else {
+            spaced(dc, cx, y, face, text, color);
+        }
         _targets.add([2, cx.toNumber(), y.toNumber(), (width / 2 + w * 0.02).toNumber(), (w * 0.035).toNumber()]);
     }
 
@@ -491,7 +519,7 @@ class VesselView extends WatchUi.WatchFace {
     private function drawBedside(dc as Dc, ox as Number, oy as Number) as Void {
         var w = _w;
         var h = dc.getHeight();
-        var face = FACES[_style];
+        var face = _face;
         var digits = Lib.Ink.height(face, _aodEm);
         var gap = h * ROW_GAP;
         var right = w * INK_RIGHT + ox;
@@ -506,6 +534,21 @@ class VesselView extends WatchUi.WatchFace {
         if (_alarms > 0) {
             Lib.Icons.bell(dc, w * AXIS + ox, h * DATE_Y + oy, w * 0.036, Lib.Config.BEDSIDE);
         }
+    }
+
+    // The date's or the foot's font at height y: the look's own, but where a
+    // larger look's line (and `extra` px beside it) would run past the round
+    // screen's edge on the left (the line is centred on the glasses' axis,
+    // left of the screen's centre: "HI-VIS ORANGE" lost its H, the story
+    // captures of 2026-12-09), the usual size
+    private function lineFont(dc as Dc, y as Float, text as String, extra as Float) as FontType {
+        if (!_big) {
+            return _dateFont;
+        }
+        var r = _w / 2.0;
+        var d = r - y;
+        var room = Math.sqrt(r * r - d * d) - (r - _w * AXIS) - _w * EDGE;
+        return ((spacedWidth(dc, _dateFont, text) + extra) / 2 > room) ? _smallDateFont : _dateFont;
     }
 
     // Text in capitals with letter spacing, centred on (cx, y); returns its width

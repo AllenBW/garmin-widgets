@@ -429,15 +429,20 @@ MAP_CAP = 0.731                           # Roboto Condensed Bold's capitals, em
 # The widest words, in ems: "RISES 08:08" is 4.92 in Roboto Condensed Bold and
 # 5.01 in Yantramanav (the Venu 3's stand-in); "RISES IN 00H 00M", the widest
 # count to the next sunrise or sunset (every digit the same width), 7.36 and
-# 7.62; others by the same measure
-MAP_EMS = {"RISES 08:08": 5.01, "RISES IN 00H 00M": 7.62, "11,873 STEPS": 5.72, "148 BPM": 3.72}
+# 7.62; others by the same measure. "(sun) 00H 00M" is the Sun's label since
+# the owner's rule of 2026-11-29 (a sun is a small rising or setting sun
+# beside the number, never the words): Lib.Icons.sun at Scene.SUN_ICON (0.75 em,
+# the capitals' height since the icon was redrawn `s` tall on 2026-12-09)
+# across its horizon (1.04 of it, 0.78 em), Scene.SUN_GAP (0.016 of the width,
+# 0.25 em) and "00H 00M", 3.63 and 3.71: 4.74. The clock time ("08:08", 2.30)
+# and NOW are narrower
+MAP_EMS = {"RISES 08:08": 5.01, "RISES IN 00H 00M": 7.62, "(sun) 00H 00M": 4.74, "11,873 STEPS": 5.72, "148 BPM": 3.72}
 MAP_PAD = (0.014, 0.010)                  # a break's margin round its words, along and across
 # The Sun's label: near the bottom, in a contour. Its break holds the widest
-# count ("RISES IN 00H 00M"), half as long again as the clock time it was cut
-# for: no index contour near the bottom runs straight that far inside the
-# Sun's band, so it is printed in whichever contour does (a fine one, a
-# little higher, 0.68 of the width down where it was 0.77)
-MAP_LABEL = {"near": [0.47, 0.79], "text": "RISES IN 00H 00M", "within": 0.2, "contours": "any"}
+# label, the sun and the count ("(sun) 00H 00M"); it was cut for "RISES IN
+# 00H 00M", for which no index contour near the bottom ran straight that far
+# inside the Sun's band, so it is printed in whichever contour does
+MAP_LABEL = {"near": [0.47, 0.79], "text": "(sun) 00H 00M", "within": 0.2, "contours": "any"}
 
 
 def map_noise(seed, waves, kmax, xx, yy):

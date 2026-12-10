@@ -1,0 +1,41 @@
+today
+1-key
+    Your day, as one plain list
+    Top to bottom and nothing else. No settings. Free, no ads.
+    1 How many alarms are set, if any
+    2 The next sunrise or sunset
+    3 The date
+    4 The time, 24-hour
+    5 Heart rate
+    6 The Moon and its phase
+    7 Outside temperature
+    8 Distance walked today
+2-day
+    Sunrise until it's up, then sunset
+    One day on the watch: the list as the day goes
+    Before dawn: the next sunrise
+    Morning: the next sunset
+    Afternoon: still the next sunset
+    After sunset: the next sunrise
+    Always-on: the next sunrise, the time and the date, dim
+3-watch
+    Nothing to set: it follows your watch
+    Its units and alarms, as set on the watch. The time stays 24-hour.
+    A metric watch: km and °C
+    km °C units
+    1 alarm set
+    No alarm set: no alarm line
+    mi °F units
+    0 alarms set
+    Three set: the count, never the times
+    mi °F units
+    3 alarms set
+    Miles and °F, one alarm set
+    mi °F units
+    1 alarm set
+hero
+    Today
+    Your day as one plain list.
+    Sun, heart rate, temperature, distance, Moon.
+    Nothing to set. Free, with no ads.
+settings

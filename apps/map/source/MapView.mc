@@ -133,6 +133,7 @@ class MapView extends WatchUi.WatchFace {
         labelEm = (Scene.LABEL_EM * w).toFloat();
         labelFace = Lib.Ink.resolve(Lib.Ink.CONDENSED_BOLD);
         labelFont = Lib.Ink.font(labelFace, labelEm, Graphics.FONT_XTINY);
+        Lib.Icons.setWidth(w);                 // the sun icon's line weights
         var since = System.getTimer();
         _timeFont = WatchUi.loadResource(Rez.Fonts.Time) as WatchUi.FontResource;
         _loadTook += System.getTimer() - since;
@@ -255,7 +256,8 @@ class MapView extends WatchUi.WatchFace {
     }
 
     // The Sun's label: how long until its next rising or setting (the
-    // default), or its time on the clock; null with no next one
+    // default), or its time on the clock, the number only (a rising or
+    // setting sun is drawn beside it: sun.nextIsRise); null with no next one
     function sunLabel() as String? {
         var s = sun;
         var next = (s != null) ? s.next : null;
@@ -263,8 +265,8 @@ class MapView extends WatchUi.WatchFace {
             return null;
         }
         var zone = _zone;
-        return _clockLabel ? Scene.label(s.nextIsRise, (zone != null) ? Scene.clock(next + zone, is24) : Lib.Fmt.clockAt(next))
-                           : Scene.countdown(s.nextIsRise, next - _now);
+        return _clockLabel ? ((zone != null) ? Scene.clock(next + zone, is24) : Lib.Fmt.clockAt(next))
+                           : Scene.countdown(next - _now);
     }
 
     // For the tests: the Sun's label as its clock time (true) or the count to it
@@ -480,9 +482,11 @@ class MapView extends WatchUi.WatchFace {
         }
         var text = null;
         var colour = colours[Sets.LABEL];
+        var s = sun;
         if (Lib.Look.shown()) {
             text = Lib.Look.title(_look, _names);
             colour = colours[Sets.TIME];
+            s = null;
         } else {
             text = sunLabel();
         }
@@ -492,10 +496,30 @@ class MapView extends WatchUi.WatchFace {
         dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
         var font = labelFont;
         var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        if ((dc has :drawAngledText) && (font instanceof Graphics.VectorFont)) {
-            dc.drawAngledText(labelX, labelY, font, text, just, labelAngle);
+        var angled = (dc has :drawAngledText) && (font instanceof Graphics.VectorFont);
+        var x = labelX;
+        var y = labelY;
+        if (s != null) {
+            // a rising or setting sun before the number, the pair centred on
+            // the label's middle along its baseline
+            var icon = (Scene.SUN_ICON * labelEm).toFloat();
+            var gap = (Scene.SUN_GAP * w).toFloat();
+            var textW = dc.getTextWidthInPixels(text, font);
+            var half = (icon * 1.04 + gap + textW) / 2.0;   // 1.04: the icon's horizon, end to end
+            var a = angled ? Math.toRadians(labelAngle) : 0.0;
+            var ax = Math.cos(a).toFloat();
+            var ay = -Math.sin(a).toFloat();
+            var along = icon * 0.52 - half;
+            var lift = (Scene.SUN_LIFT * labelEm).toFloat();   // up from the baseline, (ay, -ax), to the capitals' middle
+            Lib.Icons.sun(dc, x + ax * along + ay * lift, y + ay * along - ax * lift, icon, s.nextIsRise);
+            along = half - textW / 2.0;
+            x += ax * along;
+            y += ay * along;
+        }
+        if (angled) {
+            dc.drawAngledText(x, y, font as Graphics.VectorFont, text, just, labelAngle);
         } else {
-            dc.drawText(labelX, labelY, font, text, just);
+            dc.drawText(x, y, font, text, just);
         }
     }
 

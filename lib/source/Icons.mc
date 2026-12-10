@@ -212,26 +212,54 @@ module Lib {
             dc.fillRectangle(cx - s * 0.04, cy - s * 0.3, s * 0.08, s * 0.78);
         }
 
-        // The sun half risen on its horizon under a chevron: up for sunrise, down for sunset
+        // The sun's shape, as fractions of `s` (designs/preview_faces.py's
+        // sun is the same): the horizon's and the arrow shaft's thickness,
+        // the sun's radius, the clear gap between the sun and the arrow, the
+        // arrow head's share of the arrow and its half width
+        const SUN_LINE = 0.12;
+        const SUN_R = 0.29;
+        const SUN_GAP = 0.13;
+        const SUN_HEAD = 0.55;
+        const SUN_WING = 0.29;
+        // the half sun's outline, (cos, sin) every 18°
+        const DOME = [1.0, 0.0, 0.9511, 0.309, 0.809, 0.5878, 0.5878, 0.809, 0.309, 0.9511, 0.0, 1.0,
+                      -0.309, 0.9511, -0.5878, 0.809, -0.809, 0.5878, -0.9511, 0.309, -1.0, 0.0] as Array<Float>;
+
+        // The sun half risen on its horizon under an arrow, up for sunrise
+        // and down for sunset, `s` tall from the arrow's end to the horizon's
+        // foot, `s * 1.04` wide. Filled shapes and whole-pixel bars, the arrow
+        // at least 2 px clear of the sun: the chevron of 3 px strokes it had
+        // ran into the sun at the 13 to 26 px the faces draw it, a setting sun
+        // read as an X on Overlap's listing and blurred at 360 px on Daylight
+        // (the reviewers, 2026-12-09)
         function sun(dc as Dc, cx as Float, cy as Float, s as Float, rise as Boolean) as Void {
-            var hy = cy + s * 0.36;
-            var r = s * 0.3;
+            var t = Math.round(s * SUN_LINE).toNumber();
+            t = (t < 2) ? 2 : t;
+            var base = Math.round(cy + s * 0.5).toNumber();       // the horizon's foot
+            var hy = base - t;                                     // its top, where the sun stands
+            var x = Math.floor(cx - t / 2.0 + 0.5).toNumber();    // the shaft's left, on a whole pixel
+            var ax = x + t / 2.0;                                  // the arrow's and the sun's centre line
+            var r = s * SUN_R;
             var points = [] as Array<Graphics.Point2D>;
-            for (var i = 0; i <= 10; i++) {
-                var a = Math.PI * i / 10;
-                points.add([cx + r * Math.cos(a), hy - r * Math.sin(a)] as Graphics.Point2D);
+            for (var i = 0; i < 22; i += 2) {
+                points.add([ax + r * DOME[i], hy - r * DOME[i + 1]] as Graphics.Point2D);
             }
             dc.fillPolygon(points);
-            dc.setPenWidth(pen(2.5));
-            dc.drawLine(cx - s * 0.52, hy, cx + s * 0.52, hy);
-            var k = s * 0.26;
-            var near = hy - r - s * 0.12;
-            var far = near - s * 0.3;
-            var wing = rise ? near : far;
-            var tip = rise ? far : near;
-            dc.setPenWidth(pen(3.0));
-            dc.drawLine(cx - k, wing, cx, tip);
-            dc.drawLine(cx, tip, cx + k, wing);
+            dc.fillRectangle(Math.round(cx - s * 0.52).toNumber(), hy, Math.round(s * 1.04).toNumber(), t);
+            var gap = s * SUN_GAP;
+            var top = cy - s * 0.5;
+            var low = hy - r - ((gap < 2.0) ? 2.0 : gap);         // the arrow's foot
+            var head = (low - top) * SUN_HEAD;
+            var wing = s * SUN_WING;
+            if (rise) {
+                var neck = Math.floor(top + head).toNumber();
+                dc.fillPolygon([[ax, top], [ax + wing, top + head], [ax - wing, top + head]] as Array<Graphics.Point2D>);
+                dc.fillRectangle(x, neck, t, Math.round(low).toNumber() - neck);
+            } else {
+                var from = Math.round(top).toNumber();
+                dc.fillRectangle(x, from, t, Math.ceil(low - head).toNumber() - from);
+                dc.fillPolygon([[ax, low], [ax - wing, low - head], [ax + wing, low - head]] as Array<Graphics.Point2D>);
+            }
         }
 
         // A speech bubble (notifications)

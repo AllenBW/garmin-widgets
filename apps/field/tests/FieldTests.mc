@@ -38,7 +38,8 @@ function testFieldDrawsEveryMode(logger as Logger) as Boolean {
         }
     }
     for (var kind = Slots.HEART_RATE; kind <= Slots.HIGH_LOW; kind++) {
-        Test.assertMessage(Slots.label(kind).length() > 0, "slot " + kind + " has a label");
+        // words over every reading but the sun's, which has its icon instead
+        Test.assertMessage((Slots.label(kind).length() > 0) == (Slots.sunIcon(kind) == 0), "slot " + kind + " has a label or the sun");
         Application.Properties.setValue("Slot2", kind);
         view.reloadSettings();
         view.onUpdate(dc);

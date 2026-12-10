@@ -26,6 +26,11 @@ class TodayView extends WatchUi.WatchFace {
     private const ORANGE = 0xFF7A3D;
     private const RED = 0xFF4D4D;
 
+    // The sun icon's size, a share of its line's font height: as tall as the
+    // digits (Lib.Icons.sun is `s` tall, its arrow's tip to its horizon's foot;
+    // 22 px beside 22 px digits at 454)
+    private const SUN_ICON = 0.64;
+
     private var _awake as Boolean = true;
     private var _burnIn as Boolean = false;
 
@@ -59,6 +64,7 @@ class TodayView extends WatchUi.WatchFace {
 
     function onLayout(dc as Dc) as Void {
         var w = dc.getWidth();
+        Lib.Icons.setWidth(w);                   // the sun icon's line weights
         _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (w * 0.048).toNumber(), Graphics.FONT_XTINY);
         _valueFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (w * 0.1).toNumber(), Graphics.FONT_SMALL);
         _lineFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (w * 0.075).toNumber(), Graphics.FONT_TINY);
@@ -218,28 +224,19 @@ class TodayView extends WatchUi.WatchFace {
         _targets = targets;
     }
 
-    // A triangle (up for sunrise, down for sunset), SUNRISE or SUNSET in
-    // `color`, and the time in `textColor`, the whole line centred on (cx, y)
+    // A rising or setting sun (Lib.Icons.sun, never the word) in `color`
+    // beside the time in `textColor`, the pair centred on (cx, y), the icon
+    // about as tall as the digits
     private function drawSunLine(dc as Dc, cx as Number, y as Number, w as Number, isRise as Boolean,
                                  time as String, font as FontType, color as ColorType, textColor as ColorType) as Void {
-        var label = isRise ? "SUNRISE " : "SUNSET ";
-        var tri = (w * 0.03).toNumber();
-        var gap = (w * 0.018).toNumber();
-        var labelW = dc.getTextWidthInPixels(label, font);
-        var timeW = dc.getTextWidthInPixels(time, font);
-        var x = cx - (tri + gap + labelW + timeW) / 2;
-        var half = tri / 2;
-        var mx = x + half;
+        var s = dc.getFontHeight(font) * SUN_ICON;
+        var iconW = s * 1.04;                    // Lib.Icons.sun's horizon, end to end
+        var gap = w * 0.02;
+        var x = cx - (iconW + gap + dc.getTextWidthInPixels(time, font)) / 2.0;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        if (isRise) {
-            dc.fillPolygon([[mx, y - half], [mx - half, y + half], [mx + half, y + half]] as Array<Graphics.Point2D>);
-        } else {
-            dc.fillPolygon([[mx, y + half], [mx - half, y - half], [mx + half, y - half]] as Array<Graphics.Point2D>);
-        }
-        var left = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
-        dc.drawText(x + tri + gap, y, font, label, left);
+        Lib.Icons.sun(dc, x + iconW / 2.0, y.toFloat(), s, isRise);
         dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + tri + gap + labelW, y, font, time, left);
+        dc.drawText(x + iconW + gap, y, font, time, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // An alarm clock (a dial with two hands and two bells) and the number of

@@ -1,0 +1,53 @@
+vessel
+1-key
+    The time, filled like two glasses
+    Each fills to a reading. Free, with no ads.
+    1 The date: hold it for your calendar
+    2 The hours, filled to the temperature
+    3 The minutes, filled to your heart rate
+    4 Next sunrise or sunset
+    5 A bell while an alarm is set
+    6 Temperature: today's low to high
+    7 Heart rate: resting to your max
+2-fill
+    Glasses that fill through the day
+    Hours to the temperature, minutes to your heart rate
+    17:55 · 52°, near today's high; on a run: 148 bpm
+    06:40 · 39°, near today's low; the heart at rest
+    14:38 · 46° and 72 bpm
+    14:38 · always-on: a waterline across each glass
+3-yours
+    Yours to set
+    On the watch or in the phone app
+    up to 3 typefaces as your watch has the fonts
+    8 accents or any, in the face editor on newer watches
+    5 data colours
+    up to 20 readings three at a time
+    Condensed, Sky, Ice | Glasses: heart rate, steps | Foot: watch battery
+    Rajdhani, Rose, Blush | Glasses: Body Battery, stress | Foot: pressure
+    Bionic, Lime, Silver | Glasses: sunrise or sunset, Body Battery | Foot: steps
+    Condensed, Flame, Sand | Glasses: distance walked, heart rate | Foot: stress
+    Bionic, Amber, Bone, as it comes | Glasses: temperature, heart rate | Foot: sunrise or sunset
+4-looks
+    Hold the time for another look
+    Your own and five more, each named where the date is
+    6 looks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    Your settings, named Your look
+    [High visibility, orange]
+    [High visibility, blue]
+    [High visibility, green]
+    [Low light]
+    [A new look each day]
+    [Your settings]
+hero
+    Vessel
+    The time, filled like two glasses.
+    Six looks, three readings, your colours.
+    Free, with no ads.
+settings
+    Look; Typeface; Accent color; Data color; The hours' glass; The minutes' glass; Reading at the foot; Steps shown as; Bedside clock in standby during sleep hours

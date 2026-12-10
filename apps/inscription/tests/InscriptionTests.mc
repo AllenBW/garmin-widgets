@@ -20,35 +20,61 @@ function testInscriptionDrawsEveryMode(logger as Logger) as Boolean {
     view.onLayout(dc);
 
     // Whatever the simulator provides: a start's first frame the time alone,
-    // the legend from the next
+    // the legend's parts into the kept bitmap one a frame from the next
     var started = System.getTimer();
     view.onUpdate(dc);
     logger.debug("awake, the first frame: " + (System.getTimer() - started) + " ms");
     Test.assertMessage(view.timeAt(w / 2, h / 2), "the first frame draws the time");
     Test.assertMessage(view.slotAt((w * 0.075).toNumber(), (h * 0.5).toNumber()) == null, "and no legend yet");
+    for (var f = 0; f < SETTLE; f++) {
+        started = System.getTimer();
+        view.onUpdate(dc);
+        logger.debug("awake, a part a frame: " + (System.getTimer() - started) + " ms");
+    }
+    Test.assertMessage(view.slotAt((w * 0.075).toNumber(), (h * 0.5).toNumber()) == 1, "the legend all there");
     started = System.getTimer();
     view.onUpdate(dc);
-    logger.debug("awake: " + (System.getTimer() - started) + " ms");
+    logger.debug("awake, nothing changed: " + (System.getTimer() - started) + " ms");
+
+    // A wake: its first frame draws the rim as kept, its targets with it
+    view.onEnterSleep();
+    view.onUpdate(dc);
+    view.onExitSleep();
     started = System.getTimer();
     view.onUpdate(dc);
-    logger.debug("awake again, the widths known: " + (System.getTimer() - started) + " ms");
+    logger.debug("a wake's first frame: " + (System.getTimer() - started) + " ms");
+    Test.assertMessage(view.slotAt((w * 0.075).toNumber(), (h * 0.5).toNumber()) == 1, "a wake shows the rim as kept");
+    settle(view, dc);
 
     // Nothing yet; long readings with labels; a one-digit hour; night
     var empty = [["--", "", null, null, 0], ["--", "", null, null, 0], ["--", "", null, null, 0],
                  ["--", "", null, null, 0], ["--", "", null, null, 0]] as Array<Lib.Slots.Reading>;
     view.setState("00", "00", empty, 0, false, false);
-    view.onUpdate(dc);
+    settle(view, dc);
     var odd = [["Mostly", "", null, "?", 0], ["1013", "HPA", null, null, 0], ["112", "", 0.45, "GLU", 0],
                ["18888", "", 1.0, null, 0], ["7:12", "", 0.3, null, 1]] as Array<Lib.Slots.Reading>;
     view.setState("8", "05", odd, 2, true, false);
-    view.onUpdate(dc);
+    settle(view, dc);
     view.setState("23", "59", day(), 1, false, false);
-    view.onUpdate(dc);
+    settle(view, dc);
     // Long words along the bottom step down until they fit (Lib.Slots.word's long and short forms)
     var long = [["46°", "", 0.55, null, 0], ["100", "%", 1.0, null, 0], ["18", "H", null, null, 0],
                 ["1250", "", 0.9, null, 0], ["100", "%", 1.0, null, 0]] as Array<Lib.Slots.Reading>;
     view.setState("10", "10", long, 0, false, false);
-    view.onUpdate(dc);
+    settle(view, dc);
+    // Fewer readings than places: a part left with nothing is wiped, and its target goes
+    // (twice at most: a new minute while it settles reads the watch's own readings over these)
+    for (var t = 0; t < 2; t++) {
+        view.setState("10", "11", [["72", "", 0.32, null, 0]] as Array<Lib.Slots.Reading>, 0, false, false);
+        settle(view, dc);
+        if (view.slotAt((w * 0.925).toNumber(), (h * 0.5).toNumber()) == null) {
+            break;
+        }
+    }
+    Test.assertMessage(view.slotAt((w * 0.925).toNumber(), (h * 0.5).toNumber()) == null, "nothing at three o'clock");
+    Test.assertMessage(view.slotAt((w * 0.075).toNumber(), (h * 0.5).toNumber()) == 1, "the one reading at nine");
+    view.setState("10", "12", long, 0, false, false);
+    settle(view, dc);
 
     // Standby, then the bedside clock with and without an alarm
     view.setAwake(false);
@@ -78,7 +104,7 @@ function testInscriptionTargets(logger as Logger) as Boolean {
     view.onLayout(dc);
     view.setState("14", "38", day(), 1, false, false);
     view.onUpdate(dc);                            // the time alone
-    view.onUpdate(dc);
+    settle(view, dc);
 
     Test.assertEqualMessage(view.slotAt((w * 0.075).toNumber(), (h * 0.5).toNumber()) as Number, 1, "nine o'clock");
     Test.assertEqualMessage(view.slotAt((w * 0.925).toNumber(), (h * 0.5).toNumber()) as Number, 2, "three o'clock");
@@ -122,12 +148,12 @@ function testInscriptionPhoneSettings(logger as Logger) as Boolean {
     var view = new InscriptionView();
     view.onLayout(dc);
     view.onUpdate(dc);
-    view.onUpdate(dc);
+    settle(view, dc);
     Application.Properties.setValue("Style", 0);
     var pridi = new InscriptionView();
     pridi.onLayout(dc);
     pridi.onUpdate(dc);
-    pridi.onUpdate(dc);
+    settle(pridi, dc);
     var id = view.targetAt((w * 0.075).toNumber(), (h * 0.5).toNumber());
     var phone = id != null && id.getType() == Complications.COMPLICATION_TYPE_STRESS;
     id = view.targetAt((w * 0.925).toNumber(), (h * 0.5).toNumber());
@@ -140,6 +166,16 @@ function testInscriptionPhoneSettings(logger as Logger) as Boolean {
     Test.assertMessage(phone, "the phone app's reading at nine o'clock");
     Test.assertMessage(kept, "the other slots at their defaults");
     return true;
+}
+
+// The frames the legend takes to be set at most: into the face's other
+// kept bitmap a few characters a frame, then shown whole
+const SETTLE = 20;
+
+function settle(view as InscriptionView, dc as Dc) as Void {
+    for (var f = 0; f < SETTLE; f++) {
+        view.onUpdate(dc);
+    }
 }
 
 function day() as Array<Lib.Slots.Reading> {

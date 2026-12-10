@@ -16,10 +16,10 @@ module Land {
 
     // The Sun's label, printed in an index contour where it runs straightest:
     // its middle (fractions of the width) and its baseline's angle, degrees
-    // anticlockwise from 3 o'clock; the picture's break is cut to "RISES IN 00H 00M"
-    const LABEL_X = 0.4621;
-    const LABEL_Y = 0.6807;
-    const LABEL_ANGLE = -3.9;
+    // anticlockwise from 3 o'clock; the picture's break is cut to "(sun) 00H 00M"
+    const LABEL_X = 0.4750;
+    const LABEL_Y = 0.7693;
+    const LABEL_ANGLE = 2.9;
 
     // The time's clearing, the same for every minute: the land eases out round a
     // rounded box this far either side of its middle (fractions of the width)

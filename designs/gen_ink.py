@@ -147,8 +147,8 @@ module Lib {{
             return digits * 1000.0 / (TOP[face] - BOTTOM[face]);
         }}
 
-        // Faces some watches lack (the Venu 4 has no Bionic Medium or Roboto
-        // Medium) and the sibling with the same digit height to use instead
+        // Faces some watches lack (the Venu 4 41 mm has no Bionic Medium or
+        // Roboto Medium; the 45 mm has both) and the sibling with the same digit height to use instead
         const SUBSTITUTE = [{", ".join(SUBSTITUTE.get(r[0], "-1") for r in rows)}] as Array<Number>;
         var usableFaces as Array<Number?> = [{", ".join("null" for r in rows)}] as Array<Number?>;
 

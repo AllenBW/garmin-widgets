@@ -2,6 +2,7 @@ import Toybox.ActivityMonitor;
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
@@ -62,6 +63,13 @@ class FieldView extends WatchUi.WatchFace {
     private const FOOTER_SUN = 0;
     private const FOOTER_WEATHER = 1;
     private const FOOTER_OFF = 2;
+
+    // The sun (Lib.Icons.sun) of a sunrise or sunset, as a fraction of the
+    // screen: a slot's in place of its label, its ink about the labels' cap
+    // height; the footer's beside the time (XTINY), about the digits'. Each
+    // is centred on its text's line, where the caps' and digits' middles are
+    private const SUN_SIZE = 0.036;
+    private const FOOTER_SUN_SIZE = 0.048;
 
     // Signals
     private const RAIN_CHANCE = 40;          // percent, within the next 3 hours
@@ -124,6 +132,7 @@ class FieldView extends WatchUi.WatchFace {
 
     function onLayout(dc as Dc) as Void {
         _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (dc.getWidth() * 0.048).toNumber(), Graphics.FONT_XTINY);
+        Lib.Icons.setWidth(dc.getWidth());       // the sun icon's line weights
     }
 
     function reloadSettings() as Void {
@@ -248,7 +257,9 @@ class FieldView extends WatchUi.WatchFace {
         dc.drawText(cx, (h * 0.452).toNumber(), Graphics.FONT_NUMBER_MEDIUM, timeString(), center);
         _timeBox = [cx, (h * 0.452).toNumber(), (w * 0.3).toNumber(), (h * 0.11).toNumber()];
 
-        // Three slots, 118 px apart at 454: condensed label over a SMALL value
+        // Three slots, 118 px apart at 454: condensed label over a SMALL value;
+        // a sunrise or sunset has a rising or setting sun in the label's place
+        // and colour, about the labels' cap height, never the word
         var xs = [w * 0.24, w * 0.5, w * 0.76];
         var labelY = (h * 0.655).toNumber();
         var valueY = (h * 0.735).toNumber();
@@ -257,7 +268,12 @@ class FieldView extends WatchUi.WatchFace {
             var kind = _slots[i];
             var x = xs[i].toNumber();
             dc.setColor(_label, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, labelY, _labelFont, Slots.label(kind), center);
+            var sun = Slots.sunIcon(kind);
+            if (sun != 0) {
+                Lib.Icons.sun(dc, x.toFloat(), labelY.toFloat(), w * SUN_SIZE, sun > 0);
+            } else {
+                dc.drawText(x, labelY, _labelFont, Slots.label(kind), center);
+            }
             dc.setColor(Slots.color(kind), Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, valueY, Graphics.FONT_SMALL, slotValue(i, kind), center);
             boxes.add([x, (labelY + valueY) / 2, (w * 0.13).toNumber(), (h * 0.10).toNumber()]);
@@ -565,9 +581,9 @@ class FieldView extends WatchUi.WatchFace {
         return weather;
     }
 
-    // The next sun event only ("▲ 6:52" before sunrise, "▼ 17:41" during the
-    // day), with the moon's phase beside it while the sun is down. Centred on
-    // cx. The triangle is drawn, since the system fonts have no arrow glyphs.
+    // The next sun event only (a rising sun and "6:52" before sunrise, a
+    // setting one and "17:41" during the day), with the moon's phase beside
+    // it while the sun is down. Centred on cx.
     private function drawSunFooter(dc as Dc, cx as Number, y as Number, w as Number,
                                    textColor as ColorType, riseColor as ColorType, setColor as ColorType) as Void {
         var next = nextSun();
@@ -577,34 +593,35 @@ class FieldView extends WatchUi.WatchFace {
         var night = next[0];
         var font = Graphics.FONT_XTINY;
         var text = Lib.Fmt.clock(next[1]);
-        var tri = (w * 0.026).toNumber();
+        var s = w * FOOTER_SUN_SIZE;
         var gap = (w * 0.018).toNumber();
         var moonR = (w * 0.022).toNumber();
         var moonSpace = night ? (2 * moonR + (w * 0.03).toNumber()) : 0;
-        var x = cx - (moonSpace + tri + gap + dc.getTextWidthInPixels(text, font)) / 2;
+        var x = cx - (moonSpace + sunWidth(s) + gap + dc.getTextWidthInPixels(text, font)) / 2;
         if (night) {
             Lib.Moon.draw(dc, x + moonR, y, moonR, Lib.Moon.phase(), GRAY, DIM);
             x += moonSpace;
         }
-        drawSunTime(dc, x, y, night, text, tri, gap, font, night ? riseColor : setColor, textColor);
+        drawSunTime(dc, x, y, night, text, s, gap, font, night ? riseColor : setColor, textColor);
     }
 
-    // A triangle (up for sunrise, down for sunset) and a time, left-aligned
-    // at x and centred on y. Returns the width drawn.
+    // Lib.Icons.sun's width at size s: its horizon, end to end
+    private function sunWidth(s as Float) as Number {
+        return Math.ceil(s * 1.04).toNumber();
+    }
+
+    // A sun, rising for a sunrise and setting for a sunset (Lib.Icons.sun,
+    // size s), and the time, never the word; left-aligned at x and centred
+    // on y. Returns the width drawn.
     private function drawSunTime(dc as Dc, x as Number, y as Number, isRise as Boolean, text as String,
-                                 tri as Number, gap as Number, font as FontType,
-                                 triColor as ColorType, textColor as ColorType) as Number {
-        var half = tri / 2;
-        var mx = x + half;
-        dc.setColor(triColor, Graphics.COLOR_TRANSPARENT);
-        if (isRise) {
-            dc.fillPolygon([[mx, y - half], [mx - half, y + half], [mx + half, y + half]] as Array<Graphics.Point2D>);
-        } else {
-            dc.fillPolygon([[mx, y + half], [mx - half, y - half], [mx + half, y - half]] as Array<Graphics.Point2D>);
-        }
+                                 s as Float, gap as Number, font as FontType,
+                                 iconColor as ColorType, textColor as ColorType) as Number {
+        var iw = sunWidth(s);
+        dc.setColor(iconColor, Graphics.COLOR_TRANSPARENT);
+        Lib.Icons.sun(dc, x + iw / 2.0, y.toFloat(), s, isRise);
         dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + tri + gap, y, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        return tri + gap + dc.getTextWidthInPixels(text, font);
+        dc.drawText(x + iw + gap, y, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        return iw + gap + dc.getTextWidthInPixels(text, font);
     }
 
     // ------------------------------------------------------------- always-on
@@ -654,10 +671,10 @@ class FieldView extends WatchUi.WatchFace {
         if (next != null) {
             var font = Graphics.FONT_XTINY;
             var text = Lib.Fmt.clock(next[1]);
-            var tri = (w * 0.02).toNumber();
+            var s = w * FOOTER_SUN_SIZE;
             var gap = (w * 0.018).toNumber();
-            var x = cx - (tri + gap + dc.getTextWidthInPixels(text, font)) / 2;
-            drawSunTime(dc, x, (h * 0.72).toNumber() + off[1], next[0], text, tri, gap, font, DIM, DIM);
+            var x = cx - (sunWidth(s) + gap + dc.getTextWidthInPixels(text, font)) / 2;
+            drawSunTime(dc, x, (h * 0.72).toNumber() + off[1], next[0], text, s, gap, font, DIM, DIM);
         }
     }
 

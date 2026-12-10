@@ -19,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # run with -I
 from PIL import Image, ImageDraw  # noqa: E402
 from preview_faces import (BEDSIDE, DATA, SS, Face, accent_color, bell, data_color, digit_font, font, glyph_mask,  # noqa: E402
-                           options, outline_of, paint, reading, rgb, scale, word)
+                           options, outline_of, paint, reading, rgb, scale, sun, word)
 
 L = dict(
     digits=0.250, aod_digits=0.235,   # each row's digit height
@@ -30,6 +30,8 @@ L = dict(
     word_track=0.008,                 # in a word and the date
     tight_track=0.004,                # in a word, when the legend would not fit
     word_gap=0.022,                   # between a value and its word
+    sun=1.0, sun_room=1.1,            # the small sun before a sunrise or sunset, and the room it takes, in the legend's em
+    sun_gap=0.012,                    # from it to the time
     word_space=0.013,                 # between the words of a name ("BODY BATT")
     separator_gap=0.024, tight_gap=0.0145,   # either side of the dot between bottom readings, and closed up
     beads=72, bead_radius=0.372, bead_size=0.9, bead=0.30,   # the beaded rim: a dot every 5°
@@ -54,11 +56,14 @@ def item(kind, night, level, value_c, word_c, px, tight=False):
     value, unit = value.upper(), unit.upper()
     if not unit and len(value) > 1 and value.endswith("°"):
         value, unit = value[:-1], "°"
-    name = word(kind, night, level != LONG) if level < BARE else ""
+    name = word(kind, night, level != LONG) if level < BARE and kind != "sun" else ""
     track = px(L["tight_track"] if tight else L["word_track"])
-    first = bool(name) and kind in ("sun", "app", "vo2")      # "SUNSET 19:22", as Lib.Slots.word has it
+    first = bool(name) and kind in ("app", "vo2")      # another app's label first, as Lib.Slots.word has it
     runs = [(name, word_c, track, 0, px(L["word_space"]))] if first else []
-    runs.append((value, value_c, px(L["value_track"]), px(L["word_gap"]) if first else 0, 0))
+    if kind == "sun":    # no word: a small sun, rising at night, setting by day (InscriptionView.item)
+        runs.append((SUN_RISE if night else SUN_SET, value_c, 0, 0, 0))
+    gap = px(L["word_gap"]) if first else (px(L["sun_gap"]) if kind == "sun" else 0)
+    runs.append((value, value_c, px(L["value_track"]), gap, 0))
     if unit:
         runs.append((unit, value_c, px(L["value_track"]), 0, 0))
     if name and not first:
@@ -66,9 +71,15 @@ def item(kind, night, level, value_c, word_c, px, tight=False):
     return runs
 
 
+SUN_RISE, SUN_SET = "\u2191", "\u2193"     # stand-ins for the sun in a run, as InscriptionView's
+EM = [0.0]                                  # the legend's em, supersampled px, as render sets it
+
+
 def width(face, f, ch, run):
     """A character's width in a run; a space set to make the run's own gap
     (InscriptionView.width)."""
+    if ch in (SUN_RISE, SUN_SET):
+        return EM[0] * L["sun_room"]
     if run[4] and ch == " ":
         return run[4] - 2 * run[2]
     return face.width(f, ch)
@@ -100,11 +111,22 @@ def legend(face, f, runs, angle, bottom=False):
                 continue
             size = int(f.size * 1.8)
             g = Image.new("L", (size, size), 0)
-            ImageDraw.Draw(g).text((size / 2, size / 2), ch, font=f, fill=255, anchor="mm")
+            if ch in (SUN_RISE, SUN_SET):    # Lib.Icons.sun, turned with the text
+                icon = Image.new("RGB", (size, size), 0)
+                sun(_Mask(ImageDraw.Draw(icon), face.size), size / 2, size / 2, EM[0] * L["sun"], 0xFFFFFF, ch == SUN_RISE)
+                g = icon.convert("L")
+            else:
+                ImageDraw.Draw(g).text((size / 2, size / 2), ch, font=f, fill=255, anchor="mm")
             g = g.rotate(-(math.degrees(a) + (180 if bottom else 0)), resample=Image.BICUBIC)
             face.img.paste(Image.new("RGB", (size, size), rgb(color)),
                            (int(c + r * math.sin(a) - size / 2), int(c - r * math.cos(a) - size / 2)), g)
     return total
+
+
+class _Mask:
+    """What preview_faces' icon shapes draw on: here a glyph's mask"""
+    def __init__(self, d, size):
+        self.d, self.size = d, size
 
 
 def ink_centred(face, f, text, cx, mid):
@@ -161,6 +183,7 @@ def render(path, mode="day", size=454, st=None, date="SATURDAY · 31 OCTOBER"):
 
     # The date across the top (its short form if too long), the bell at twelve
     lf = font("PridiRegular" if st["style"] == 0 else "RobotoCondensedBold", L["aod_legend_em" if thin else "legend_em"], size)
+    EM[0] = px(L["aod_legend_em" if thin else "legend_em"])
     date_c = scale(accent, L["aod_date"]) if thin else accent
     runs = [(date, date_c, px(L["word_track"]), 0, 0)]
     if runs_length(face, lf, runs) > math.radians(L["date_span"]) * r:

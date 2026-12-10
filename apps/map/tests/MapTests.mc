@@ -297,9 +297,9 @@ function testMapScene(logger as Logger) as Boolean {
     }
     Test.assertMessage(Scene.moon(0.0, 0.0, 100.0, 0.01, 0.0) == null, "a new Moon is only its rim");
     Test.assertMessage(Scene.clock(38220, true).equals("10:37") && Scene.clock(57900, false).equals("4:05") && Scene.clock(300, false).equals("12:05"), "the clock");
-    Test.assertMessage(Scene.label(false, "16:48").equals("SETS 16:48") && Scene.label(true, "07:23").equals("RISES 07:23"), "the Sun's label");
-    // the label in its contour: below the time, inside the Sun's band (0.68
-    // down since its break holds the count, RISES IN 00H 00M)
+    // the label in its contour: below the time, inside the Sun's band (0.77
+    // down, its break cut for the sun icon and the count; 0.68 while it was
+    // cut for the count in words, too long for a contour lower down)
     Test.assertMessage(Land.LABEL_Y > 0.62 && Land.LABEL_Y < 0.85 && Land.LABEL_ANGLE.abs() < 45.0, "the label near the bottom, reading across");
     return true;
 }
@@ -498,13 +498,15 @@ function testMapLastChanged(logger as Logger) as Boolean {
 // owner, 2026-11-26), in whole minutes rounded down: at the minute's
 // boundaries, as the day's sunset passes, and after it to tomorrow's
 // sunrise; the clock time is the other choice (designs/preview_map.py
-// --values: sunset 16:48:45, sunrise 07:23:06 on the sample day)
+// --values: sunset 16:48:45, sunrise 07:23:06 on the sample day). The
+// label is the number only; a rising or setting sun beside it says which
+// (sun.nextIsRise), never the words (the owner, 2026-11-29)
 (:test)
 function testMapSunCountdown(logger as Logger) as Boolean {
-    Test.assertMessage(Scene.countdown(false, 22305).equals("SETS IN 6H 11M") && Scene.countdown(true, 2520).equals("RISES IN 42M")
-                       && Scene.countdown(false, 3600).equals("SETS IN 1H 0M") && Scene.countdown(false, 3599).equals("SETS IN 59M")
-                       && Scene.countdown(false, 60).equals("SETS IN 1M") && Scene.countdown(false, 59).equals("SETS NOW")
-                       && Scene.countdown(true, 0).equals("RISES NOW") && Scene.countdown(true, -5).equals("RISES NOW"), "the words");
+    Test.assertMessage(Scene.countdown(22305).equals("6H 11M") && Scene.countdown(2520).equals("42M")
+                       && Scene.countdown(3600).equals("1H 0M") && Scene.countdown(3599).equals("59M")
+                       && Scene.countdown(60).equals("1M") && Scene.countdown(59).equals("NOW")
+                       && Scene.countdown(0).equals("NOW") && Scene.countdown(-5).equals("NOW"), "the count");
     var dc = MapTest.screen();
     var view = new MapView();
     view.onLayout(dc);
@@ -512,9 +514,10 @@ function testMapSunCountdown(logger as Logger) as Boolean {
     view.setAwake(true);
     var d = MapTest.DEC15;
     // hh:mm on the sample day (minutes past midnight), what the label says
-    var at = [[10 * 60 + 37, "SETS IN 6H 11M"], [15 * 60 + 48, "SETS IN 1H 0M"], [15 * 60 + 49, "SETS IN 59M"],
-              [16 * 60 + 47, "SETS IN 1M"], [16 * 60 + 48, "SETS NOW"], [16 * 60 + 49, "RISES IN 14H 34M"],
-              [23 * 60 + 59, "RISES IN 7H 24M"], [7 * 60 + 20, "RISES IN 2M"], [7 * 60 + 21, "RISES IN 1M"]] as Array<Array>;
+    // and whether the sun beside it rises
+    var at = [[10 * 60 + 37, "6H 11M", false], [15 * 60 + 48, "1H 0M", false], [15 * 60 + 49, "59M", false],
+              [16 * 60 + 47, "1M", false], [16 * 60 + 48, "NOW", false], [16 * 60 + 49, "14H 34M", true],
+              [23 * 60 + 59, "7H 24M", true], [7 * 60 + 20, "2M", true], [7 * 60 + 21, "1M", true]] as Array<Array>;
     for (var i = 0; i < at.size(); i++) {
         var t = d + (at[i][0] as Number) * 60;
         view.setMoment(t, d, -18000, 39.1, -77.6, true, true);
@@ -523,12 +526,14 @@ function testMapSunCountdown(logger as Logger) as Boolean {
         var said = view.sunLabel();
         var want = at[i][1] as String;
         Test.assertMessage(said != null && said.equals(want), (at[i][0] as Number).toString() + ": " + said + ", not " + want);
+        var s = view.sun;
+        Test.assertMessage(s != null && s.nextIsRise == (at[i][2] as Boolean), (at[i][0] as Number).toString() + ": the sun's way");
     }
     view.setMoment(d + 38220, d, -18000, 39.1, -77.6, true, true);
     view.setClockLabel(true);
     view.onUpdate(dc);
     view.onUpdate(dc);
-    Test.assertMessage("SETS 16:48".equals(view.sunLabel()), "the clock time, the other choice: " + view.sunLabel());
+    Test.assertMessage("16:48".equals(view.sunLabel()), "the clock time, the other choice: " + view.sunLabel());
     view.setClockLabel(false);
     view.setMoment(d + 38220, d, -18000, 39.1, -77.6, false, true);
     view.onUpdate(dc);

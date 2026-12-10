@@ -116,6 +116,7 @@ class OverlapView extends WatchUi.WatchFace {
     // Fonts
     private var _w as Number = 454;
     private var _hoursEm as Float = 0.0;
+    private var _face as Number = Lib.Ink.BIONIC_BOLD;   // the time's face as drawn: the style's, or the nearest the watch has
     private var _minutesEm as Float = 0.0;
     private var _hoursFont as FontType = Graphics.FONT_NUMBER_HOT;
     private var _minutesFont as FontType = Graphics.FONT_NUMBER_HOT;
@@ -242,6 +243,7 @@ class OverlapView extends WatchUi.WatchFace {
 
     private function makeFonts() as Void {
         var face = Lib.Ink.resolve(FACES[_style]);   // the nearest face a watch without this one has
+        _face = face;                                 // and measured with the same face as drawn (Lib.Ink.resolve)
         _hoursEm = Lib.Ink.em(face, _w * HOURS_DIGITS);
         _minutesEm = Lib.Ink.em(face, _w * MINUTES_DIGITS);
         _hoursFont = Lib.Ink.font(face, _hoursEm, Graphics.FONT_NUMBER_HOT);
@@ -384,7 +386,7 @@ class OverlapView extends WatchUi.WatchFace {
     private function draw(dc as Dc, ox as Number, oy as Number, thin as Boolean) as Void {
         var w = _w;
         var h = dc.getHeight();
-        var face = FACES[_style];
+        var face = _face;
         var dim = _night ? NIGHT : 1.0;
         var bedside = thin && _asleep;
         var hoursColor = mix(_data, thin ? AOD_HOURS : (_big ? BIG_HOURS_DATA : HOURS_DATA), _accent, HOURS_ACCENT);

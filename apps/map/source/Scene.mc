@@ -109,18 +109,23 @@ module Scene {
         return hour.format(is24 ? "%02d" : "%d") + ":" + ((secs / 60) % 60).format("%02d");
     }
 
-    // The Sun's label: its next rising or setting, `at` on the clock
-    function label(rises as Boolean, at as String) as String {
-        return (rises ? "RISES " : "SETS ") + at;
-    }
-
     // The Sun's label as a count (the default, the owner 2026-11-26: "the
     // sunset time requires users to do the math"): how long until its next
     // rising or setting, `secs` from now, in whole minutes rounded down so it
-    // never says 0M early ("SETS IN 6H 11M", "RISES IN 42M"), NOW in the last
-    function countdown(rises as Boolean, secs as Number) as String {
-        return (rises ? "RISES " : "SETS ") + ((secs < 60) ? "NOW" : "IN " + span(secs));
+    // never says 0M early ("6H 11M", "42M"), NOW in the last. The label is
+    // only the number: a rising or setting sun (Lib.Icons.sun) beside it says
+    // which, never the words (the owner, 2026-11-29)
+    function countdown(secs as Number) as String {
+        return (secs < 60) ? "NOW" : span(secs);
     }
+
+    // The sun icon beside the label: its size, a share of the label's em,
+    // the digits' cap height (Lib.Icons.sun is `s` tall, its arrow's tip to its
+    // horizon's foot; the capitals are 0.73 em), and the gap between them.
+    // designs/gen_terrain.py's MAP_EMS cuts the land's break to these
+    const SUN_ICON = 0.75;
+    const SUN_LIFT = 0.14;       // the capitals' middle above the label's: its words are centred on their line, not their capitals
+    const SUN_GAP = 0.016;
 
     // A span in hours and minutes, rounded down: "6H 11M", "1H 0M", "42M"
     function span(secs as Number) as String {

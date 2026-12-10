@@ -198,11 +198,12 @@ module Lib {
         }
 
         // The word that names a reading when it is set as text, after its
-        // value ("72 BPM", "8412 STEPS"), or before it for the sun
-        // ("SUNSET 19:22"); `short` gives a shorter whole word, or a
-        // familiar one, for a tight spot ("81% BATT", "64 BODY"), never a
-        // cryptic abbreviation. "" where the unit says it ("5280FT").
-        // Other apps' readings use their label.
+        // value ("72 BPM", "8412 STEPS"); `short` gives a shorter whole
+        // word, or a familiar one, for a tight spot ("81% BATT", "64 BODY"),
+        // never a cryptic abbreviation. "" where the unit says it
+        // ("5280FT"), and "" for the sun: a sunrise or sunset is a small
+        // rising or setting sun (Lib.Icons.sun) beside the time, never the
+        // word (the owner, 2026-11-29). Other apps' readings use their label.
         function word(kind as Number, reading as Reading, short as Boolean) as String {
             var words = null;
             switch (kind) {
@@ -217,7 +218,7 @@ module Lib {
                 case INTENSITY:     words = ["ACTIVE MIN", "MIN"]; break;
                 case PULSE_OX:      words = ["SPO2", "SPO2"]; break;
                 case BREATH:        words = ["BRPM", "BRPM"]; break;
-                case SUN:           words = (reading[4] > 0) ? ["SUNRISE", "SUNRISE"] : ["SUNSET", "SUNSET"]; break;
+                case SUN:           words = ["", ""]; break;
                 case NOTIFICATIONS: words = ["ALERTS", "ALERTS"]; break;
                 case RECOVERY:      words = ["RECOVERY", "REST"]; break;
                 case SLEEP:         words = ["SLEEP", "SLEEP"]; break;

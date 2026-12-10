@@ -69,8 +69,9 @@ function testKinds(logger as Logger) as Boolean {
         Test.assertMessage(Lib.Slots.word(kind, r, true).length() <= Lib.Slots.word(kind, r, false).length(), "a short word is no longer");
     }
     Test.assertEqualMessage(Lib.Slots.word(Lib.Slots.HEART, ["72", "", null, null, 0], false), "BPM", "heart rate's word");
-    Test.assertEqualMessage(Lib.Slots.word(Lib.Slots.SUN, ["7:12", "", null, null, 1], false), "SUNRISE", "a sunrise");
-    Test.assertEqualMessage(Lib.Slots.word(Lib.Slots.SUN, ["19:22", "", null, null, 0], true), "SUNSET", "a sunset: a whole word even when short");
+    // the sun has no word, on any face: its icon says it (the owner, 2026-11-29)
+    Test.assertEqualMessage(Lib.Slots.word(Lib.Slots.SUN, ["7:12", "", null, null, 1], false), "", "a sunrise: no word");
+    Test.assertEqualMessage(Lib.Slots.word(Lib.Slots.SUN, ["19:22", "", null, null, -1], true), "", "a sunset: no word");
     Test.assertEqualMessage(Lib.Slots.word(Lib.Slots.BATTERY, ["81", "%", null, null, 0], true), "BATT", "the battery, short");
     Test.assertEqualMessage(Lib.Slots.word(Lib.Slots.ALTITUDE, ["5280", "FT", null, null, 0], false), "", "the unit says it");
     Test.assertEqualMessage(Lib.Slots.word(Lib.Slots.OTHER, ["112", "", null, "GLU", 0], true), "GLU", "another app's label");
@@ -103,6 +104,14 @@ function testBarometerAndWeather(logger as Logger) as Boolean {
     for (var way = -1; way <= 1; way++) {
         Lib.Icons.draw(dc, Lib.Slots.PRESSURE, 30.0, 30.0, 18.0, 0xFFFFFF, false, way, 80);
         Lib.Icons.trend(dc, 30.0, 30.0, 18.0, way, 0.0, 1.0, 1.0, 0.0);
+    }
+    // the sun at every size the faces draw it (12 px in Vessel's standby
+    // on a 360 px watch to 27 px in the Terrain faces' line), both ways,
+    // on whole and half pixels
+    for (var s = 12; s <= 27; s++) {
+        Lib.Icons.sun(dc, 30.0, 30.0, s.toFloat(), true);
+        Lib.Icons.sun(dc, 30.5, 29.5, s.toFloat(), false);
+        Lib.Icons.draw(dc, Lib.Slots.SUN, 30.0, 30.0, s.toFloat(), 0xFFB020, false, (s % 2 == 0) ? 1 : -1, 80);
     }
     return true;
 }
@@ -169,6 +178,13 @@ function testVesselDrawsEveryMode(logger as Logger) as Boolean {
     var odd = [["112", "", 0.45, "GLU", 0], ["1013", "HPA", null, null, 0], ["Mostly", "", null, "?", 0]]
               as Array<Lib.Slots.Reading>;
     view.setState("8", "05", odd, 1, true, false);
+    view.onUpdate(dc);
+    // the foot's sun (the third reading by default): a rising or a setting sun before the time, no word
+    var dawn = [["46°", "", 0.55, null, 0], ["72", "", 0.32, null, 0], ["7:12", "", 0.10, null, 1]] as Array<Lib.Slots.Reading>;
+    view.setState("6", "40", dawn, 0, true, false);
+    view.onUpdate(dc);
+    var dusk = [["46°", "", 0.55, null, 0], ["72", "", 0.32, null, 0], ["19:22", "", 0.62, null, -1]] as Array<Lib.Slots.Reading>;
+    view.setState("14", "38", dusk, 0, false, false);
     view.onUpdate(dc);
 
     // Press targets: the readings open their complications, the date the

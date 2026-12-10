@@ -266,15 +266,29 @@ def lungs(f, cx, cy, s, c):
 
 
 def sun(f, cx, cy, s, c, rise=False):
-    hy = cy + s * 0.36
-    r = s * 0.3
-    f.d.pieslice((cx - r, hy - r, cx + r, hy + r), 180, 360, fill=rgb(c))
-    f.d.line([(cx - s * 0.52, hy), (cx + s * 0.52, hy)], fill=rgb(c), width=lw(f, 2.5))
-    k = s * 0.26
-    near = hy - r - s * 0.12
-    far = near - s * 0.3
-    pts = [(cx - k, near), (cx, far), (cx + k, near)] if rise else [(cx - k, far), (cx, near), (cx + k, far)]
-    f.d.line(pts, fill=rgb(c), width=lw(f), joint="curve")
+    """Lib.Icons.sun: the sun half risen on its horizon under an arrow, up
+    for sunrise, down for sunset, the arrow at least 2 px (on the watch)
+    clear of the sun; the horizon and the shaft whole pixels thick. cx, cy
+    and s in supersampled px."""
+    k = SS
+    t = max(2, round(s / k * 0.12)) * k                 # the horizon's and the shaft's thickness
+    base = round((cy + s * 0.5) / k) * k                # the horizon's foot
+    hy = base - t
+    x = math.floor((cx - t / 2) / k + 0.5) * k          # the shaft's left
+    ax = x + t / 2
+    r = s * 0.29
+    f.d.pieslice((ax - r, hy - r, ax + r, hy + r), 180, 360, fill=rgb(c))
+    f.d.rectangle((round((cx - s * 0.52) / k) * k, hy, round((cx + s * 0.52) / k) * k - 1, base - 1), fill=rgb(c))
+    top = cy - s * 0.5
+    low = hy - r - max(2 * k, s * 0.13)                  # the arrow's foot
+    head = (low - top) * 0.55
+    wing = s * 0.29
+    if rise:
+        f.d.polygon([(ax, top), (ax + wing, top + head), (ax - wing, top + head)], fill=rgb(c))
+        f.d.rectangle((x, top + head - k / 2, x + t - 1, low - 1), fill=rgb(c))
+    else:
+        f.d.rectangle((x, top, x + t - 1, low - head + k / 2 - 1), fill=rgb(c))
+        f.d.polygon([(ax, low), (ax - wing, low - head), (ax + wing, low - head)], fill=rgb(c))
 
 
 def bubble(f, cx, cy, s, c):
@@ -374,15 +388,14 @@ def draw_value(face, x, y, f, fu, value, unit, color, unit_color, align):
 # Each kind's word when set as text (Lib.Slots.word)
 WORDS = dict(heart="BPM", steps="STEPS", battery="BATTERY", body="BODY BATT", stress="STRESS", temp="TEMP",
              calories="CAL", floors="FLOORS", intensity="ACTIVE MIN", altitude="", pulseox="SPO2", breath="BRPM",
-             sun="SUNSET", notes="ALERTS", recovery="RECOVERY", vo2="VO2", sleep="SLEEP", pressure="", calendar="NEXT",
+             sun="", notes="ALERTS", recovery="RECOVERY", vo2="VO2", sleep="SLEEP", pressure="", calendar="NEXT",
              app="GLU")
 SHORT = dict(WORDS, battery="BATT", body="BODY", intensity="MIN", recovery="REST")
 
 
 def word(kind, night, short=False):
-    """Lib.Slots.word for a kind's sample (the sun: sunset by day, sunrise at night)."""
-    if kind == "sun":
-        return "SUNRISE" if night else "SUNSET"
+    """Lib.Slots.word for a kind's sample: none for the sun, whose small
+    rising or setting sun says it (Lib.Icons.sun; the owner, 2026-11-29)."""
     return (SHORT if short else WORDS)[kind]
 
 

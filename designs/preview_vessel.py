@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # run with -I
 from preview_faces import (BEDSIDE, DATA, QUIET, SS, Face, LABELS, accent_color, band, data_color, bell, digit_font, draw_icon,
-                           font, glyph_mask, options, outline_of, paint, place, reading, rgb, scale, spaced, word)
+                           font, glyph_mask, options, outline_of, paint, place, reading, rgb, scale, spaced, sun, word)
 
 L = dict(
     digits=0.285, aod_digits=0.270,   # each row's digit height
@@ -30,6 +30,7 @@ L = dict(
     date_y=0.112, date_em=0.050, track=0.007,   # the date's and the foot's
     date=0.85, aod_date=0.55,         # their share of the data colour
     foot_y=0.870,
+    foot_sun=0.95, foot_sun_gap=0.014,   # the foot's small sun, in the foot's em, and the gap from it to the time
     bell_gap=0.048,                   # from the date's end to the alarm bell's centre
     night=0.85,                       # the colours after sunset
 )
@@ -118,11 +119,20 @@ def render(path, mode="day", size=454, st=None):
         value, unit, _ = reading(kind, night)
         text = value + unit
         wd = LABELS.get(kind) or word(kind, night)
-        if kind in ("sun", "app", "vo2"):
+        if kind in ("app", "vo2"):
             text = (wd + " " + text) if wd else text
         elif wd:
             text = text + " " + wd
-        spaced(face, ax, face.px(L["foot_y"]), df, text, quiet, face.px(L["track"]))
+        fy, track = face.px(L["foot_y"]), face.px(L["track"])
+        if kind == "sun":    # a small rising or setting sun before the time, never the word
+            s = face.px(L["date_em"] * L["foot_sun"])
+            room = s * 1.04 + face.px(L["foot_sun_gap"])
+            tw = sum(face.width(df, ch) for ch in text) + track * (len(text) - 1)
+            left = ax - (room + tw) / 2
+            sun(face, left + s * 0.52, fy, s, quiet, rise=night)
+            spaced(face, left + room, fy, df, text, quiet, track, anchor="l")
+        else:
+            spaced(face, ax, fy, df, text, quiet, track)
     return face.done(path)
 
 

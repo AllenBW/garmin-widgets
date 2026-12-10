@@ -8,13 +8,13 @@ field
     4 Three readings of your choice
     5 The Sun, where it is now
     6 The time: hold it for another look
-    7 The next sunset or sunrise
+    7 Next sunset or sunrise, by its sun
 2-day
     The ring is your day
     Noon at the top, daylight in colour, the dot is the Sun
     Morning: the Sun climbs toward noon
     Afternoon: the arc ahead is the light left
-    Night: the next sunrise, and the Moon
+    Night: the Moon, and the next sunrise by its sun
     Always-on: dim, shifted a little each minute
 3-yours
     Yours to set
@@ -50,7 +50,7 @@ field
 5-readings
     Three places, up to 13 readings
     Choose each one, on the watch or in the phone app
-    Left: stress
+    Left: sunrise, with its sun icon
     Middle: today's high and low
     Right: sleep score, on newer watches
     As it comes: heart rate, steps, Body Battery

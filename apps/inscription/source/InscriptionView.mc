@@ -139,9 +139,45 @@ class InscriptionView extends WatchUi.WatchFace {
     // The beaded rim's dots, worked out once: x, y about the centre
     private var _beads as Array<Float> = [] as Array<Float>;
 
+    // Awake, the legend (the date and the five readings) is kept in a
+    // full-screen bitmap from the graphics pool, and set again only when
+    // what it shows changes: into a second one, a few characters a frame,
+    // the two swapped when it is whole. Set round the rim a character at a
+    // time it was a few hundred ms of the watch's time, every update. The
+    // beads, the time and the bell are drawn straight to the screen. (Full
+    // screen, because the simulator sets radial text in a smaller bitmap
+    // with less ink, and the store's pictures are the simulator's.)
+    // The parts, and where each is centred
+    enum Part { DATE, BOTTOM, LEFT, RIGHT }
+    private const PARTS = 4;
+    private const CENTRES = [0.0, 180.0, 270.0, 90.0] as Array<Float>;
+    // Characters set a frame, fewer in the first, which also lays the
+    // legend out: about a ms each on the watch, so the legend of some 60 is
+    // whole in four frames, each under 300 ms on tools/estimate.sh
+    private const FIRST = 10;
+    private const CHARS = 24;
+    // A part laid out: its runs, its length along the rim, and along the
+    // bottom its three items and the gap either side of their dots
+    typedef Laid as [Array<Run>, Float, Array<Array<Run>>?, Float];
+    private var _canvases as Array<Graphics.BufferedBitmap?> = [null, null] as Array<Graphics.BufferedBitmap?>;   // shown, being set
+    private var _pool as Boolean = true;         // false: no room for them, all drawn straight to the screen
+    private var _keys as Array<String> = ["", "", "", ""] as Array<String>;   // what each part should show
+    private var _stale as Boolean = true;        // the keys to be worked out again
+    private var _shows as Array<String> = ["", "", "", ""] as Array<String>;   // what the shown bitmap shows ("": nothing)
+    private var _rim as Array<Array<Number>> = [] as Array<Array<Number>>;   // and its press targets
+    private var _setting as Array<String>? = null;   // what the other is being set to show
+    private var _laid as Array<Laid> = [] as Array<Laid>;   // its parts, laid out
+    private var _set as Number = 0;              // the characters set in it so far
+    private var _era as Number = 0;              // the settings and the fonts it is set with: the shown one stays up until the next is set
+    // This draw's colours: the data, the accent, the values, the words, the date
+    private var _paint as Array<Number> = [0, 0, 0, 0, 0] as Array<Number>;
+    private var _thin as Boolean = false;        // this draw is standby's
+    private var _named as Boolean = false;       // the look's name in the date's place
+
     private var _awake as Boolean = true;
     private var _burnIn as Boolean = false;
     private var _lit as Boolean = false;         // a lit frame drawn since the start
+    private var _woke as Boolean = false;        // the next lit frame is a wake's first
 
     // The once-a-minute state
     private var _minute as Number = -1;
@@ -193,6 +229,9 @@ class InscriptionView extends WatchUi.WatchFace {
             makeFonts();
         }
         _minute = -1;
+        _era += 1;
+        _setting = null;
+        _stale = true;
     }
 
     // Follow the readings, so other apps' keep coming
@@ -263,6 +302,9 @@ class InscriptionView extends WatchUi.WatchFace {
             beads.add((-r * Math.cos(a)).toFloat());
         }
         _beads = beads;
+        _era += 1;
+        _setting = null;
+        _stale = true;
     }
 
     private function makeFonts() as Void {
@@ -286,14 +328,7 @@ class InscriptionView extends WatchUi.WatchFace {
             return;
         }
         _minute = clock.min;
-        var hour = clock.hour;
-        var settings = System.getDeviceSettings();
-        if (!settings.is24Hour) {
-            hour = hour % 12;
-            hour = (hour == 0) ? 12 : hour;
-        }
-        _hours = settings.is24Hour ? hour.format("%02d") : hour.toString();
-        _minutes = clock.min.format("%02d");
+        setTime(clock, Lib.Device.settings());   // getDeviceSettings is 27 ms a call on the fēnix 8: once for all
         var info = Time.Gregorian.info(Time.now(), Time.FORMAT_LONG);
         _date = (info.day_of_week + " · " + info.day + " " + info.month).toUpper();
         info = Time.Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
@@ -307,6 +342,26 @@ class InscriptionView extends WatchUi.WatchFace {
         var next = Lib.Sun.next(Lib.Sun.today());
         _night = next != null && next[0];
         _asleep = sleeping(clock.hour * 3600 + clock.min * 60);
+        sample();
+        _stale = true;
+    }
+
+    private function setTime(clock as System.ClockTime, settings as System.DeviceSettings) as Void {
+        var hour = clock.hour;
+        if (!settings.is24Hour) {
+            hour = hour % 12;
+            hour = (hour == 0) ? 12 : hour;
+        }
+        _hours = settings.is24Hour ? hour.format("%02d") : hour.toString();
+        _minutes = clock.min.format("%02d");
+    }
+
+    // A wake's first frame: the time alone brought up to date, by the
+    // watch's settings as last asked for (asking again takes the fēnix 8
+    // 170 ms and more as it wakes); the rest, asked afresh, in the frame after
+    private function refreshTime() as Void {
+        setTime(System.getClockTime(), Lib.Device.last());
+        _minute = -1;
         sample();
     }
 
@@ -364,6 +419,7 @@ class InscriptionView extends WatchUi.WatchFace {
         _alarms = alarms;
         _night = night;
         _asleep = asleep;
+        _stale = true;
     }
 
     function setAwake(awake as Boolean) as Void {
@@ -378,6 +434,7 @@ class InscriptionView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         _awake = true;
+        _woke = true;
         _minute = -1;
         _timing.wake();
         WatchUi.requestUpdate();
@@ -387,7 +444,13 @@ class InscriptionView extends WatchUi.WatchFace {
 
     function onUpdate(dc as Dc) as Void {
         var started = System.getTimer();
-        refresh();
+        var woke = _woke && _lit;
+        _woke = false;
+        if (woke) {
+            refreshTime();
+        } else {
+            refresh();
+        }
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
         }
@@ -401,6 +464,7 @@ class InscriptionView extends WatchUi.WatchFace {
             } else {
                 draw(dc, off[0], off[1], true);
             }
+            _timing.standby(started);
         } else if (!_lit) {
             // A start's first frame: the time alone, the legend and the
             // beads from the next
@@ -410,62 +474,250 @@ class InscriptionView extends WatchUi.WatchFace {
             WatchUi.requestUpdate();
             _timing.frame(started, false);
         } else {
-            draw(dc, 0, 0, false);
-            _timing.frame(started, true);
+            _timing.frame(started, drawAwake(dc, woke));
         }
     }
 
-    // Awake (thin false) or standby (thin true), shifted by (ox, oy)
+    // Awake: the legend from the kept bitmap (set again a few characters a
+    // frame where it changed; not in a wake's first frame), then the beads,
+    // the time and the bell. Whether nothing more is due.
+    private function drawAwake(dc as Dc, woke as Boolean) as Boolean {
+        var w = _w;
+        var h = dc.getHeight();
+        var cx = w / 2.0;
+        var cy = h / 2.0;
+        paints(false);
+        var rim = System.getTimer();
+        var due = _pool ? set(dc, cx, cy, !woke) : false;
+        if (!_pool) {
+            draw(dc, 0, 0, false);      // no room in the graphics pool: all of it straight to the screen, as before
+            return true;
+        }
+        var shown = _canvases[0];
+        if (shown != null && !_shows[0].equals("")) {
+            dc.drawBitmap(0, 0, shown);
+            _targets.addAll(_rim);
+        }
+        var data = _paint[0];
+        var accent = _paint[1];
+        drawBeads(dc, cx, cy, Lib.Config.scale(data, BEAD));
+        drawTime(dc, cx, cy, false, data, accent);
+        if (_alarms > 0) {
+            Lib.Icons.bell(dc, cx, h * BELL_Y, w * BELL, Lib.Config.scale(accent, 0.7));
+        }
+        _timing.part = System.getTimer() - rim;
+        if (due) {
+            WatchUi.requestUpdate();
+        }
+        return !due;
+    }
+
+    // Standby (thin true), or awake with no room for the bitmaps:
+    // everything straight to the screen, shifted by (ox, oy)
     private function draw(dc as Dc, ox as Number, oy as Number, thin as Boolean) as Void {
         var w = _w;
         var h = dc.getHeight();
         var cx = w / 2.0 + ox;
         var cy = h / 2.0 + oy;
-        var r = w * RADIUS;
-        var dim = _night ? NIGHT : 1.0;
-        var data = Lib.Config.scale(_data, dim);
-        var accent = Lib.Config.scale(_accent, dim);
-        _legend = thin ? _aodLegendFont : _legendFont;
-        _legendEm = _w * (thin ? AOD_LEGEND_EM : (_big ? BIG_LEGEND_EM : LEGEND_EM));
-        _known = thin ? _aodWidths : _widths;
+        paints(thin);
+        var data = _paint[0];
+        var accent = _paint[1];
         if (!thin) {
             drawBeads(dc, cx, cy, Lib.Config.scale(data, BEAD));
         }
         drawTime(dc, cx, cy, thin, thin ? Lib.Config.scale(data, 0.8) : data, thin ? Lib.Config.scale(accent, 0.8) : accent);
-        var rim = System.getTimer();
-
-        // The date across the top (its short form if the long one is too
-        // long), the alarm bell inside the beads at twelve
-        var dateColor = thin ? Lib.Config.scale(accent, AOD_DATE) : accent;
-        var named = !thin && Lib.Look.shown();
-        var date = [[named ? Lib.Look.title(_look, Lib.Config.NAMES) : _date, dateColor, w * WORD_TRACK, 0.0, 0.0]] as Array<Run>;
-        if (!named && runsLength(dc, date) > Math.toRadians(DATE_SPAN) * r) {
-            date = [[_shortDate, dateColor, w * WORD_TRACK, 0.0, 0.0]] as Array<Run>;
-        }
-        var length = legend(dc, cx, cy, date, 0.0, false);
-        if (_alarms > 0) {
-            Lib.Icons.bell(dc, cx, h * BELL_Y + oy, w * BELL, Lib.Config.scale(accent, 0.7));
-        }
-        if (!thin) {
-            target(SLOTS, cx, cy, 0.0, length);
-        }
-
-        // The readings: one at nine o'clock, one at three, three along the bottom
-        var value = Lib.Config.scale(data, thin ? AOD_VALUE : VALUE);
-        var word = Lib.Config.scale(data, thin ? AOD_WORD : (_big ? Lib.Config.quiet(_look) : WORD));
-        if (!thin) {
-            var side = (Math.toRadians(SIDE_SPAN) * r).toFloat();
-            var angles = [270.0, 90.0] as Array<Float>;
-            for (var n = 0; n < 2 && n < _readings.size(); n++) {
-                var runs = item(n, SHORT, false, value, word);
-                if (runsLength(dc, runs) > side) {
-                    runs = item(n, SHORT, true, value, word);
-                }
-                if (runsLength(dc, runs) > side) {
-                    runs = item(n, BARE, true, value, word);
-                }
-                target(n, cx, cy, angles[n], legend(dc, cx, cy, runs, angles[n], false));
+        var parts = thin ? [DATE, BOTTOM] : [DATE, LEFT, RIGHT, BOTTOM];
+        for (var i = 0; i < parts.size(); i++) {
+            var p = parts[i];
+            var laid = lay(dc, p);
+            legend(dc, cx, cy, laid[0], CENTRES[p], p == BOTTOM, 0, 9999, laid[1]);
+            if (!thin) {
+                aim(dc, p, laid, cx, cy, _targets);
             }
+            if (p == DATE && _alarms > 0) {
+                Lib.Icons.bell(dc, cx, h * BELL_Y + oy, w * BELL, Lib.Config.scale(accent, 0.7));
+            }
+        }
+    }
+
+    // This draw's colours, legend font and its widths, awake or in standby
+    private function paints(thin as Boolean) as Void {
+        var dim = _night ? NIGHT : 1.0;
+        var data = Lib.Config.scale(_data, dim);
+        var accent = Lib.Config.scale(_accent, dim);
+        _paint = [data, accent, Lib.Config.scale(data, thin ? AOD_VALUE : VALUE),
+                  Lib.Config.scale(data, thin ? AOD_WORD : (_big ? Lib.Config.quiet(_look) : WORD)),
+                  thin ? Lib.Config.scale(accent, AOD_DATE) : accent] as Array<Number>;
+        _thin = thin;
+        _legend = thin ? _aodLegendFont : _legendFont;
+        _legendEm = _w * (thin ? AOD_LEGEND_EM : (_big ? BIG_LEGEND_EM : LEGEND_EM));
+        _known = thin ? _aodWidths : _widths;
+    }
+
+    // Bring the legend's bitmap up to what it should show: where it shows
+    // something else, set the other one afresh (the bitmaps made, the parts
+    // laid out and FIRST characters set in the first frame, CHARS a
+    // frame after, each frame asking for the next) and swap them when it is
+    // whole. Whether more is due. A wake's first frame does none of it: the
+    // frame after reads everything afresh.
+    private function set(dc as Dc, cx as Float, cy as Float, work as Boolean) as Boolean {
+        if (!work) {
+            return true;
+        }
+        var named = _named;
+        dateText(false);
+        if (_stale || _named != named) {
+            _stale = false;
+            _keys = [keyOf(DATE), keyOf(BOTTOM), keyOf(LEFT), keyOf(RIGHT)] as Array<String>;
+        }
+        var keys = _keys;
+        var setting = _setting;
+        if (setting == null || !same(keys, setting)) {
+            if (same(keys, _shows)) {
+                _setting = null;         // as shown (what changed has changed back)
+                return false;
+            }
+            // Begin: the bitmaps (made once), the other wiped, every part laid out
+            if (!canvases(dc)) {
+                return false;
+            }
+            var b = (_canvases[1] as Graphics.BufferedBitmap).getDc();
+            b.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+            b.clear();
+            _laid = [lay(dc, DATE), lay(dc, BOTTOM), lay(dc, LEFT), lay(dc, RIGHT)] as Array<Laid>;
+            _setting = keys;
+            setting = keys;
+            _set = 0;
+        }
+        // The next characters, the parts one after another
+        var b = (_canvases[1] as Graphics.BufferedBitmap).getDc();
+        if (b has :setAntiAlias) {
+            b.setAntiAlias(true);
+        }
+        var from = _set;
+        var to = from + ((from == 0) ? FIRST : CHARS);
+        var past = 0;                    // the characters of the parts before
+        for (var p = 0; p < PARTS; p++) {
+            var laid = _laid[p];
+            var runs = laid[0];
+            var count = 0;
+            for (var i = 0; i < runs.size(); i++) {
+                count += runs[i][0].length();
+            }
+            if (from < past + count && to > past) {
+                legend(b, cx, cy, runs, CENTRES[p], p == BOTTOM, from - past, to - past, laid[1]);
+            }
+            past += count;
+        }
+        _set = to;
+        if (to < past) {
+            return true;
+        }
+        // Whole: shown, with its press targets
+        var shown = _canvases[0];
+        _canvases[0] = _canvases[1];
+        _canvases[1] = shown;
+        var targets = [] as Array<Array<Number>>;
+        for (var p = 0; p < PARTS; p++) {
+            aim(dc, p, _laid[p], cx, cy, targets);
+        }
+        _rim = targets;
+        _shows = setting;
+        _setting = null;
+        _laid = [] as Array<Laid>;
+        return false;
+    }
+
+    // Whether two parts' keys are the same throughout
+    private function same(a as Array<String>, b as Array<String>) as Boolean {
+        for (var p = 0; p < PARTS; p++) {
+            if (!a[p].equals(b[p])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // The two full-screen bitmaps, from the graphics pool, made once and
+    // held (the pool purges one nothing holds). They have the watch's 16
+    // bits a pixel (it refuses more), as its screen has: the simulator's
+    // screen has more, so there the text's smoothed edges come out up to
+    // 10/255 off what it drew straight to the screen. False where there is
+    // no room: then the legend is drawn straight to the screen.
+    private function canvases(dc as Dc) as Boolean {
+        for (var i = 0; i < 2; i++) {
+            if (_canvases[i] != null) {
+                continue;
+            }
+            var bitmap = null;
+            try {
+                bitmap = Graphics.createBufferedBitmap({:width => dc.getWidth(), :height => dc.getHeight()}).get() as Graphics.BufferedBitmap?;
+            } catch (e) {
+                bitmap = null;
+            }
+            if (bitmap == null) {
+                _pool = false;
+                _canvases = [null, null] as Array<Graphics.BufferedBitmap?>;
+                return false;
+            }
+            _canvases[i] = bitmap;
+        }
+        return true;
+    }
+
+    // What part `p` shows, as a key to tell when it changes
+    private function keyOf(p as Number) as String {
+        if (p == DATE) {
+            return dateText(false) + "/" + _paint[4] + "/" + _era;
+        }
+        var key = _paint[2] + "/" + _paint[3];
+        var from = (p == BOTTOM) ? 2 : p - LEFT;
+        var to = (p == BOTTOM) ? _readings.size() : from + 1;
+        for (var n = from; n < to && n < _readings.size(); n++) {
+            var r = _readings[n];
+            key += "|" + _kinds[n] + "/" + r[0] + "/" + r[1] + "/" + r[3] + "/" + r[4];
+        }
+        return key;
+    }
+
+    // The date's text: the look's name for a moment after a hold (_named), else the date
+    private function dateText(thin as Boolean) as String {
+        var named = !thin && Lib.Look.shown();
+        _named = named;
+        return named ? Lib.Look.title(_look, Lib.Config.NAMES) : _date;
+    }
+
+    // Part `p` laid out in this draw's colours and font
+    private function lay(dc as Dc, p as Number) as Laid {
+        var w = _w;
+        var r = w * RADIUS;
+        var value = _paint[2];
+        var word = _paint[3];
+        if (p == DATE) {
+            // the date across the top, its short form if the long one is too long
+            var dateColor = _paint[4];
+            var text = dateText(_thin);
+            var date = [[text, dateColor, w * WORD_TRACK, 0.0, 0.0]] as Array<Run>;
+            if (!_named && runsLength(dc, date) > Math.toRadians(DATE_SPAN) * r) {
+                date = [[_shortDate, dateColor, w * WORD_TRACK, 0.0, 0.0]] as Array<Run>;
+            }
+            return [date, runsLength(dc, date), null, 0.0] as Laid;
+        }
+        if (p != BOTTOM) {
+            // a reading at nine o'clock or at three
+            var n = p - LEFT;
+            if (n >= _readings.size()) {
+                return [[] as Array<Run>, 0.0, null, 0.0] as Laid;
+            }
+            var side = (Math.toRadians(SIDE_SPAN) * r).toFloat();
+            var runs = item(n, SHORT, false, value, word);
+            if (runsLength(dc, runs) > side) {
+                runs = item(n, SHORT, true, value, word);
+            }
+            if (runsLength(dc, runs) > side) {
+                runs = item(n, BARE, true, value, word);
+            }
+            return [runs, runsLength(dc, runs), null, 0.0] as Laid;
         }
         // Along the bottom: closed up, then the longest item steps down
         // first, until the three fit
@@ -507,18 +759,29 @@ class InscriptionView extends WatchUi.WatchFace {
                 runs.add(items[k][i]);
             }
         }
-        var total = legend(dc, cx, cy, runs, 180.0, true);
-        if (!thin) {
-            // each bottom reading's press target, where it falls along the rim
-            var dot = glyph(dc, "·") + 2 * gap;
-            var start = 0.0;
-            for (var k = 0; k < items.size(); k++) {
-                var size = runsLength(dc, items[k]);
-                var middle = start + size / 2 - total / 2;
-                target(k + 2, cx, cy, (180.0 - Math.toDegrees(middle / r)).toFloat(), size);
-                start += size + dot;
-            }
-            _timing.part = System.getTimer() - rim;
+        return [runs, runsLength(dc, runs), items, gap] as Laid;
+    }
+
+    // Part `p`'s press targets, as laid round (cx, cy), added to `targets`
+    private function aim(dc as Dc, p as Number, laid as Laid, cx as Float, cy as Float, targets as Array<Array<Number>>) as Void {
+        var total = laid[1];
+        if (laid[0].size() == 0) {
+            return;
+        }
+        if (p != BOTTOM) {
+            target(targets, (p == DATE) ? SLOTS : p - LEFT, cx, cy, CENTRES[p], total);
+            return;
+        }
+        // each bottom reading's, where it falls along the rim
+        var r = _w * RADIUS;
+        var items = laid[2] as Array<Array<Run>>;
+        var dot = glyph(dc, "·") + 2 * laid[3];
+        var start = 0.0;
+        for (var k = 0; k < items.size(); k++) {
+            var size = runsLength(dc, items[k]);
+            var middle = start + size / 2 - total / 2;
+            target(targets, k + 2, cx, cy, (180.0 - Math.toDegrees(middle / r)).toFloat(), size);
+            start += size + dot;
         }
     }
 
@@ -633,7 +896,7 @@ class InscriptionView extends WatchUi.WatchFace {
 
     // A character's width in a run; a space set to make the run's own gap
     // between its neighbours, letter spacing included; the arrow's
-    private function width(dc as Dc, ch as String, run as Run) as Float {
+    private function advance(dc as Dc, ch as String, run as Run) as Float {
         if (run[4] > 0.0 && ch.equals(" ")) {
             return run[4] - 2 * run[2];
         }
@@ -664,38 +927,41 @@ class InscriptionView extends WatchUi.WatchFace {
             var chars = run[0].toCharArray();
             total += (i > 0) ? run[3] : 0.0;
             for (var j = 0; j < chars.size(); j++) {
-                total += width(dc, chars[j].toString(), run);
+                total += advance(dc, chars[j].toString(), run);
             }
             total += (chars.size() > 1) ? run[2] * (chars.size() - 1) : 0.0;
         }
         return total;
     }
 
-    // Runs of text round the rim, centred on `angle` (degrees clockwise
-    // from twelve o'clock, as on a dial). Along the top and sides they read
-    // clockwise with their tops outward; along the bottom (bottom true) left
-    // to right with their tops toward the centre. Drawn a character at a
-    // time, since drawRadialText has no letter spacing. Returns the length
-    // along the rim, in px.
-    private function legend(dc as Dc, cx as Float, cy as Float, runs as Array<Run>, angle as Float, bottom as Boolean) as Float {
+    // Runs of text round the rim, `total` px long (runsLength), centred on
+    // `angle` (degrees clockwise from twelve o'clock, as on a dial); of
+    // their characters, counted through all the runs, only `from` to `to`
+    // (not included) are drawn, each where it falls in the whole. Along the
+    // top and sides they read clockwise with their tops outward; along the
+    // bottom (bottom true) left to right with their tops toward the centre.
+    // Drawn a character at a time, since drawRadialText has no letter spacing.
+    private function legend(dc as Dc, cx as Float, cy as Float, runs as Array<Run>, angle as Float, bottom as Boolean,
+                            from as Number, to as Number, total as Float) as Void {
         var font = _legend;
         var r = _w * RADIUS;
-        var total = runsLength(dc, runs);
         var sign = bottom ? -1.0 : 1.0;
         var radial = (dc has :drawRadialText) && (font instanceof Graphics.VectorFont);
         var justify = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         var pos = -total / 2;
-        for (var i = 0; i < runs.size(); i++) {
+        var k = 0;                      // the characters so far
+        for (var i = 0; i < runs.size() && k < to; i++) {
             var run = runs[i];
             var chars = run[0].toCharArray();
             pos += (i > 0) ? run[3] : 0.0;
             dc.setColor(run[1], Graphics.COLOR_TRANSPARENT);
             for (var j = 0; j < chars.size(); j++) {
                 var ch = chars[j].toString();
-                var cw = width(dc, ch, run);
+                var cw = advance(dc, ch, run);
                 var a = angle + sign * Math.toDegrees((pos + cw / 2.0) / r);
                 pos += cw + ((j < chars.size() - 1) ? run[2] : 0.0);
-                if (ch.equals(" ")) {
+                k++;
+                if (k <= from || k > to || ch.equals(" ")) {     // else only its place counted, as when it is drawn
                     continue;
                 }
                 var way = arrow(ch);
@@ -738,46 +1004,57 @@ class InscriptionView extends WatchUi.WatchFace {
                 }
             }
         }
-        return total;
     }
 
-    // Lib.Icons.sun's shape (the sun half risen on its horizon under a
-    // chevron, up for sunrise (`way` 1), down for sunset (-1), none when
+    // Lib.Icons.sun's shape (the sun half risen on its horizon under an
+    // arrow, up for sunrise (`way` 1), down for sunset (-1), none when
     // neither is known (0)), `s` tall and centred on (x, y), turned to follow
     // text set round the rim: (ax, ay) the text's forward direction on the
     // screen and (ux, uy) its up, as in Lib.Icons.trend. In the colour set.
-    // At the legend's size the house proportions ran together (the chevron's
-    // tip 1.6 px off the sun: an X, or a small aeroplane, beside the time:
-    // the buyer's-eye review, 2026-12-09), so here the sun is larger and the
-    // chevron shorter and further off it.
+    // The same proportions as Lib.Icons.sun (its SUN_ constants), filled
+    // shapes with the arrow at least 2 px clear of the sun; only the pixel
+    // snapping is left out, as the shape is turned. (A stroked chevron ran
+    // into the sun at the legend's size: an X, or a small aeroplane, beside
+    // the time: the buyer's-eye review, 2026-12-09.)
     private function sun(dc as Dc, x as Float, y as Float, s as Float, way as Number,
                          ax as Float, ay as Float, ux as Float, uy as Float) as Void {
-        // a point of the upright icon, (across, down) from its centre, on the screen
-        var hy = s * 0.40;
-        var rr = s * 0.36;
+        var t = s * Lib.Icons.SUN_LINE;
+        t = (t < 2.0) ? 2.0 : t;
+        var hy = s * 0.5 - t;                    // the horizon's top, down from the centre
+        var r = s * Lib.Icons.SUN_R;
+        var dome = Lib.Icons.DOME;
         var points = [] as Array<Graphics.Point2D>;
-        for (var i = 0; i <= 10; i++) {
-            var q = Math.PI * i / 10;
-            var px = rr * Math.cos(q);
-            var py = hy - rr * Math.sin(q);
-            points.add([x + px * ax - py * ux, y + px * ay - py * uy] as Graphics.Point2D);
+        for (var i = 0; i < 22; i += 2) {
+            points.add(bent(x, y, r * dome[i], hy - r * dome[i + 1], ax, ay, ux, uy));
         }
         dc.fillPolygon(points);
-        dc.setPenWidth(Lib.Icons.pen(2.5));
-        dc.drawLine(x - s * 0.52 * ax - hy * ux, y - s * 0.52 * ay - hy * uy, x + s * 0.52 * ax - hy * ux, y + s * 0.52 * ay - hy * uy);
+        var half = s * 0.52;
+        dc.fillPolygon([bent(x, y, -half, hy, ax, ay, ux, uy), bent(x, y, half, hy, ax, ay, ux, uy),
+                        bent(x, y, half, hy + t, ax, ay, ux, uy), bent(x, y, -half, hy + t, ax, ay, ux, uy)]
+                       as Array<Graphics.Point2D>);
         if (way == 0) {
-            dc.setPenWidth(1);
             return;
         }
-        var k = s * 0.26;
-        var near = hy - rr - s * 0.24;
-        var far = near - s * 0.24;
-        var wing = (way > 0) ? near : far;
-        var tip = (way > 0) ? far : near;
-        dc.setPenWidth(Lib.Icons.pen(3.0));
-        dc.drawLine(x - k * ax - wing * ux, y - k * ay - wing * uy, x - tip * ux, y - tip * uy);
-        dc.drawLine(x - tip * ux, y - tip * uy, x + k * ax - wing * ux, y + k * ay - wing * uy);
-        dc.setPenWidth(1);
+        var gap = s * Lib.Icons.SUN_GAP;
+        var top = -s * 0.5;
+        var low = hy - r - ((gap < 2.0) ? 2.0 : gap);   // the arrow's foot
+        var head = (low - top) * Lib.Icons.SUN_HEAD;
+        var wing = s * Lib.Icons.SUN_WING;
+        var tip = (way > 0) ? top : low;                 // the head's point, its base, and the shaft's far end
+        var back = (way > 0) ? top + head : low - head;
+        var tail = (way > 0) ? low : top;
+        dc.fillPolygon([bent(x, y, 0.0, tip, ax, ay, ux, uy), bent(x, y, wing, back, ax, ay, ux, uy),
+                        bent(x, y, -wing, back, ax, ay, ux, uy)] as Array<Graphics.Point2D>);
+        var neck = back + ((way > 0) ? -0.5 : 0.5);      // into the head, so no seam shows
+        dc.fillPolygon([bent(x, y, -t / 2, neck, ax, ay, ux, uy), bent(x, y, t / 2, neck, ax, ay, ux, uy),
+                        bent(x, y, t / 2, tail, ax, ay, ux, uy), bent(x, y, -t / 2, tail, ax, ay, ux, uy)]
+                       as Array<Graphics.Point2D>);
+    }
+
+    // A point of the upright sun, `across` and `down` from its centre, on the screen
+    private function bent(x as Float, y as Float, across as Float, down as Float,
+                          ax as Float, ay as Float, ux as Float, uy as Float) as Graphics.Point2D {
+        return [x + across * ax - down * ux, y + across * ay - down * uy] as Graphics.Point2D;
     }
 
     // The trend a stand-in for the barometer's arrow stands for, or null
@@ -793,7 +1070,8 @@ class InscriptionView extends WatchUi.WatchFace {
 
     // A press target round a legend item `length` px long centred on
     // `angle`: the box round its ends and middle, padded
-    private function target(slot as Number, cx as Float, cy as Float, angle as Float, length as Float) as Void {
+    private function target(targets as Array<Array<Number>>, slot as Number, cx as Float, cy as Float, angle as Float,
+                            length as Float) as Void {
         var r = _w * RADIUS;
         var half = Math.toDegrees(length / 2 / r);
         var x0 = 9999.0;
@@ -811,7 +1089,7 @@ class InscriptionView extends WatchUi.WatchFace {
             y1 = (y > y1) ? y : y1;
         }
         var pad = _w * 0.035;
-        _targets.add([slot, ((x0 + x1) / 2).toNumber(), ((y0 + y1) / 2).toNumber(), ((x1 - x0) / 2 + pad).toNumber(),
+        targets.add([slot, ((x0 + x1) / 2).toNumber(), ((y0 + y1) / 2).toNumber(), ((x1 - x0) / 2 + pad).toNumber(),
                       ((y1 - y0) / 2 + pad).toNumber()]);
     }
 

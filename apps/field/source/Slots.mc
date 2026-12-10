@@ -24,6 +24,8 @@ module Slots {
     const SLEEP = 11;
     const HIGH_LOW = 12;
 
+    // The words over a slot's value; "" for a sunrise or sunset, which has a
+    // rising or setting sun drawn there instead (sunIcon), never the word
     function label(kind as Number) as String {
         switch (kind) {
             case HEART_RATE:   return "HR";
@@ -33,14 +35,18 @@ module Slots {
             case FLOORS:       return "FLOORS";
             case DISTANCE:     return "DIST";
             case STRESS:       return "STRESS";
-            case SUNRISE:      return "SUNRISE";
-            case SUNSET:       return "SUNSET";
             case CALENDAR:     return "NEXT EVENT";
             case RECOVERY:     return "RECOVERY";
             case SLEEP:        return "SLEEP";
             case HIGH_LOW:     return "HI / LO";
         }
         return "";
+    }
+
+    // 1 for a sunrise and -1 for a sunset, whose label is Lib.Icons.sun
+    // rising or setting; 0 for every other kind, which has words
+    function sunIcon(kind as Number) as Number {
+        return (kind == SUNRISE) ? 1 : (kind == SUNSET) ? -1 : 0;
     }
 
     function color(kind as Number) as ColorType {
