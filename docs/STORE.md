@@ -1081,3 +1081,54 @@ It never tells you to stop a breastfeed: no source sets a length for one. Burp i
 Two parents' watches can share one family Google Sheet if you want; otherwise everything stays on your watch. Nothing is ever sent to me. Setting up the sheet: https://github.com/AllenBW/garmin-widgets/tree/main/apps/burp/sheet
 
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more).
+
+**Toast** (Watch face, $2.99). Hi, I'm Allen, and thank you. I wanted a face that gets better the more I walk. Its page: https://allenbw.github.io/garmin/household
+
+Your steps toast the bread. The slice in the toaster turns a shade
+browner for each fifth of your step goal, from pale bread to dark toast,
+with the time stencilled into it, and at your goal it pops up, buttered.
+Two styles, Toast and S'mores; toasted at your step goal or at 5,000 to
+15,000 steps; the count on the toaster's front in steps or the distance
+walked; your heart rate, the watch's battery or Body Battery on the
+toaster if you want one more reading; a night look while you sleep; and
+six looks.
+
+As the slice browns, the stencilled time burns at its edge. The toaster's
+browning dial has the five shades for its ticks, today's ringed. When you
+reach your goal the toast leaps out of the toaster with a pat of butter
+melting down it. Beside the dial is the count, with footprints for your
+steps or a pin for the distance walked, in kilometres or miles as your
+watch is set. Choose an extra reading and it takes the dial's place: your
+heart rate, the watch's battery or your Body Battery.
+
+It is toasted at your step goal as your watch has it, or at a number of
+your own: 5,000, 7,500, 10,000, 12,500 or 15,000 steps.
+
+S'mores is a frosted graham pastry in the same toaster. Its crust toasts
+with your steps, its marshmallow and chocolate filling oozes out of the
+edge and over the top as you near your goal, and at the goal it pops with a
+bite out of it.
+
+More styles are coming to Toast. What else do you toast? Maybe a waffle.
+
+While you sleep, by the bedtime and wake time in your Garmin profile, the
+kitchen's lights go out: the toaster in the dark, lit by the slot's glow
+and a little moonlight. Turn it off with Night look in the face's settings.
+
+Choose the style, when it's toasted, the count, the extra reading and the
+night look in the phone app. On the watch, choose the style in the watch
+face editor (Customize) where the watch has one, and all of them in the
+face's settings where it doesn't. Press and hold the toaster to open your
+steps, or the extra reading to open it. To change the look, press and hold the time. Each hold moves to
+the next look: your own, high visibility in orange, then blue, then green,
+low light for a dark room (the kitchen at night), Toast and S'mores by
+turns each day, and back to your own. The Look setting in the phone app
+picks one too.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner,
+Venu, vívoactive and more), with a dim always-on mode that keeps the time
+and the slice's outline and shifts each minute. Not for the Forerunner 165,
+165 Music and 70, which can't carry its pictures.
+
+Toast is the first of Household: everyday things that show what your
+watch is sensing. More coming.

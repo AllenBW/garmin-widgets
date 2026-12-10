@@ -1,0 +1,68 @@
+1-key
+    Your steps toast the bread
+    a shade browner for each fifth of your goal
+    the time and date, stencilled into the toast
+    the toast: browner as you walk
+    the dial: five shades, today's ringed
+    your steps, or the distance walked
+    Toast as it comes, at 6,120 steps of a 10,000-step goal
+2-yours
+    Yours to set
+    a style, steps or distance, and one more reading if you like
+    2 styles
+    6 looks
+    S'mores
+    S'mores, the distance walked
+    Toast, with your heart rate
+    S'mores, with Body Battery
+    Toast, distance and watch battery
+    as it comes
+4-looks
+    Hold the time for another look
+    your own and five more
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    Your style
+    Your style
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new look each day
+    Toast one day, S'mores the next
+    High visibility, orange: the date and the count in orange
+    High visibility, blue: the date and the count in blue
+    High visibility, green: the date and the count in green
+    Low light: the kitchen at night, at any hour
+5-day
+    Toast by the day
+    a shade browner for each fifth of your goal
+    800 steps: pale bread
+    4,500: golden
+    9,200, nearly there: dark toast
+    10,400, past your goal: it pops, buttered
+    always-on, after the goal
+6-small
+    And the rest
+    Set it in the phone app; on the watch, the style in the face editor on newer watches, all of it in the face's settings on the others
+    Toasted at your step goal, or at 5,000 to 15,000 steps
+    Hold the time for another look, the toaster for your steps, an extra reading to open it
+    While you sleep, the kitchen's lights go out: Night look, on or off
+    A dim always-on that shifts each minute; no ads, and nothing leaves your watch
+    More styles coming: what else do you toast? Maybe a waffle. And more Household faces
+hero
+    Toast
+    2 styles
+    6 looks
+    pop
+    Your steps toast the bread
+    Two styles, Toast and S'mores; at your goal it pops
+strip
+    1-key 5-day 2-yours 4-looks 6-small
+settings
+    Look; Style; Toasted at; Steps shown as; Extra reading; Night look while you sleep
+pictures
+    ff5b13a559694c1e

@@ -55,9 +55,15 @@ MIP = ["fr955", "fr255", "fr255m", "fr255s", "fr255sm", "fenix7", "fenix7s", "fe
        "fenix7xpro", "fenix7pronowifi", "fenix7xpronowifi", "fenix8solar47mm", "fenix8solar51mm"]
 
 PER_APP = {"battery": ALL + MIP, "sound": MICROPHONE, "sign": PNG_ONLY, "noir": PNG_ONLY}
+# An app may name its own list in apps/<app>/devices.class: one of the names below on its first line, the
+# reason on the lines after. An app's own choice then lives in its own folder
+CLASSES = {"ALL": ALL, "PNG_ONLY": PNG_ONLY, "MICROPHONE": MICROPHONE}
 
 
 def products(app):
+    own = ROOT / "apps" / app / "devices.class"
+    if own.exists():
+        return CLASSES[own.read_text().split()[0]]
     return PER_APP.get(app, ALL)
 
 
