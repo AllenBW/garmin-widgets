@@ -334,7 +334,7 @@ class MapView extends WatchUi.WatchFace {
         }
         var s = Lib.SunPath.at(_lat, _lon, _now, _dayStart);
         sun = s;
-        moon = (s.phase == Lib.SunPath.NIGHT && !standby) ? Lib.MoonPath.at(_lat, _lon, _now) : null;
+        moon = (s.phase == Lib.SunPath.NIGHT && !standby) ? Lib.MoonPath.seen(_lat, _lon, _now, s.alt, s.az) : null;
         _later = s.az;
         if (!standby && s.alt > Lib.Solar.RISE_SET) {
             _later = Lib.Solar.altAz(_lat, _lon, _now + 120)[1];

@@ -65,8 +65,8 @@ class RidgeView extends WatchUi.WatchFace {
     private var _xs as Array<Number> = [] as Array<Number>;
     private var _tops as Array<Number> = [] as Array<Number>;    // the mountain's line, px: its upper edge
     private var _bots as Array<Number> = [] as Array<Number>;    // and its lower
-    private var _crest as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;   // everything under each, in two halves
-    private var _body as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;
+    private var _under as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;   // everything under an edge, in two halves
+    private var _edge as Array<Number>? = null;   // the edge the polygons stand at now: _tops or _bots
     private var _land as Array<Number> = [0, 0, 0, 0, 0, 0] as Array<Number>;   // the four layers' colours, the mountain's, its crest's
 
     // The words in the scene, placed when the Sun, the climb or the settings move
@@ -106,7 +106,6 @@ class RidgeView extends WatchUi.WatchFace {
 
     private var _look as Number = Lib.Look.YOURS;
     private var _day as Number = 0;
-    private var _names as Array<String> = Land.NAMES;
     private var _awake as Boolean = true;
     private var _burnIn as Boolean = false;
     private var _fixed as Boolean = false;     // the tests set the moment, the look and the climb
@@ -224,7 +223,6 @@ class RidgeView extends WatchUi.WatchFace {
         _clockLabel = Sets.property("SunLabel") == 1;
         _look = Lib.Look.mode();
         _day = Lib.Look.today();
-        _names = Sets.names();
         var sets = Sets.all();
         var chosen = Sets.both(sets.size());
         colours = Sets.withTime(Sets.colours(_look, chosen[0], _day, sets), _look, chosen[1]);
@@ -329,6 +327,7 @@ class RidgeView extends WatchUi.WatchFace {
 
     // For the tests: a moment at a place (zone: seconds east of UTC), or
     // nowhere known
+    (:debug)
     function setMoment(now as Number, dayStart as Number, zone as Number, lat as Float, lon as Float, located as Boolean,
                        clock24 as Boolean) as Void {
         _fixed = true;
@@ -361,12 +360,14 @@ class RidgeView extends WatchUi.WatchFace {
     }
 
     // For the tests: the Sun's count as its clock time (true) or the count to it
+    (:debug)
     function setClockLabel(clock as Boolean) as Void {
         _clockLabel = clock;
         _wordsDue = true;
     }
 
     // For the tests: awake or standby, as on an AMOLED watch
+    (:debug)
     function setAwake(awake as Boolean) as Void {
         _awake = awake;
         _burnIn = true;
@@ -377,18 +378,19 @@ class RidgeView extends WatchUi.WatchFace {
         _fixedLook = true;
         _look = look;
         _day = day;
-        _names = Sets.names();
         colours = Sets.colours(look, set, day, Sets.all());
         tint();
     }
 
     // For the tests, after setLook: the time in one of Land.TIME_COLOURS
     // (1 on), or the set's own (0)
+    (:debug)
     function setTimeColour(time as Number) as Void {
         colours = Sets.withTime(colours, _look, time);
     }
 
     // For the tests: the day's climb as samples (null: no history)
+    (:debug)
     function setClimb(times as Array<Number>?, metres as Array<Float>?) as Void {
         _fixedClimb = true;
         _nearDue = false;
@@ -400,6 +402,7 @@ class RidgeView extends WatchUi.WatchFace {
     }
 
     // For the tests: heights in feet (true) or metres
+    (:debug)
     function setFeet(feet as Boolean) as Void {
         _feet = feet;
         _wordsDue = true;
@@ -414,27 +417,33 @@ class RidgeView extends WatchUi.WatchFace {
 
     // For the tests: how much of the arc is made; the land's colours as
     // drawn; the words as placed
+    (:debug)
     function arcPoints() as Number {
         return _arcX.size();
     }
 
+    (:debug)
     function land() as Array<Number> {
         return _land;
     }
 
+    (:debug)
     function here() as Array? {
         return _here;
     }
 
+    (:debug)
     function peak() as Array? {
         return _peak;
     }
 
+    (:debug)
     function count() as Array? {
         return _count;
     }
 
     // Between the tests' variants: everything placed again
+    (:debug)
     function release() as Void {
         _wordsDue = true;
     }
@@ -457,7 +466,7 @@ class RidgeView extends WatchUi.WatchFace {
         sun = s;
         var lap = System.getTimer();
         _skyParts[0] = lap - since;
-        moon = (s.phase == Lib.SunPath.NIGHT && !standby) ? Lib.MoonPath.at(_lat, _lon, _now) : null;
+        moon = (s.phase == Lib.SunPath.NIGHT && !standby) ? Lib.MoonPath.seen(_lat, _lon, _now, s.alt, s.az) : null;
         since = System.getTimer();
         _skyParts[1] = since - lap;
         var place = (_lat * 20.0).toNumber() * 10000 + (_lon * 20.0).toNumber();   // about 5 km
@@ -476,7 +485,9 @@ class RidgeView extends WatchUi.WatchFace {
         }
         _skyParts[2] = System.getTimer() - since;
         _arcShown = s.phase != Lib.SunPath.NIGHT && (!_arcPolar || s.alt > Lib.Solar.RISE_SET);   // the night is the Moon's
-        tint();
+        if (!standby) {                        // standby draws none of the land's colours; the wake works the sky out again
+            tint();
+        }
     }
 
     // The land's colours: what the hour makes of the set (high visibility
@@ -568,9 +579,37 @@ class RidgeView extends WatchUi.WatchFace {
         }
         _tops = tops;
         _bots = bots;
-        _crest = under(tops);
-        _body = under(bots);
+        lay();
         _wordsDue = true;
+    }
+
+    // The mountain's polygons made again from its edges, the old ones let go
+    // first (old and new at once ran a wake out of memory, 2026-12-10). One
+    // pair serves both edges: the crest's and the body's places across are
+    // the same, so the pair is set to the upper edge to draw the crest and
+    // to the lower for the body (shape), some 100 numbers written a frame
+    // where a second pair held 100 points, 5 KB, of a face's 128
+    private function lay() as Void {
+        _under = [] as Array<Array<Graphics.Point2D> >;
+        _under = under(_tops);
+        _edge = _tops;
+    }
+
+    // The pair's heights set to an edge's (the places across are the pair's own)
+    private function shape(edge as Array<Number>) as Void {
+        if (edge == _edge) {
+            return;
+        }
+        _edge = edge;
+        var n = edge.size();
+        for (var half = 0; half < 2; half++) {
+            var from = (half == 0) ? 0 : n / 2 - 1;
+            var to = (half == 0) ? n / 2 : n - 1;
+            var points = _under[half];
+            for (var i = from; i <= to; i++) {
+                points[i - from][1] = edge[i];
+            }
+        }
     }
 
     // Everything under an edge, to the bottom of the screen: two polygons,
@@ -648,8 +687,7 @@ class RidgeView extends WatchUi.WatchFace {
         if (kept[2] instanceof Number && (kept[2] as Number) == w) {
             _tops = kept[3] as Array<Number>;
             _bots = kept[4] as Array<Number>;
-            _crest = under(_tops);
-            _body = under(_bots);
+            lay();
             _nearDue = false;
             _wordsDue = true;
         } else {
@@ -689,8 +727,8 @@ class RidgeView extends WatchUi.WatchFace {
             var ch = Lib.Ink.height(labelFace, em);
             var right = hx + Scene.DOT_R * w;
             var least = hy - Scene.DOT_R * w;
-            for (var i = 0; i < n; i++) {
-                if (xs[i] >= right - tw - 4 && xs[i] <= right && tops[i] < least) {
+            for (var i = from(xs, right - tw - 4); i < n && xs[i] <= right; i++) {
+                if (tops[i] < least) {
                     least = tops[i].toFloat();
                 }
             }
@@ -700,8 +738,8 @@ class RidgeView extends WatchUi.WatchFace {
                 // on the mountain's flank, under the line, left of the dot
                 right = hx - (Scene.DOT_R + 0.022) * w;
                 var most = 0;
-                for (var i = 0; i < n; i++) {
-                    if (xs[i] >= right - tw - 4 && xs[i] <= right + 4 && tops[i] > most) {
+                for (var i = from(xs, right - tw - 4); i < n && xs[i] <= right + 4; i++) {
+                    if (tops[i] > most) {
                         most = tops[i];
                     }
                 }
@@ -732,8 +770,8 @@ class RidgeView extends WatchUi.WatchFace {
                 var rightmost = xs[pk] + pw / 2.0 + 0.012 * w;
                 var gap = w / (n - 1.0);
                 var top = tops[pk] + thick + 0.012 * w;
-                for (var i = 0; i < n; i++) {      // under the line all the way across it, and a point's width more
-                    if (xs[i] >= left - gap && xs[i] <= rightmost + gap && tops[i] + thick + 0.008 * w > top) {
+                for (var i = from(xs, left - gap); i < n && xs[i] <= rightmost + gap; i++) {   // under the line all the way across it, and a point's width more
+                    if (tops[i] + thick + 0.008 * w > top) {
                         top = tops[i] + thick + 0.008 * w;
                     }
                 }
@@ -770,6 +808,22 @@ class RidgeView extends WatchUi.WatchFace {
             _count = [words, s.nextIsRise, x0, Lib.Ink.top(labelFace, _readFont, Scene.COUNT_Y * w, em), box];
         }
         Lib.Readings.own((box != null) ? [box[0].toNumber(), box[1].toNumber(), box[2].toNumber(), box[3].toNumber()] as Array<Number> : null);
+    }
+
+    // The first of the places across (in order, left to right) at or right of
+    // x: a scan of the places in a span starts there, not at the left edge
+    // (the same places found, a few steps where it was 97 a scan)
+    private function from(xs as Array<Number>, x as Numeric) as Number {
+        var n = xs.size();
+        var i = (x * (n - 1) / w).toNumber() - 3;     // the places are w / (n - 1) apart, to two px
+        i = (i < 0) ? 0 : ((i > n - 1) ? n - 1 : i);
+        while (i > 0 && xs[i - 1] >= x) {
+            i--;
+        }
+        while (i < n && xs[i] < x) {
+            i++;
+        }
+        return i;
     }
 
     // Where the Sun or the Moon stands with the chevron beside it, px: the
@@ -867,7 +921,7 @@ class RidgeView extends WatchUi.WatchFace {
         if (shown) {                           // a hold's look name, alone where the readings' row stands
             dc.setColor(colours[Sets.TIME], Graphics.COLOR_TRANSPARENT);
             dc.drawText(w / 2, Lib.Ink.top(labelFace, labelFont, Scene.ROW_ALONE_Y * w, labelEm), labelFont,
-                        Lib.Look.title(_look, _names), Graphics.TEXT_JUSTIFY_CENTER);
+                        Lib.Look.title(_look, Sets.names()), Graphics.TEXT_JUSTIFY_CENTER);   // made here, only while shown: not kept
         } else {
             Extras.draw(dc, self, sun);
             Extras.label(dc, self);
@@ -882,6 +936,7 @@ class RidgeView extends WatchUi.WatchFace {
 
     // For the tests: whether the face is still turning on (a start or a
     // wake not yet settled)
+    (:debug)
     function settling() as Boolean {
         return _onSince >= 0;
     }
@@ -953,11 +1008,14 @@ class RidgeView extends WatchUi.WatchFace {
             dc.fillPolygon(_layers[l]);
         }
         dc.setColor(land[5], Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(_crest[0]);
-        dc.fillPolygon(_crest[1]);
+        shape(_tops);
+        var pair = _under;
+        dc.fillPolygon(pair[0]);
+        dc.fillPolygon(pair[1]);
         dc.setColor(land[4], Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(_body[0]);
-        dc.fillPolygon(_body[1]);
+        shape(_bots);
+        dc.fillPolygon(pair[0]);
+        dc.fillPolygon(pair[1]);
         var hx = _xs[Land.NEAR_TO];            // you are here: a dot on the line's end
         var hy = (_tops[Land.NEAR_TO] + _bots[Land.NEAR_TO]) / 2.0;
         var r = Scene.DOT_R * w;
@@ -1005,16 +1063,18 @@ class RidgeView extends WatchUi.WatchFace {
         var pad = 0.016 * w;
         dc.setPenWidth(pen(Scene.ARC_PEN));
         var ahead = false;
+        var ax = _arcX;                        // locals: a member read is ten times a local's on the watch
+        var ay = _arcY;
         dc.setColor(Scene.ARC_DONE, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < n - 1; i++) {
             if (!ahead && i > done) {
                 ahead = true;
                 dc.setColor(Scene.ARC_AHEAD, Graphics.COLOR_TRANSPARENT);
             }
-            var x0 = _arcX[i];
-            var y0 = _arcY[i];
-            var x1 = _arcX[i + 1];
-            var y1 = _arcY[i + 1];
+            var x0 = ax[i];
+            var y0 = ay[i];
+            var x1 = ax[i + 1];
+            var y1 = ay[i + 1];
             if (y0 < low && y1 < low && (x1 - x0).abs() < jump) {
                 var mx = (x0 + x1) / 2.0;
                 var my = (y0 + y1) / 2.0;
@@ -1095,7 +1155,7 @@ class RidgeView extends WatchUi.WatchFace {
             var icon = em * Scene.ICON;
             var x0 = count[2] as Float;
             dc.setColor(Scene.AMBER, Graphics.COLOR_TRANSPARENT);
-            Lib.Icons.sun(dc, x0 + icon / 2.0, Scene.COUNT_Y * w, icon, count[1] as Boolean);
+            Lib.Icons.sun(dc, x0 + icon / 2.0, Scene.COUNT_Y * w - em * Scene.ICON_LIFT, icon, count[1] as Boolean);
             dc.drawText(x0 + icon + em * Scene.ICON_GAP, count[3] as Numeric, _readFont, count[0] as String, Graphics.TEXT_JUSTIFY_LEFT);
             dc.setPenWidth(1);
         }

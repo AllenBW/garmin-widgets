@@ -106,33 +106,52 @@ module Light {
         var lr = (col >> 16) & 0xFF;
         var lg = (col >> 8) & 0xFF;
         var lb = col & 0xFF;
-        var fine = new Array<Float>[Palettes.LINES];
-        for (var i = 0; i < Palettes.LINES; i++) {
+        // every table and number the loops read in a local, and Palettes.cover
+        // worked inline as it works it: a module's constant is a search on
+        // the watch (78 µs a read, a local 4), and these loops make all 240
+        // of a start's classes (the same numbers, to the bit)
+        var lines = Palettes.LINES;
+        var bands = Palettes.BANDS;
+        var band = Palettes.BAND;
+        var gain = GAIN;
+        var shade = SHADE;
+        var kick = KICK;
+        var kickAt = KICK_AT;
+        var ambient = AMBIENT;
+        var darken = DARKEN;
+        var floor = FLOOR;
+        var brighten = BRIGHTEN;
+        var core = CORE;
+        var bold = BOLD;
+        var fine = new Array<Float>[lines];
+        for (var i = 0; i < lines; i++) {
             fine[i] = FINE * LINE_SHADES[i];
         }
-        var step = 360.0 / Palettes.ASPECTS;
+        var aspects = Palettes.ASPECTS;
+        var step = 360.0 / aspects;
         out[0] = 0;
         var j = 1;
-        for (var k = 0; k < Palettes.ASPECTS; k++) {
+        for (var k = 0; k < aspects; k++) {
             var fac = Math.cos(Math.toRadians(k * step - bearing)).toFloat();
-            var d = s * (GAIN * ((fac < SHADE) ? SHADE : fac) + ((fac > KICK_AT) ? KICK : 0.0));
-            var base = AMBIENT + ((d < 0.0) ? DARKEN * d : 0.0);
-            base = (base < FLOOR) ? FLOOR : base;
-            var up = (d > 0.0) ? BRIGHTEN * d : 0.0;
+            var d = s * (gain * ((fac < shade) ? shade : fac) + ((fac > kickAt) ? kick : 0.0));
+            var base = ambient + ((d < 0.0) ? darken * d : 0.0);
+            base = (base < floor) ? floor : base;
+            var up = (d > 0.0) ? brighten * d : 0.0;
             var r = ir * base + lr * up;
             var g = ig * base + lg * up;
             var b = ib * base + lb * up;
             r = (r > 255.0) ? 255.0 : r;
             g = (g > 255.0) ? 255.0 : g;
             b = (b > 255.0) ? 255.0 : b;
-            for (var i = 0; i < Palettes.LINES; i++) {
+            for (var i = 0; i < lines; i++) {
                 var v = fine[i];
                 out[j] = ((r * v).toNumber() << 16) | ((g * v).toNumber() << 8) | (b * v).toNumber();
                 j++;
             }
-            var half = CORE + BOLD * s * ((fac < 0.0) ? 0.0 : fac);
-            for (var q = 0; q < Palettes.BANDS; q++) {
-                var v = Palettes.cover(half, q, scale);
+            var half = core + bold * s * ((fac < 0.0) ? 0.0 : fac);
+            for (var q = 0; q < bands; q++) {
+                var v = (half - (q + 0.5) * band) * scale + 0.5;     // Palettes.cover
+                v = (v < 0.0) ? 0.0 : ((v > 1.0) ? 1.0 : v);
                 out[j] = (v <= 0.0) ? 0 : (((r * v).toNumber() << 16) | ((g * v).toNumber() << 8) | (b * v).toNumber());
                 j++;
             }

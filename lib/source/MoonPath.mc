@@ -30,8 +30,12 @@ module Lib {
 
         // The Moon's actual phase at a Unix time
         function phase(unix as Number) as Float {
+            return phaseOf(unix, Sky.moon(unix));
+        }
+
+        // The same, the Moon's place at that time (Sky.moon) already worked out
+        function phaseOf(unix as Number, m as [Float, Float]) as Float {
             var d = Sky.daysSince2000(unix);
-            var m = Sky.moon(unix);
             var ecl = 23.4393d - 3.563e-7d * d;
             // the Moon's ecliptic longitude, back from its right ascension and declination
             var lon = Math.toDegrees(Math.atan2(
@@ -43,14 +47,24 @@ module Lib {
 
         // Everything about the Moon at a Unix time, seen from a place
         function at(lat as Float, lon as Float, unix as Number) as MoonNow {
+            var sun = Solar.altAz(lat, lon, unix);
+            return seen(lat, lon, unix, sun[0], sun[1]);
+        }
+
+        // The same where the Sun's altitude and bearing at that time and
+        // place are already worked out (Lib.SunPath.at's alt and az, from
+        // the same Solar.altAz): the Moon's place is worked out once, for its
+        // position and its phase alike, and the Sun's not again. A night's
+        // start paid for both twice (2026-12-10).
+        function seen(lat as Float, lon as Float, unix as Number, sunAlt as Float, sunAz as Float) as MoonNow {
             var n = new MoonNow();
             var m = Sky.moon(unix);
             var p = Sky.altAz(m[0], m[1], lat, Sky.lst(unix, lon));
             n.alt = p[0] - PARALLAX * Sky.cosDeg(p[0]).toFloat();
             n.az = p[1];
-            n.phase = phase(unix);
+            n.phase = phaseOf(unix, m);
             n.lit = ((1.0 - Math.cos(2.0 * Math.PI * n.phase)) / 2.0).toFloat();
-            var sun = Solar.altAz(lat, lon, unix);
+            var sun = [sunAlt, sunAz] as [Float, Float];
             var a1 = Math.toRadians(n.alt);
             var a2 = Math.toRadians(sun[0]);
             var dz = Math.toRadians(sun[1] - n.az);

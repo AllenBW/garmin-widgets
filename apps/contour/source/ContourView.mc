@@ -58,7 +58,8 @@ class ContourView extends WatchUi.WatchFace {
     private const BODY_CLEAR = 0.012;          // and how near a third reading's line it may come
     private const COUNT_Y = 0.150;             // the Sun's count: a label in the map's head, the lines broken round it
     private const COUNT_EM = 0.058;            // Roboto Condensed Bold, as the readings' row
-    private const ICON = 0.95;                 // its small sun, in its em
+    private const ICON = 0.70;                 // its small sun, in its em: as tall as the digits draw (Lib.Icons.sun is `s` tall,
+    private const ICON_LIFT = 0.02;            // its arrow's tip to its horizon's foot), and lifted to their rows (measured at 360 to 454)
     private const ICON_GAP = 0.25;
 
     private var _w as Number = 454;
@@ -71,11 +72,14 @@ class ContourView extends WatchUi.WatchFace {
     private const LINE_EM = 0.064;             // the readings' bottom line (Lib.Readings), as every Terrain face's
 
     // The map's bitmaps in use and which they are: the hours' tens strip
-    // (none for an hour alone), units strip and patch, then the minutes'
+    // (none for an hour alone), units strip and patch, then the minutes';
+    // the six awake, then standby's six (each set held while the other is
+    // drawn: a wake or a sleep then loads only what the minute changed, where
+    // it loaded and decoded all six, some 60 ms on the watch, 2026-12-10)
     private const PARTS = 6;
     private const NONE = -2;                   // the key of a part that isn't drawn
-    private var _parts as Array<BitmapResource?> = [null, null, null, null, null, null] as Array<BitmapResource?>;
-    private var _keys as Array<Number> = [-1, -1, -1, -1, -1, -1] as Array<Number>;
+    private var _parts as Array<BitmapResource?> = [null, null, null, null, null, null, null, null, null, null, null, null] as Array<BitmapResource?>;
+    private var _keys as Array<Number> = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1] as Array<Number>;
     // The ways to colour them (the comment above), and each part as a
     // bitmap of its own that takes a palette (PICTURES); the bitmaps
     // themselves are held, or the pool takes them back
@@ -85,8 +89,8 @@ class ContourView extends WatchUi.WatchFace {
     private var _way as Number = PICTURES;
     private var _least as Number = PICTURES;   // for the tests: the first way tried
     private var _canon as Array<Number>? = null;   // the pictures' own colours (Palettes.canon), once they are needed
-    private var _own as Array<Graphics.BufferedBitmap?> = [null, null, null, null, null, null] as Array<Graphics.BufferedBitmap?>;
-    private var _ownRefs as Array<Graphics.BufferedBitmapReference?> = [null, null, null, null, null, null] as Array<Graphics.BufferedBitmapReference?>;
+    private var _own as Array<Graphics.BufferedBitmap?> = [null, null, null, null, null, null, null, null, null, null, null, null] as Array<Graphics.BufferedBitmap?>;
+    private var _ownRefs as Array<Graphics.BufferedBitmapReference?> = [null, null, null, null, null, null, null, null, null, null, null, null] as Array<Graphics.BufferedBitmapReference?>;
 
     // The colours: the look, the set it draws (Palettes), and for a set
     // other than Topo the map in that set's palette, awake and standby
@@ -98,8 +102,8 @@ class ContourView extends WatchUi.WatchFace {
     private var _title as String? = null;      // for the tests: a look's name held on
     private var _refs as Array<Graphics.BufferedBitmapReference?> = [null, null] as Array<Graphics.BufferedBitmapReference?>;
     private var _maps as Array<Graphics.BufferedBitmap?> = [null, null] as Array<Graphics.BufferedBitmap?>;
-    private var _composed as Number = -1;      // what the bitmaps were last coloured as: the palette, the time's colour, and standby
-    private var _litBy as Array? = null;       // and the light the Sunlit set was last coloured in
+    private var _composed as Array<Number> = [-1, -1] as Array<Number>;   // what each set was last coloured as, awake and standby: the palette, the time's colour
+    private var _litBy as Array? = null;       // and the light the Sunlit set was last coloured in (awake only)
     private var _failed as Array<Number?> = [null, null] as Array<Number?>;   // when the pool last had no room for each
     private var _drawn as Array<Boolean> = [false, false] as Array<Boolean>;    // whether each buffer holds this minute's map
     private const RETRY = 60000;               // a buffer the pool had no room for is tried again a minute on, not each frame
@@ -221,7 +225,7 @@ class ContourView extends WatchUi.WatchFace {
     // Draw in this palette (Palettes); the tests call it too
     function setPalette(palette as Number) as Void {
         _palette = palette;
-        _composed = -1;
+        _composed = [-1, -1] as Array<Number>;
     }
 
     // For the tests: the time in one of Palettes.TIME_COLOURS (1 on), or
@@ -367,7 +371,7 @@ class ContourView extends WatchUi.WatchFace {
         }
         var s = Lib.SunPath.at(_lat, _lon, _now, _dayStart);
         sun = s;
-        moon = (s.alt <= Lib.SunPath.TWILIGHT) ? Lib.MoonPath.at(_lat, _lon, _now) : null;
+        moon = (s.alt <= Lib.SunPath.TWILIGHT) ? Lib.MoonPath.seen(_lat, _lon, _now, s.alt, s.az) : null;
         _light = Light.of(s, moon);
     }
 
@@ -399,7 +403,7 @@ class ContourView extends WatchUi.WatchFace {
     // Let go of the map (a new layout, or the tests between variants)
     function release() as Void {
         restore();
-        for (var i = 0; i < PARTS; i++) {
+        for (var i = 0; i < 2 * PARTS; i++) {
             _parts[i] = null;
             _keys[i] = -1;
         }
@@ -434,7 +438,7 @@ class ContourView extends WatchUi.WatchFace {
     }
 
     private function restore() as Void {
-        for (var i = 0; i < PARTS; i++) {
+        for (var i = 0; i < 2 * PARTS; i++) {
             letGo(i);
         }
     }
@@ -455,7 +459,7 @@ class ContourView extends WatchUi.WatchFace {
         _refs = [null, null] as Array<Graphics.BufferedBitmapReference?>;
         _failed = [null, null] as Array<Number?>;
         _drawn = [false, false] as Array<Boolean>;
-        _composed = -1;
+        _composed = [-1, -1] as Array<Number>;
     }
 
     // For the tests: the buffers lost as if the pool had no room, whether
@@ -466,7 +470,7 @@ class ContourView extends WatchUi.WatchFace {
         var now = System.getTimer();
         _failed = [now, now] as Array<Number?>;
         _drawn = [false, false] as Array<Boolean>;
-        _composed = -1;
+        _composed = [-1, -1] as Array<Number>;
     }
 
     function hasBitmap() as Boolean {
@@ -498,32 +502,33 @@ class ContourView extends WatchUi.WatchFace {
     // any did
     private function load(standby as Boolean) as Boolean {
         var s = standby ? 1000 : 0;
+        var b = standby ? PARTS : 0;          // the set's first place
         var h = Spot.hour(_hour, _is24);
         var changed = false;
-        if (stale(0, h[1] ? NONE : s + h[0] / 10)) {
+        if (stale(b + 0, h[1] ? NONE : s + h[0] / 10)) {
             if (!h[1]) {
-                _parts[0] = WatchUi.loadResource(Layers.hourTens(h[0] / 10, standby)) as BitmapResource;
+                _parts[b + 0] = WatchUi.loadResource(Layers.hourTens(h[0] / 10, standby)) as BitmapResource;
             }
             changed = true;
         }
-        if (stale(1, s + h[0] % 10)) {
-            _parts[1] = WatchUi.loadResource(Layers.hourUnits(h[0] % 10, standby)) as BitmapResource;
+        if (stale(b + 1, s + h[0] % 10)) {
+            _parts[b + 1] = WatchUi.loadResource(Layers.hourUnits(h[0] % 10, standby)) as BitmapResource;
             changed = true;
         }
-        if (stale(2, s + (h[1] ? 100 : 0) + h[0])) {
-            _parts[2] = WatchUi.loadResource(Layers.hourPatch(h[0], h[1], standby)) as BitmapResource;
+        if (stale(b + 2, s + (h[1] ? 100 : 0) + h[0])) {
+            _parts[b + 2] = WatchUi.loadResource(Layers.hourPatch(h[0], h[1], standby)) as BitmapResource;
             changed = true;
         }
-        if (stale(3, s + _minute / 10)) {
-            _parts[3] = WatchUi.loadResource(Layers.minuteTens(_minute / 10, standby)) as BitmapResource;
+        if (stale(b + 3, s + _minute / 10)) {
+            _parts[b + 3] = WatchUi.loadResource(Layers.minuteTens(_minute / 10, standby)) as BitmapResource;
             changed = true;
         }
-        if (stale(4, s + _minute % 10)) {
-            _parts[4] = WatchUi.loadResource(Layers.minuteUnits(_minute % 10, standby)) as BitmapResource;
+        if (stale(b + 4, s + _minute % 10)) {
+            _parts[b + 4] = WatchUi.loadResource(Layers.minuteUnits(_minute % 10, standby)) as BitmapResource;
             changed = true;
         }
-        if (stale(5, s + _minute)) {
-            _parts[5] = WatchUi.loadResource(Layers.minutePatch(_minute, standby)) as BitmapResource;
+        if (stale(b + 5, s + _minute)) {
+            _parts[b + 5] = WatchUi.loadResource(Layers.minutePatch(_minute, standby)) as BitmapResource;
             changed = true;
         }
         return changed;
@@ -533,18 +538,19 @@ class ContourView extends WatchUi.WatchFace {
     // them at its kind's place; `own`: as the bitmaps that took the palette
     private function drawParts(dc as Dc, x as Number, y as Number, standby as Boolean, own as Boolean) as Void {
         var o = standby ? 6 : 0;
-        if (_parts[0] != null) {
-            drawPart(dc, x, y, 0, own);
+        var b = standby ? PARTS : 0;
+        if (_parts[b] != null) {
+            drawPart(dc, x, y, b, own);
         } else {
             o += 2;        // an hour alone
         }
-        drawPart(dc, x + _hourCut, y, 1, own);
-        drawPart(dc, x + _offsets[o], y + _offsets[o + 1], 2, own);
+        drawPart(dc, x + _hourCut, y, b + 1, own);
+        drawPart(dc, x + _offsets[o], y + _offsets[o + 1], b + 2, own);
         x += _w / 2;
         o = standby ? 10 : 4;
-        drawPart(dc, x, y, 3, own);
-        drawPart(dc, x + _minuteCut, y, 4, own);
-        drawPart(dc, x + _offsets[o], y + _offsets[o + 1], 5, own);
+        drawPart(dc, x, y, b + 3, own);
+        drawPart(dc, x + _minuteCut, y, b + 4, own);
+        drawPart(dc, x + _offsets[o], y + _offsets[o + 1], b + 5, own);
     }
 
     private function drawPart(dc as Dc, x as Number, y as Number, i as Number, own as Boolean) as Void {
@@ -575,11 +581,14 @@ class ContourView extends WatchUi.WatchFace {
     private function recoloured(standby as Boolean, fresh as Boolean) as Boolean {
         var key = (_palette * 2 + (standby ? 1 : 0)) * 16 + timeColour();
         var lit = !standby && _palette == Palettes.LIT;
-        if (!fresh && _composed == key && (!lit || Light.same(_light, _litBy))) {
+        var at = standby ? 1 : 0;
+        if (!fresh && _composed[at] == key && (!lit || Light.same(_light, _litBy))) {
             return false;
         }
-        _composed = key;
-        _litBy = _light;
+        _composed[at] = key;
+        if (!standby) {
+            _litBy = _light;
+        }
         return true;
     }
 
@@ -590,12 +599,16 @@ class ContourView extends WatchUi.WatchFace {
     private function recolour(standby as Boolean, fresh as Boolean) as Boolean {
         var size = standby ? Palettes.STANDBY_COLOURS : Palettes.COLOURS;
         var since = System.getTimer();
-        for (var i = 0; i < PARTS; i++) {
+        var from = standby ? PARTS : 0;
+        var made = [false, false, false, false, false, false] as Array<Boolean>;
+        var any = false;
+        for (var i = from; i < from + PARTS; i++) {
             var part = _parts[i];
             if (part == null || _own[i] != null) {
                 continue;
             }
-            fresh = true;
+            made[i - from] = true;
+            any = true;
             try {
                 var ref = Graphics.createBufferedBitmap({:bitmapResource => part});
                 var b = ref.get();
@@ -611,15 +624,18 @@ class ContourView extends WatchUi.WatchFace {
             }
         }
         _makeTook += System.getTimer() - since;
-        if (recoloured(standby, fresh)) {
+        // the colours changed: every bitmap takes them; else only those just
+        // made (a new minute's two, where all six were given them again)
+        var all = recoloured(standby, false);
+        if (all || any) {
             since = System.getTimer();
             var palette = colours(standby);
             var lap = System.getTimer();
             _lightTook += lap - since;
             try {
-                for (var i = 0; i < PARTS; i++) {
+                for (var i = from; i < from + PARTS; i++) {
                     var b = _own[i];
-                    if (b != null) {
+                    if (b != null && (all || made[i - from])) {
                         b.setPalette(palette);
                     }
                 }
@@ -636,7 +652,7 @@ class ContourView extends WatchUi.WatchFace {
     private function fallBack() as Void {
         restore();
         _way = BUFFER;
-        _composed = -1;
+        _composed = [-1, -1] as Array<Number>;
         say("Contour: the six not coloured as pictures; a buffer");
     }
 
@@ -670,7 +686,7 @@ class ContourView extends WatchUi.WatchFace {
                 return null;
             }
             try {
-                var ref = Graphics.createBufferedBitmap({:width => _w, :height => (_parts[1] as BitmapResource).getHeight(),
+                var ref = Graphics.createBufferedBitmap({:width => _w, :height => (_parts[i * PARTS + 1] as BitmapResource).getHeight(),
                                                          :palette => base, :colorDepth => 8});
                 var b = ref.get();
                 if (b instanceof Graphics.BufferedBitmap) {
@@ -854,7 +870,7 @@ class ContourView extends WatchUi.WatchFace {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(x0 - CLEAR_X * w, mid - half - CLEAR_Y * w, total + 2 * CLEAR_X * w, 2 * half + 2 * CLEAR_Y * w, CLEAR_R * w);
         dc.setColor(Palettes.ACCENT[set], Graphics.COLOR_TRANSPARENT);
-        Lib.Icons.sun(dc, (x0 + icon / 2.0).toFloat(), mid.toFloat(), icon.toFloat(), s.nextIsRise);
+        Lib.Icons.sun(dc, (x0 + icon / 2.0).toFloat(), (mid - em * ICON_LIFT).toFloat(), icon.toFloat(), s.nextIsRise);
         dc.drawText(x0 + icon + em * ICON_GAP, Lib.Ink.top(_bold, _countFont, mid, em), _countFont, text, Graphics.TEXT_JUSTIFY_LEFT);
         dc.setPenWidth(1);
         Lib.Readings.own([(x0 - CLEAR_X * w).toNumber(), (mid - half - CLEAR_Y * w).toNumber(), (x0 + total + CLEAR_X * w).toNumber(),

@@ -50,48 +50,327 @@ module Layers {
 
     // The hours' tens strip, 0 to 2
     function hourTens(t as Number, standby as Boolean) as ResourceId {
-        var a = standby ? [Rez.Drawables.SHT0, Rez.Drawables.SHT1, Rez.Drawables.SHT2]
-                        : [Rez.Drawables.HT0, Rez.Drawables.HT1, Rez.Drawables.HT2];
-        return a[t] as ResourceId;
+        if (standby) {
+            switch (t) {
+                case 0: return Rez.Drawables.SHT0;
+                case 1: return Rez.Drawables.SHT1;
+                case 2: return Rez.Drawables.SHT2;
+            }
+            return Rez.Drawables.SHT0;
+        }
+        switch (t) {
+            case 0: return Rez.Drawables.HT0;
+            case 1: return Rez.Drawables.HT1;
+            case 2: return Rez.Drawables.HT2;
+        }
+        return Rez.Drawables.HT0;
     }
 
     // The hours' units strip, 0 to 9
     function hourUnits(u as Number, standby as Boolean) as ResourceId {
-        var a = standby ? [Rez.Drawables.SHU0, Rez.Drawables.SHU1, Rez.Drawables.SHU2, Rez.Drawables.SHU3, Rez.Drawables.SHU4, Rez.Drawables.SHU5, Rez.Drawables.SHU6, Rez.Drawables.SHU7, Rez.Drawables.SHU8, Rez.Drawables.SHU9]
-                        : [Rez.Drawables.HU0, Rez.Drawables.HU1, Rez.Drawables.HU2, Rez.Drawables.HU3, Rez.Drawables.HU4, Rez.Drawables.HU5, Rez.Drawables.HU6, Rez.Drawables.HU7, Rez.Drawables.HU8, Rez.Drawables.HU9];
-        return a[u] as ResourceId;
+        if (standby) {
+            switch (u) {
+                case 0: return Rez.Drawables.SHU0;
+                case 1: return Rez.Drawables.SHU1;
+                case 2: return Rez.Drawables.SHU2;
+                case 3: return Rez.Drawables.SHU3;
+                case 4: return Rez.Drawables.SHU4;
+                case 5: return Rez.Drawables.SHU5;
+                case 6: return Rez.Drawables.SHU6;
+                case 7: return Rez.Drawables.SHU7;
+                case 8: return Rez.Drawables.SHU8;
+                case 9: return Rez.Drawables.SHU9;
+            }
+            return Rez.Drawables.SHU0;
+        }
+        switch (u) {
+            case 0: return Rez.Drawables.HU0;
+            case 1: return Rez.Drawables.HU1;
+            case 2: return Rez.Drawables.HU2;
+            case 3: return Rez.Drawables.HU3;
+            case 4: return Rez.Drawables.HU4;
+            case 5: return Rez.Drawables.HU5;
+            case 6: return Rez.Drawables.HU6;
+            case 7: return Rez.Drawables.HU7;
+            case 8: return Rez.Drawables.HU8;
+            case 9: return Rez.Drawables.HU9;
+        }
+        return Rez.Drawables.HU0;
     }
 
     // The hours' patch: 0 to 23 with a leading zero, or 1 to 9 alone
     function hourPatch(h as Number, alone as Boolean, standby as Boolean) as ResourceId {
         if (alone) {
-            var a = standby ? [Rez.Drawables.SH1, Rez.Drawables.SH2, Rez.Drawables.SH3, Rez.Drawables.SH4, Rez.Drawables.SH5, Rez.Drawables.SH6, Rez.Drawables.SH7, Rez.Drawables.SH8, Rez.Drawables.SH9]
-                            : [Rez.Drawables.H1, Rez.Drawables.H2, Rez.Drawables.H3, Rez.Drawables.H4, Rez.Drawables.H5, Rez.Drawables.H6, Rez.Drawables.H7, Rez.Drawables.H8, Rez.Drawables.H9];
-            return a[h - 1] as ResourceId;
+            if (standby) {
+                switch (h) {
+                    case 1: return Rez.Drawables.SH1;
+                    case 2: return Rez.Drawables.SH2;
+                    case 3: return Rez.Drawables.SH3;
+                    case 4: return Rez.Drawables.SH4;
+                    case 5: return Rez.Drawables.SH5;
+                    case 6: return Rez.Drawables.SH6;
+                    case 7: return Rez.Drawables.SH7;
+                    case 8: return Rez.Drawables.SH8;
+                    case 9: return Rez.Drawables.SH9;
+                }
+                return Rez.Drawables.SH1;
+            }
+            switch (h) {
+                case 1: return Rez.Drawables.H1;
+                case 2: return Rez.Drawables.H2;
+                case 3: return Rez.Drawables.H3;
+                case 4: return Rez.Drawables.H4;
+                case 5: return Rez.Drawables.H5;
+                case 6: return Rez.Drawables.H6;
+                case 7: return Rez.Drawables.H7;
+                case 8: return Rez.Drawables.H8;
+                case 9: return Rez.Drawables.H9;
+            }
+            return Rez.Drawables.H1;
         }
-        var b = standby ? [Rez.Drawables.SH00, Rez.Drawables.SH01, Rez.Drawables.SH02, Rez.Drawables.SH03, Rez.Drawables.SH04, Rez.Drawables.SH05, Rez.Drawables.SH06, Rez.Drawables.SH07, Rez.Drawables.SH08, Rez.Drawables.SH09, Rez.Drawables.SH10, Rez.Drawables.SH11, Rez.Drawables.SH12, Rez.Drawables.SH13, Rez.Drawables.SH14, Rez.Drawables.SH15, Rez.Drawables.SH16, Rez.Drawables.SH17, Rez.Drawables.SH18, Rez.Drawables.SH19, Rez.Drawables.SH20, Rez.Drawables.SH21, Rez.Drawables.SH22, Rez.Drawables.SH23]
-                        : [Rez.Drawables.H00, Rez.Drawables.H01, Rez.Drawables.H02, Rez.Drawables.H03, Rez.Drawables.H04, Rez.Drawables.H05, Rez.Drawables.H06, Rez.Drawables.H07, Rez.Drawables.H08, Rez.Drawables.H09, Rez.Drawables.H10, Rez.Drawables.H11, Rez.Drawables.H12, Rez.Drawables.H13, Rez.Drawables.H14, Rez.Drawables.H15, Rez.Drawables.H16, Rez.Drawables.H17, Rez.Drawables.H18, Rez.Drawables.H19, Rez.Drawables.H20, Rez.Drawables.H21, Rez.Drawables.H22, Rez.Drawables.H23];
-        return b[h] as ResourceId;
+        if (standby) {
+            switch (h) {
+                case 0: return Rez.Drawables.SH00;
+                case 1: return Rez.Drawables.SH01;
+                case 2: return Rez.Drawables.SH02;
+                case 3: return Rez.Drawables.SH03;
+                case 4: return Rez.Drawables.SH04;
+                case 5: return Rez.Drawables.SH05;
+                case 6: return Rez.Drawables.SH06;
+                case 7: return Rez.Drawables.SH07;
+                case 8: return Rez.Drawables.SH08;
+                case 9: return Rez.Drawables.SH09;
+                case 10: return Rez.Drawables.SH10;
+                case 11: return Rez.Drawables.SH11;
+                case 12: return Rez.Drawables.SH12;
+                case 13: return Rez.Drawables.SH13;
+                case 14: return Rez.Drawables.SH14;
+                case 15: return Rez.Drawables.SH15;
+                case 16: return Rez.Drawables.SH16;
+                case 17: return Rez.Drawables.SH17;
+                case 18: return Rez.Drawables.SH18;
+                case 19: return Rez.Drawables.SH19;
+                case 20: return Rez.Drawables.SH20;
+                case 21: return Rez.Drawables.SH21;
+                case 22: return Rez.Drawables.SH22;
+                case 23: return Rez.Drawables.SH23;
+            }
+            return Rez.Drawables.SH00;
+        }
+        switch (h) {
+            case 0: return Rez.Drawables.H00;
+            case 1: return Rez.Drawables.H01;
+            case 2: return Rez.Drawables.H02;
+            case 3: return Rez.Drawables.H03;
+            case 4: return Rez.Drawables.H04;
+            case 5: return Rez.Drawables.H05;
+            case 6: return Rez.Drawables.H06;
+            case 7: return Rez.Drawables.H07;
+            case 8: return Rez.Drawables.H08;
+            case 9: return Rez.Drawables.H09;
+            case 10: return Rez.Drawables.H10;
+            case 11: return Rez.Drawables.H11;
+            case 12: return Rez.Drawables.H12;
+            case 13: return Rez.Drawables.H13;
+            case 14: return Rez.Drawables.H14;
+            case 15: return Rez.Drawables.H15;
+            case 16: return Rez.Drawables.H16;
+            case 17: return Rez.Drawables.H17;
+            case 18: return Rez.Drawables.H18;
+            case 19: return Rez.Drawables.H19;
+            case 20: return Rez.Drawables.H20;
+            case 21: return Rez.Drawables.H21;
+            case 22: return Rez.Drawables.H22;
+            case 23: return Rez.Drawables.H23;
+        }
+        return Rez.Drawables.H00;
     }
 
     // The minutes' tens strip, 0 to 5
     function minuteTens(t as Number, standby as Boolean) as ResourceId {
-        var a = standby ? [Rez.Drawables.SMT0, Rez.Drawables.SMT1, Rez.Drawables.SMT2, Rez.Drawables.SMT3, Rez.Drawables.SMT4, Rez.Drawables.SMT5]
-                        : [Rez.Drawables.MT0, Rez.Drawables.MT1, Rez.Drawables.MT2, Rez.Drawables.MT3, Rez.Drawables.MT4, Rez.Drawables.MT5];
-        return a[t] as ResourceId;
+        if (standby) {
+            switch (t) {
+                case 0: return Rez.Drawables.SMT0;
+                case 1: return Rez.Drawables.SMT1;
+                case 2: return Rez.Drawables.SMT2;
+                case 3: return Rez.Drawables.SMT3;
+                case 4: return Rez.Drawables.SMT4;
+                case 5: return Rez.Drawables.SMT5;
+            }
+            return Rez.Drawables.SMT0;
+        }
+        switch (t) {
+            case 0: return Rez.Drawables.MT0;
+            case 1: return Rez.Drawables.MT1;
+            case 2: return Rez.Drawables.MT2;
+            case 3: return Rez.Drawables.MT3;
+            case 4: return Rez.Drawables.MT4;
+            case 5: return Rez.Drawables.MT5;
+        }
+        return Rez.Drawables.MT0;
     }
 
     // The minutes' units strip, 0 to 9
     function minuteUnits(u as Number, standby as Boolean) as ResourceId {
-        var a = standby ? [Rez.Drawables.SMU0, Rez.Drawables.SMU1, Rez.Drawables.SMU2, Rez.Drawables.SMU3, Rez.Drawables.SMU4, Rez.Drawables.SMU5, Rez.Drawables.SMU6, Rez.Drawables.SMU7, Rez.Drawables.SMU8, Rez.Drawables.SMU9]
-                        : [Rez.Drawables.MU0, Rez.Drawables.MU1, Rez.Drawables.MU2, Rez.Drawables.MU3, Rez.Drawables.MU4, Rez.Drawables.MU5, Rez.Drawables.MU6, Rez.Drawables.MU7, Rez.Drawables.MU8, Rez.Drawables.MU9];
-        return a[u] as ResourceId;
+        if (standby) {
+            switch (u) {
+                case 0: return Rez.Drawables.SMU0;
+                case 1: return Rez.Drawables.SMU1;
+                case 2: return Rez.Drawables.SMU2;
+                case 3: return Rez.Drawables.SMU3;
+                case 4: return Rez.Drawables.SMU4;
+                case 5: return Rez.Drawables.SMU5;
+                case 6: return Rez.Drawables.SMU6;
+                case 7: return Rez.Drawables.SMU7;
+                case 8: return Rez.Drawables.SMU8;
+                case 9: return Rez.Drawables.SMU9;
+            }
+            return Rez.Drawables.SMU0;
+        }
+        switch (u) {
+            case 0: return Rez.Drawables.MU0;
+            case 1: return Rez.Drawables.MU1;
+            case 2: return Rez.Drawables.MU2;
+            case 3: return Rez.Drawables.MU3;
+            case 4: return Rez.Drawables.MU4;
+            case 5: return Rez.Drawables.MU5;
+            case 6: return Rez.Drawables.MU6;
+            case 7: return Rez.Drawables.MU7;
+            case 8: return Rez.Drawables.MU8;
+            case 9: return Rez.Drawables.MU9;
+        }
+        return Rez.Drawables.MU0;
     }
 
     // The minutes' patch, 0 to 59
     function minutePatch(m as Number, standby as Boolean) as ResourceId {
-        var a = standby ? [Rez.Drawables.SM00, Rez.Drawables.SM01, Rez.Drawables.SM02, Rez.Drawables.SM03, Rez.Drawables.SM04, Rez.Drawables.SM05, Rez.Drawables.SM06, Rez.Drawables.SM07, Rez.Drawables.SM08, Rez.Drawables.SM09, Rez.Drawables.SM10, Rez.Drawables.SM11, Rez.Drawables.SM12, Rez.Drawables.SM13, Rez.Drawables.SM14, Rez.Drawables.SM15, Rez.Drawables.SM16, Rez.Drawables.SM17, Rez.Drawables.SM18, Rez.Drawables.SM19, Rez.Drawables.SM20, Rez.Drawables.SM21, Rez.Drawables.SM22, Rez.Drawables.SM23, Rez.Drawables.SM24, Rez.Drawables.SM25, Rez.Drawables.SM26, Rez.Drawables.SM27, Rez.Drawables.SM28, Rez.Drawables.SM29, Rez.Drawables.SM30, Rez.Drawables.SM31, Rez.Drawables.SM32, Rez.Drawables.SM33, Rez.Drawables.SM34, Rez.Drawables.SM35, Rez.Drawables.SM36, Rez.Drawables.SM37, Rez.Drawables.SM38, Rez.Drawables.SM39, Rez.Drawables.SM40, Rez.Drawables.SM41, Rez.Drawables.SM42, Rez.Drawables.SM43, Rez.Drawables.SM44, Rez.Drawables.SM45, Rez.Drawables.SM46, Rez.Drawables.SM47, Rez.Drawables.SM48, Rez.Drawables.SM49, Rez.Drawables.SM50, Rez.Drawables.SM51, Rez.Drawables.SM52, Rez.Drawables.SM53, Rez.Drawables.SM54, Rez.Drawables.SM55, Rez.Drawables.SM56, Rez.Drawables.SM57, Rez.Drawables.SM58, Rez.Drawables.SM59]
-                        : [Rez.Drawables.M00, Rez.Drawables.M01, Rez.Drawables.M02, Rez.Drawables.M03, Rez.Drawables.M04, Rez.Drawables.M05, Rez.Drawables.M06, Rez.Drawables.M07, Rez.Drawables.M08, Rez.Drawables.M09, Rez.Drawables.M10, Rez.Drawables.M11, Rez.Drawables.M12, Rez.Drawables.M13, Rez.Drawables.M14, Rez.Drawables.M15, Rez.Drawables.M16, Rez.Drawables.M17, Rez.Drawables.M18, Rez.Drawables.M19, Rez.Drawables.M20, Rez.Drawables.M21, Rez.Drawables.M22, Rez.Drawables.M23, Rez.Drawables.M24, Rez.Drawables.M25, Rez.Drawables.M26, Rez.Drawables.M27, Rez.Drawables.M28, Rez.Drawables.M29, Rez.Drawables.M30, Rez.Drawables.M31, Rez.Drawables.M32, Rez.Drawables.M33, Rez.Drawables.M34, Rez.Drawables.M35, Rez.Drawables.M36, Rez.Drawables.M37, Rez.Drawables.M38, Rez.Drawables.M39, Rez.Drawables.M40, Rez.Drawables.M41, Rez.Drawables.M42, Rez.Drawables.M43, Rez.Drawables.M44, Rez.Drawables.M45, Rez.Drawables.M46, Rez.Drawables.M47, Rez.Drawables.M48, Rez.Drawables.M49, Rez.Drawables.M50, Rez.Drawables.M51, Rez.Drawables.M52, Rez.Drawables.M53, Rez.Drawables.M54, Rez.Drawables.M55, Rez.Drawables.M56, Rez.Drawables.M57, Rez.Drawables.M58, Rez.Drawables.M59];
-        return a[m] as ResourceId;
+        if (standby) {
+            switch (m) {
+                case 0: return Rez.Drawables.SM00;
+                case 1: return Rez.Drawables.SM01;
+                case 2: return Rez.Drawables.SM02;
+                case 3: return Rez.Drawables.SM03;
+                case 4: return Rez.Drawables.SM04;
+                case 5: return Rez.Drawables.SM05;
+                case 6: return Rez.Drawables.SM06;
+                case 7: return Rez.Drawables.SM07;
+                case 8: return Rez.Drawables.SM08;
+                case 9: return Rez.Drawables.SM09;
+                case 10: return Rez.Drawables.SM10;
+                case 11: return Rez.Drawables.SM11;
+                case 12: return Rez.Drawables.SM12;
+                case 13: return Rez.Drawables.SM13;
+                case 14: return Rez.Drawables.SM14;
+                case 15: return Rez.Drawables.SM15;
+                case 16: return Rez.Drawables.SM16;
+                case 17: return Rez.Drawables.SM17;
+                case 18: return Rez.Drawables.SM18;
+                case 19: return Rez.Drawables.SM19;
+                case 20: return Rez.Drawables.SM20;
+                case 21: return Rez.Drawables.SM21;
+                case 22: return Rez.Drawables.SM22;
+                case 23: return Rez.Drawables.SM23;
+                case 24: return Rez.Drawables.SM24;
+                case 25: return Rez.Drawables.SM25;
+                case 26: return Rez.Drawables.SM26;
+                case 27: return Rez.Drawables.SM27;
+                case 28: return Rez.Drawables.SM28;
+                case 29: return Rez.Drawables.SM29;
+                case 30: return Rez.Drawables.SM30;
+                case 31: return Rez.Drawables.SM31;
+                case 32: return Rez.Drawables.SM32;
+                case 33: return Rez.Drawables.SM33;
+                case 34: return Rez.Drawables.SM34;
+                case 35: return Rez.Drawables.SM35;
+                case 36: return Rez.Drawables.SM36;
+                case 37: return Rez.Drawables.SM37;
+                case 38: return Rez.Drawables.SM38;
+                case 39: return Rez.Drawables.SM39;
+                case 40: return Rez.Drawables.SM40;
+                case 41: return Rez.Drawables.SM41;
+                case 42: return Rez.Drawables.SM42;
+                case 43: return Rez.Drawables.SM43;
+                case 44: return Rez.Drawables.SM44;
+                case 45: return Rez.Drawables.SM45;
+                case 46: return Rez.Drawables.SM46;
+                case 47: return Rez.Drawables.SM47;
+                case 48: return Rez.Drawables.SM48;
+                case 49: return Rez.Drawables.SM49;
+                case 50: return Rez.Drawables.SM50;
+                case 51: return Rez.Drawables.SM51;
+                case 52: return Rez.Drawables.SM52;
+                case 53: return Rez.Drawables.SM53;
+                case 54: return Rez.Drawables.SM54;
+                case 55: return Rez.Drawables.SM55;
+                case 56: return Rez.Drawables.SM56;
+                case 57: return Rez.Drawables.SM57;
+                case 58: return Rez.Drawables.SM58;
+                case 59: return Rez.Drawables.SM59;
+            }
+            return Rez.Drawables.SM00;
+        }
+        switch (m) {
+            case 0: return Rez.Drawables.M00;
+            case 1: return Rez.Drawables.M01;
+            case 2: return Rez.Drawables.M02;
+            case 3: return Rez.Drawables.M03;
+            case 4: return Rez.Drawables.M04;
+            case 5: return Rez.Drawables.M05;
+            case 6: return Rez.Drawables.M06;
+            case 7: return Rez.Drawables.M07;
+            case 8: return Rez.Drawables.M08;
+            case 9: return Rez.Drawables.M09;
+            case 10: return Rez.Drawables.M10;
+            case 11: return Rez.Drawables.M11;
+            case 12: return Rez.Drawables.M12;
+            case 13: return Rez.Drawables.M13;
+            case 14: return Rez.Drawables.M14;
+            case 15: return Rez.Drawables.M15;
+            case 16: return Rez.Drawables.M16;
+            case 17: return Rez.Drawables.M17;
+            case 18: return Rez.Drawables.M18;
+            case 19: return Rez.Drawables.M19;
+            case 20: return Rez.Drawables.M20;
+            case 21: return Rez.Drawables.M21;
+            case 22: return Rez.Drawables.M22;
+            case 23: return Rez.Drawables.M23;
+            case 24: return Rez.Drawables.M24;
+            case 25: return Rez.Drawables.M25;
+            case 26: return Rez.Drawables.M26;
+            case 27: return Rez.Drawables.M27;
+            case 28: return Rez.Drawables.M28;
+            case 29: return Rez.Drawables.M29;
+            case 30: return Rez.Drawables.M30;
+            case 31: return Rez.Drawables.M31;
+            case 32: return Rez.Drawables.M32;
+            case 33: return Rez.Drawables.M33;
+            case 34: return Rez.Drawables.M34;
+            case 35: return Rez.Drawables.M35;
+            case 36: return Rez.Drawables.M36;
+            case 37: return Rez.Drawables.M37;
+            case 38: return Rez.Drawables.M38;
+            case 39: return Rez.Drawables.M39;
+            case 40: return Rez.Drawables.M40;
+            case 41: return Rez.Drawables.M41;
+            case 42: return Rez.Drawables.M42;
+            case 43: return Rez.Drawables.M43;
+            case 44: return Rez.Drawables.M44;
+            case 45: return Rez.Drawables.M45;
+            case 46: return Rez.Drawables.M46;
+            case 47: return Rez.Drawables.M47;
+            case 48: return Rez.Drawables.M48;
+            case 49: return Rez.Drawables.M49;
+            case 50: return Rez.Drawables.M50;
+            case 51: return Rez.Drawables.M51;
+            case 52: return Rez.Drawables.M52;
+            case 53: return Rez.Drawables.M53;
+            case 54: return Rez.Drawables.M54;
+            case 55: return Rez.Drawables.M55;
+            case 56: return Rez.Drawables.M56;
+            case 57: return Rez.Drawables.M57;
+            case 58: return Rez.Drawables.M58;
+            case 59: return Rez.Drawables.M59;
+        }
+        return Rez.Drawables.M00;
     }
 }

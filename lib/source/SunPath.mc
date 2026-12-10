@@ -104,7 +104,7 @@ module Lib {
         var _tomorrowDone as Boolean = false;
         var _north as Boolean = false;
 
-        const KEPT = "SunDay";       // [dayStart, lat, lon, rise, set, tomorrow's rise, whether that is worked out]
+        const KEPT = "SunDay";       // [dayStart, lat, lon, rise, set, tomorrow's rise, whether that is worked out, facing north]
 
         function events(lat as Float, lon as Float, dayStart as Number) as Void {
             if (dayStart == _day && lat == _dayLat && lon == _dayLon) {
@@ -113,20 +113,24 @@ module Lib {
             _day = dayStart;
             _dayLat = lat;
             _dayLon = lon;
-            _north = facesNorth(lat, dayStart);
             var kept = null;
             try {
                 kept = Application.Storage.getValue(KEPT);
             } catch (e) {
             }
-            if (kept instanceof Array && kept.size() == 7 && kept[0] instanceof Number && (kept[0] as Number) == dayStart
+            if (kept instanceof Array && kept.size() >= 7 && kept[0] instanceof Number && (kept[0] as Number) == dayStart
                 && kept[1] instanceof Float && (kept[1] as Float) == lat && kept[2] instanceof Float && (kept[2] as Float) == lon) {
                 _rise = kept[3] as Number?;
                 _set = kept[4] as Number?;
                 _tomorrow = kept[5] as Number?;
                 _tomorrowDone = (kept[6] instanceof Boolean) && (kept[6] as Boolean);
+                // the way the picture faces, kept with the day (a record from
+                // before it was kept: worked out, as it was every start, the
+                // Sun's place a second time at a few ms on the watch)
+                _north = (kept.size() == 8 && kept[7] instanceof Boolean) ? kept[7] as Boolean : facesNorth(lat, dayStart);
                 return;
             }
+            _north = facesNorth(lat, dayStart);
             var today = Solar.crossings(lat, lon, dayStart, Solar.RISE_SET);
             _rise = today[0];
             _set = today[1];
@@ -138,7 +142,7 @@ module Lib {
         // The day's events as they are now, for the next start
         function keep() as Void {
             try {
-                Application.Storage.setValue(KEPT, [_day, _dayLat, _dayLon, _rise, _set, _tomorrow, _tomorrowDone]
+                Application.Storage.setValue(KEPT, [_day, _dayLat, _dayLon, _rise, _set, _tomorrow, _tomorrowDone, _north]
                                                    as Array<Application.Storage.ValueType>);
             } catch (e) {
             }

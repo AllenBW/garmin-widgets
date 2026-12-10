@@ -1,6 +1,7 @@
 import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.WatchUi;
 
 module Lib {
@@ -33,7 +34,8 @@ module Lib {
         const ROOM_LINE = 0.42;      // the bottom line's, inside the bezel at 0.922
         const GAP = 0.25;            // the space between a value and its word, in ems
         const WORD = 0.66;           // the word's share of the value's colour
-        const ICON = 0.95;           // the small sun before a sunrise or sunset, in ems
+        const ICON = 0.70;           // the small sun before a sunrise or sunset, in ems: as tall as the digits draw
+        const ICON_LIFT = 0.02;      // (Icons.sun is `s` tall, its arrow's tip to its horizon's foot), and lifted to their rows
         const REACH = 0.045;         // a hold this near a line is on its reading
         const AMBER = 0xFFB03C;      // the small sun: the Sun's own amber
         const SLOTS = 3;             // left, right, the bottom line
@@ -133,6 +135,7 @@ module Lib {
         // them on the next
         var _hold as Boolean = true;
         var _holding as Boolean = false;
+        var _follow as Boolean = false;    // the readings to be followed at the next frame that draws them
 
         // ------------------------------------------------------------ the face's calls
 
@@ -175,8 +178,17 @@ module Lib {
             }
             _holding = _hold;                  // for this frame's bottom line too
             if (_hold) {
+                // a start's first frame: the row is neither drawn nor read
+                // nor set out (reading, fitting and measuring it were some
+                // 30 ms of a start), all of it the frame after, at once, as
+                // it was drawn then before
                 _hold = false;
                 WatchUi.requestUpdate();
+                return;
+            }
+            if (_follow) {
+                _follow = false;
+                follow();
             }
             fresh();
             var free = ids[LINE] == null || (kinds[LINE] == Slots.SUN && _host.ownSun());
@@ -192,11 +204,15 @@ module Lib {
             if (shown == 2 && (_placed[0] == null || _placed[1] == null)) {
                 // side by side, PAIR apart, the pair centred: each set out to
                 // find its width, then at its place
-                var a = place(dc, 0, 0.5, y, ROOM * _w, _font, EM * _w)[7] as Number;
-                var b = place(dc, 1, 0.5, y, ROOM * _w, _font, EM * _w)[7] as Number;
+                // (set out once each and moved there: setting one out is its
+                // fitting and its widths, four calls to the watch's fonts)
+                var pa = place(dc, 0, 0.5, y, ROOM * _w, _font, EM * _w);
+                var pb = place(dc, 1, 0.5, y, ROOM * _w, _font, EM * _w);
+                var a = pa[7] as Number;
+                var b = pb[7] as Number;
                 var x = _w / 2.0 - (a + PAIR * _w + b) / 2.0;
-                _placed[0] = place(dc, 0, (x + a / 2.0) / _w, y, ROOM * _w, _font, EM * _w);
-                _placed[1] = place(dc, 1, (x + a + PAIR * _w + b / 2.0) / _w, y, ROOM * _w, _font, EM * _w);
+                _placed[0] = moved(pa, (x + a / 2.0) / _w);
+                _placed[1] = moved(pb, (x + a + PAIR * _w + b / 2.0) / _w);
             }
             for (var i = 0; i < LINE; i++) {
                 if (ids[i] != null) {
@@ -368,13 +384,25 @@ module Lib {
             var a = fitted[2] as String;
             var b = fitted[3] as String;
             var sun = kinds[i] == Slots.SUN && r0[4] != 0;   // a sunrise or a sunset: its icon before the value
-            var icon = sun ? (ICON * e).toNumber() : 0;
+            var icon = sun ? Math.round(ICON * e).toNumber() : 0;
             var gap = (b.length() > 0 && (a.length() > 0 || sun)) ? (GAP * e).toNumber() : 0;
-            var wa = (a.length() > 0) ? dc.getTextWidthInPixels(a, f) : icon;
-            var total = wa + gap + ((b.length() > 0) ? dc.getTextWidthInPixels(b, f) : 0);
+            var wa = (a.length() > 0) ? fitted[4] as Number : icon;
+            var total = wa + gap + ((b.length() > 0) ? fitted[5] as Number : 0);
             var x = (centre * _w - total / 2.0).toNumber();
             return [f, fitted[1], a, b, x, Ink.top(_face, f, y, e), x + wa + gap, total, parts[2],
-                    sun ? x + icon / 2.0 : -1.0, r0[4] > 0, y, icon];
+                    sun ? x + icon / 2.0 : -1.0, r0[4] > 0, y - ICON_LIFT * e, icon];
+        }
+
+        // A reading as set out by place, centred at `centre` instead: its
+        // left edge as place works it out, everything after it moved with it
+        function moved(p as Array, centre as Float) as Array {
+            var x = (centre * _w - (p[7] as Number) / 2.0).toNumber();
+            p[6] = (p[6] as Number) + x - (p[4] as Number);
+            p[4] = x;
+            if ((p[9] as Float) >= 0.0) {
+                p[9] = x + (p[12] as Number) / 2.0;
+            }
+            return p;
         }
 
         // Reading `i` drawn as set out: the value in the time's colour, its
@@ -429,7 +457,7 @@ module Lib {
             Slots.readStepsAs();   // a Steps reading as the steps or the distance walked
             _fixed = null;
             take(chosen);
-            follow();
+            _follow = true;        // at the first frame that draws them: not in a start's first
         }
 
         // Follow the readings, so other apps' keep coming: the callback
@@ -533,22 +561,28 @@ module Lib {
 
         // [font, Form, first, second]: the reading in `font` (em px) if it
         // fits its room, else at EM_SMALL, else at EM_SMALL without its word
+        // and the two's widths in it, as measured here (place sets them out
+        // with these: each width is a call, 0.26 ms on the watch)
         function fit(dc as Dc, parts as Array, room as Float, font as FontType, em as Float) as Array {
             var a = parts[0] as String;
             var b = parts[1] as String;
             var fonts = [font, _small] as Array<FontType>;
             var ems = [em, EM_SMALL * _w] as Array<Float>;
             for (var k = 0; k < 2; k++) {
-                var total = dc.getTextWidthInPixels(a, fonts[k]);
+                var wa = dc.getTextWidthInPixels(a, fonts[k]);
+                var wb = 0;
+                var total = wa;
                 if (b.length() > 0) {
-                    total += (GAP * ems[k]).toNumber() + dc.getTextWidthInPixels(b, fonts[k]);
+                    wb = dc.getTextWidthInPixels(b, fonts[k]);
+                    total += (GAP * ems[k]).toNumber() + wb;
                 }
                 if (total <= room) {
-                    return [fonts[k], (k == 0) ? FULL : SMALL, a, b];
+                    return [fonts[k], (k == 0) ? FULL : SMALL, a, b, wa, wb];
                 }
             }
             var valueFirst = parts[2] as Boolean;
-            return [_small, BARE, valueFirst ? a : b, ""];
+            var bare = valueFirst ? a : b;
+            return [_small, BARE, bare, "", dc.getTextWidthInPixels(bare, _small), 0];
         }
     }
 }

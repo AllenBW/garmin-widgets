@@ -33,7 +33,8 @@ module Scene {
     const COUNT_Y = 0.170;       // its centre line: the chevron's, over the surface
     const COUNT_X = 0.190;       // its middle: this far from the screen's, on the side of the Sun's next rising or setting
     const COUNT_CLEAR = 0.030;   // and this clear of the chevron, or it stands on the other side
-    const ICON = 0.95;           // the count's small sun, in its em
+    const ICON = 0.70;           // the count's small sun, in its em: as tall as the digits draw (Lib.Icons.sun is `s`
+    const ICON_LIFT = 0.02;      // tall, its arrow's tip to its horizon's foot), and lifted to their rows (measured at 360 to 454)
     const ICON_GAP = 0.25;       // between it and the count
     const SHIFT = 0.005;         // standby's minute shift, a step
 

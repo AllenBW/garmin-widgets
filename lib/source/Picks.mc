@@ -30,8 +30,10 @@ module Lib {
         // The readings as chosen: the phone's (0, unset, is the slot's default),
         // with the editor's taken slots over them; null for None
         function chosen(defaults as Array<Number>) as Array<Complications.Id?> {
-            if (!(Application.Storage.getValue(TAKE) instanceof Array)) {   // there from the first start on: one read, not two
+            var kept = Application.Storage.getValue(TAKE);   // read once: it is also what is taken (a read is 5 ms on the watch)
+            if (!(kept instanceof Array)) {    // there from the first start on
                 start();
+                kept = null;                   // nothing taken yet
             }
             var ids = [] as Array<Complications.Id?>;
             var phone = phoneTypes();
@@ -39,7 +41,7 @@ module Lib {
                 var type = phone[n];
                 ids.add((type < 0) ? null : new Complications.Id(((type > 0) ? type : defaults[n]) as Complications.Type));
             }
-            var take = takes();
+            var take = takesOf(kept);
             var editor = null;
             for (var n = 0; n < ids.size() && n < COUNT; n++) {
                 var t = take[n];
@@ -134,8 +136,12 @@ module Lib {
 
         // Which slots the editor has taken: a type, -1 None, or null
         function takes() as Array<Number?> {
+            return takesOf(Application.Storage.getValue(TAKE));
+        }
+
+        // The same, of a TAKE record already read
+        function takesOf(take as Object?) as Array<Number?> {
             var out = [null, null, null] as Array<Number?>;
-            var take = Application.Storage.getValue(TAKE);
             if (take instanceof Array) {
                 for (var n = 0; n < COUNT && n < take.size(); n++) {
                     var t = take[n];

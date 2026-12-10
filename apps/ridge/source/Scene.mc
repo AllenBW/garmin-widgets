@@ -28,7 +28,8 @@ module Scene {
     const READ_EM = 0.058;       // the scene's words: the height now, the Sun's count
     const PEAK_EM = 0.050;       // the day's high point
     const PEAK_INK = 0.70;       // of the crest's colour
-    const ICON = 0.95;           // the count's small sun, in its em
+    const ICON = 0.70;           // the count's small sun, in its em: as tall as the digits draw (Lib.Icons.sun is `s`
+    const ICON_LIFT = 0.02;      // tall, its arrow's tip to its horizon's foot), and lifted to their rows (measured at 360 to 454)
     const ICON_GAP = 0.25;       // between it and the count
     const COUNT_X = 0.30;        // the Sun's count: this far from the middle, on the side of its next rising or setting
     const COUNT_Y = 0.540;

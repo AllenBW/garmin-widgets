@@ -67,6 +67,7 @@ class FathomView extends WatchUi.WatchFace {
     // frame (2026-12-02). The light's bands change with it, so they are
     // kept as plain numbers and drawn as thick lines.
     private var _surfaceFill as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;   // two strips
+    private var _standbyEdge as Boolean = true;   // whether standby's lines come near the time (standbyEdge)
     private var _floorFill as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;     // black under the far line: two halves
     private var _lineFill as Array<Array<Array<Graphics.Point2D> > > = [] as Array<Array<Array<Graphics.Point2D> > >;   // each line's two strips
     // the light's bands by step of water: x0, y0, x1, y1, pen, colour each, made once at the
@@ -183,6 +184,7 @@ class FathomView extends WatchUi.WatchFace {
         _steps = water["steps"] as Array<Array<Graphics.Point2D> >;
         _under = water["under"] as Array<Array<Graphics.Point2D> >;
         _crests = water["crests"] as Array<Array<Number> >;
+        _standbyEdge = standbyEdge();
         _waterOf = -1;
         var per = Scene.STEP_BANDS;            // a step holds its bands of each shaft; the last step one more, under the floor
         var shafts = Land.SHAFT_AT.size() * 6;
@@ -406,7 +408,7 @@ class FathomView extends WatchUi.WatchFace {
         } else {
             var s = Lib.SunPath.at(_lat, _lon, _now, _dayStart);
             sun = s;
-            moon = (s.phase == Lib.SunPath.NIGHT && !standby) ? Lib.MoonPath.at(_lat, _lon, _now) : null;
+            moon = (s.phase == Lib.SunPath.NIGHT && !standby) ? Lib.MoonPath.seen(_lat, _lon, _now, s.alt, s.az) : null;
             if (!standby) {
                 var l = Water.light(s, moon, _lat);
                 if (l != null) {
@@ -473,7 +475,7 @@ class FathomView extends WatchUi.WatchFace {
     // Scene.BANDS a shaft, left to right, each a line down its middle as
     // wide as the band is at its middle depth
     private function shafts() as Void {
-        water();                               // the water's colours first: the light is added to them
+        water(false);                          // the water's colours first: the light is added to them (then worked out here, once)
         var counts = _bandN;
         for (var q = 0; q < counts.size(); q++) {
             counts[q] = 0;
@@ -585,7 +587,10 @@ class FathomView extends WatchUi.WatchFace {
     // The water's colours from the set's surface colour: teal under the
     // surface (the light still in the water) to near black at the floor
     // (designs/fathom/ocean.py, "steps"), and the surface's
-    private function water() as Void {
+    // `light`: the light worked out again with them where they changed (not
+    // from shafts(), which works it out next: at a start it was worked out
+    // twice, the whole light, some 1.5 ms in the simulator, 2026-12-10)
+    private function water(light as Boolean) as Void {
         var surface = colours[Sets.FAR];
         if (surface == _waterOf) {
             return;
@@ -599,7 +604,9 @@ class FathomView extends WatchUi.WatchFace {
         _skin = mix(surface, 0xFFFFFF, 0.25);
         _underside = mix(surface, 0x000000, 0.45);
         _crest = mix(_skin, 0xFFFFFF, 0.4);
-        shafts();                              // the light is drawn as the water it falls through, brightened
+        if (light) {
+            shafts();                          // the light is drawn as the water it falls through, brightened
+        }
     }
 
     // The glint on the surface: five steps of the same light
@@ -629,11 +636,7 @@ class FathomView extends WatchUi.WatchFace {
             dc.setAntiAlias(true);
         }
         var text = Scene.clock(hour * 3600 + minute * 60, is24);
-        if (standby) {
-            if (_now / 60 != _skyKey || was != standby) {
-                _skyKey = _now / 60;
-                sky();
-            }
+        if (standby) {                         // standby draws nothing of the sky: it is worked out again at the wake
             drawStandby(dc, text);
             return;
         }
@@ -707,7 +710,7 @@ class FathomView extends WatchUi.WatchFace {
         if (k == 0) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             dc.clear();
-            water();
+            water(true);
             dc.setColor(_water[0], Graphics.COLOR_TRANSPARENT);   // the water's top step, under the wave; black above it
             dc.fillPolygon(_steps[0]);
             var each = (Scene.STEP_FLOOR - Scene.SURFACE) * w / _water.size();
@@ -845,7 +848,7 @@ class FathomView extends WatchUi.WatchFace {
             var cy = Scene.COUNT_Y * w;
             var half = Lib.Ink.height(labelFace, em) / 2.0;
             dc.setColor(Scene.AMBER, Graphics.COLOR_TRANSPARENT);
-            Lib.Icons.sun(dc, (x0 + icon / 2.0).toFloat(), cy.toFloat(), icon.toFloat(), s.nextIsRise);
+            Lib.Icons.sun(dc, (x0 + icon / 2.0).toFloat(), (cy - em * Scene.ICON_LIFT).toFloat(), icon.toFloat(), s.nextIsRise);
             dc.drawText(x0 + icon + em * Scene.ICON_GAP, Lib.Ink.top(labelFace, _readFont, cy, em), _readFont, count, Graphics.TEXT_JUSTIFY_LEFT);
             dc.setPenWidth(1);
             Lib.Readings.own([x0.toNumber(), (cy - half).toNumber(), (x0 + total).toNumber(), (cy + half).toNumber()] as Array<Number>);
@@ -854,6 +857,27 @@ class FathomView extends WatchUi.WatchFace {
         }
         Extras.draw(dc, self, sun);
         Extras.label(dc, self);
+    }
+
+    // Whether standby's thin lines come near the time: its black edge (eight
+    // passes of the numerals, a ninth of a frame's time) cuts them where they
+    // pass behind it, and is black on black where none does. The lines and
+    // the time shift together, so the clearance is this screen's.
+    private function standbyEdge() as Boolean {
+        var half = Graphics.getFontHeight(_timeFont) / 2 + 2 + 2;   // the numerals' cell, the edge's 2 px, a pixel's smoothing and one more
+        var y = (Scene.TIME_Y * w).toNumber();
+        var low = 0;
+        for (var hh = 0; hh < _surfaceFill.size(); hh++) {          // the surface's line: each strip's first half
+            var strip = _surfaceFill[hh];
+            for (var k = 0; k < strip.size() / 2; k++) {
+                low = (strip[k][1] > low) ? strip[k][1] : low;
+            }
+        }
+        var high = h;
+        for (var k = 0; k < nearTops.size(); k++) {
+            high = (nearTops[k] < high) ? nearTops[k] : high;
+        }
+        return low >= y - half || high <= y + half;
     }
 
     // Standby: the time's outline, the surface and the floor's near line as
@@ -881,7 +905,9 @@ class FathomView extends WatchUi.WatchFace {
         Extras.draw(dc, self, sun);
         var x = w / 2 + shiftX;
         var y = (Scene.TIME_Y * w).toNumber() + shiftY;
-        drawTime(dc, x, y, text, Graphics.COLOR_BLACK, 2);
+        if (_standbyEdge) {
+            drawTime(dc, x, y, text, Graphics.COLOR_BLACK, 2);
+        }
         Lib.Aod.drawHollowText(dc, x, y, _timeFont, text, Sets.scale(colours[Sets.TIME], Scene.STANDBY_INK),
                                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }

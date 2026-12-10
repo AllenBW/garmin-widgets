@@ -717,6 +717,25 @@ def ids(names):
     return ", ".join(f"Rez.Drawables.{n.upper()}" for n in names)
 
 
+def pick(var, names, first=0, indent="        "):
+    """A switch on `var` (first, first + 1, ...) returning the picture of that
+    name: one resource looked up, where an array of them all was made and
+    every name in it looked up (a module's member each, some 80 us on the
+    watch: the minutes' patches were 60 a minute, 2026-12-10)"""
+    lines = [f"{indent}switch ({var}) {{"]
+    for i, n in enumerate(names):
+        lines.append(f"{indent}    case {first + i}: return Rez.Drawables.{n.upper()};")
+    lines.append(f"{indent}}}")
+    lines.append(f"{indent}return Rez.Drawables.{names[0].upper()};")
+    return "\n".join(lines)
+
+
+def picks(var, awake, standby, first=0):
+    """pick() for standby's pictures, then the awake ones'"""
+    return (f"        if (standby) {{\n{pick(var, standby, first, '            ')}\n        }}\n"
+            f"{pick(var, awake, first)}")
+
+
 def write_layers(crops):
     hours = [f"h{h:02d}" for h in range(24)]
     single = [f"h{h}" for h in range(1, 10)]
@@ -771,49 +790,35 @@ module Layers {{
 
     // The hours' tens strip, 0 to 2
     function hourTens(t as Number, standby as Boolean) as ResourceId {{
-        var a = standby ? [{ids(f"sht{t}" for t in range(3))}]
-                        : [{ids(f"ht{t}" for t in range(3))}];
-        return a[t] as ResourceId;
+{picks("t", [f"ht{t}" for t in range(3)], [f"sht{t}" for t in range(3)])}
     }}
 
     // The hours' units strip, 0 to 9
     function hourUnits(u as Number, standby as Boolean) as ResourceId {{
-        var a = standby ? [{ids(f"shu{u}" for u in range(10))}]
-                        : [{ids(f"hu{u}" for u in range(10))}];
-        return a[u] as ResourceId;
+{picks("u", [f"hu{u}" for u in range(10)], [f"shu{u}" for u in range(10)])}
     }}
 
     // The hours' patch: 0 to 23 with a leading zero, or 1 to 9 alone
     function hourPatch(h as Number, alone as Boolean, standby as Boolean) as ResourceId {{
         if (alone) {{
-            var a = standby ? [{ids("s" + n for n in single)}]
-                            : [{ids(single)}];
-            return a[h - 1] as ResourceId;
+    {picks("h", single, ["s" + n for n in single], 1).replace(chr(10), chr(10) + "    ")}
         }}
-        var b = standby ? [{ids("s" + n for n in hours)}]
-                        : [{ids(hours)}];
-        return b[h] as ResourceId;
+{picks("h", hours, ["s" + n for n in hours])}
     }}
 
     // The minutes' tens strip, 0 to 5
     function minuteTens(t as Number, standby as Boolean) as ResourceId {{
-        var a = standby ? [{ids(f"smt{t}" for t in range(6))}]
-                        : [{ids(f"mt{t}" for t in range(6))}];
-        return a[t] as ResourceId;
+{picks("t", [f"mt{t}" for t in range(6)], [f"smt{t}" for t in range(6)])}
     }}
 
     // The minutes' units strip, 0 to 9
     function minuteUnits(u as Number, standby as Boolean) as ResourceId {{
-        var a = standby ? [{ids(f"smu{u}" for u in range(10))}]
-                        : [{ids(f"mu{u}" for u in range(10))}];
-        return a[u] as ResourceId;
+{picks("u", [f"mu{u}" for u in range(10)], [f"smu{u}" for u in range(10)])}
     }}
 
     // The minutes' patch, 0 to 59
     function minutePatch(m as Number, standby as Boolean) as ResourceId {{
-        var a = standby ? [{ids("s" + n for n in minutes)}]
-                        : [{ids(minutes)}];
-        return a[m] as ResourceId;
+{picks("m", minutes, ["s" + n for n in minutes])}
     }}
 }}
 """

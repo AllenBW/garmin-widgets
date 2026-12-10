@@ -87,9 +87,14 @@ function testFathomDrawsEveryState(logger as Logger) as Boolean {
             var s = states[i];
             view.setAwake(s[6] == 1);
             view.setMoment(s[0] as Number, s[1] as Number, s[2] as Number, (s[3] as Float).toFloat(), (s[4] as Float).toFloat(), s[5] == 1, l % 2 == 0);
+            var paints = view.paints();
             var took = FathomTest.settle(view, dc);
             worst = (took > worst) ? took : worst;
-            Test.assertMessage((view.sun != null) == (s[5] == 1), "state " + i + ": a Sun only where the place is known");
+            if (s[6] == 1) {                   // standby works nothing out: the sky stays as the last awake frame left it
+                Test.assertMessage((view.sun != null) == (s[5] == 1), "state " + i + ": a Sun only where the place is known");
+            } else {
+                Test.assertMessage(view.paints() == paints, "state " + i + ": no light worked out in standby");
+            }
             Test.assertMessage(view.standby == (s[6] == 0), "state " + i + ": standby");
             if (l == 0) {
                 var light = view.light();
@@ -116,8 +121,6 @@ function testFathomDrawsEveryState(logger as Logger) as Boolean {
                     var sun = view.sun;
                     Test.assertMessage(sun != null && sun.north && light[0] == 1 && light[2] > w / 2 && light[3] == -21 && light[4] == 58,
                                        "Cape Town faces north: in right of the middle, leaning left: " + FathomTest.joined(light));
-                } else if (i == 9) {
-                    Test.assertMessage(moon == null && light[0] == 0, "no Moon and no light are worked out in standby");
                 }
             }
         }

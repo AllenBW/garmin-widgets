@@ -87,4 +87,4 @@ strip
 settings
     Look; Map colours; Time colour; Left reading; Right reading; Third reading; Steps shown as
 pictures
-    82c187ff184d589e
+    e0eb5dcf369365c3

@@ -15,6 +15,25 @@ module MoonPathCheck {
         d = d - Math.floor(d).toFloat() - 0.5;
         return (d * 29.53 * 24.0).abs();
     }
+
+    // MoonPath.at as it was before 2026-12-10: the Moon worked out for its
+    // place, again for its phase, and the Sun again for the limb's lean
+    function before(lat as Float, lon as Float, unix as Number) as Lib.MoonNow {
+        var n = new Lib.MoonNow();
+        var m = Lib.Sky.moon(unix);
+        var p = Lib.Sky.altAz(m[0], m[1], lat, Lib.Sky.lst(unix, lon));
+        n.alt = p[0] - Lib.MoonPath.PARALLAX * Lib.Sky.cosDeg(p[0]).toFloat();
+        n.az = p[1];
+        n.phase = Lib.MoonPath.phase(unix);
+        n.lit = ((1.0 - Math.cos(2.0 * Math.PI * n.phase)) / 2.0).toFloat();
+        var sun = Lib.Solar.altAz(lat, lon, unix);
+        var a1 = Math.toRadians(n.alt);
+        var a2 = Math.toRadians(sun[0]);
+        var dz = Math.toRadians(sun[1] - n.az);
+        n.tilt = Math.toDegrees(Math.atan2(Math.cos(a2) * Math.sin(dz),
+            Math.sin(a2) * Math.cos(a1) - Math.cos(a2) * Math.sin(a1) * Math.cos(dz))).toFloat();
+        return n;
+    }
 }
 
 // The four phases of December 2026, each within an hour of the almanac
@@ -48,5 +67,34 @@ function testMoonPathPlaces(logger as Logger) as Boolean {
     m = Lib.MoonPath.at(39.1, -77.6, 1798428600);
     Test.assertMessage(m.phase > 0.5 && (m.lit - 0.774).abs() < 0.01 && (m.alt - 10.28).abs() < 0.3 && (m.az - 86.94).abs() < 0.3, "waning, 77 % lit, low in the east");
     Test.assertMessage((m.tilt + 163.7).abs() < 1.0, "the limb points down and to the left: " + m.tilt);
+    return true;
+}
+
+// MoonPath.seen (the Moon worked out once, the Sun taken from
+// Lib.SunPath.at) gives what MoonPath.at gave when it worked the Moon out
+// twice and the Sun again, to the bit: the old working is kept above, and
+// both are compared every 97 minutes across five weeks at four places
+(:test)
+function testMoonPathSeenAsBefore(logger as Logger) as Boolean {
+    var places = [[39.1, -77.6], [-33.9, 18.4], [69.6, 18.9], [1.3, 103.8]];
+    var bad = 0;
+    var n = 0;
+    for (var k = 0; k < places.size(); k++) {
+        var lat = (places[k][0] as Float).toFloat();
+        var lon = (places[k][1] as Float).toFloat();
+        for (var t = 1796083200; t < 1796083200 + 35 * 86400; t += 97 * 60) {
+            var s = Lib.SunPath.at(lat, lon, t, t - (t % 86400));
+            var now = Lib.MoonPath.seen(lat, lon, t, s.alt, s.az);
+            var was = MoonPathCheck.before(lat, lon, t);
+            n++;
+            if (now.alt != was.alt || now.az != was.az || now.phase != was.phase || now.lit != was.lit || now.tilt != was.tilt) {
+                bad++;
+                logger.debug("differs at " + t + " (" + lat + ", " + lon + "): tilt " + now.tilt + " against " + was.tilt);
+            }
+        }
+    }
+    Lib.SunPath._day = -1;
+    logger.debug(n + " moments compared");
+    Test.assertMessage(bad == 0, bad + " of " + n + " moments differ");
     return true;
 }

@@ -57,7 +57,7 @@ CHEVRON, CHEVRON_GAP, CHEVRON_MIN = 0.022, 0.082, 0.040
 RIDGE_PEN, NEAR_PEN = 0.0044, 0.0110
 ROW_Y = 0.855             # the readings' row (preview_ridge_readings)
 LABEL_Y, LABEL_EM = 0.922, 0.064
-ICON, ICON_GAP, APART = 0.95, 0.25, 1.0   # the label's icons and spaces, in its em
+ICON, ICON_GAP, APART = 0.70, 0.25, 1.0   # the label's icons and spaces, in its em (the sun as tall as the digits)
 DOT_R = 0.018             # the wearer's height now, on the near ridge's crest
 # The land (round 5, designs/terrain/REVIEW.md: light_round5.png's level A, with stars):
 # flat layers of scenery, the far one palest, and the day's climb as the mountain in

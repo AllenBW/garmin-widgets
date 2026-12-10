@@ -702,7 +702,7 @@ function testSunPathKeepsTheDay(logger as Logger) as Boolean {
     var s = Lib.SunPath.at(RidgeTest.LAT, RidgeTest.LON, d + 38220, d);
     var today = Lib.SunPath.today();
     var kept = Application.Storage.getValue(Lib.SunPath.KEPT) as Array;
-    Test.assertMessage(kept != null && kept.size() == 7 && (kept[0] as Number) == d && (kept[3] as Number?) == today[0] && (kept[4] as Number?) == today[1],
+    Test.assertMessage(kept != null && kept.size() == 8 && (kept[7] as Boolean) == Lib.SunPath.facesNorth(RidgeTest.LAT, d) && (kept[0] as Number) == d && (kept[3] as Number?) == today[0] && (kept[4] as Number?) == today[1],
                        "worked out and kept");
     Test.assertMessage(today[0] != null && today[1] != null && s.next == today[1], "10:37: the next is today's setting");
     // a start: nothing in memory, the day read back as kept
