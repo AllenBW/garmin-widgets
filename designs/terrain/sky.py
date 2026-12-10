@@ -195,17 +195,30 @@ def moon_alt_az(lat, lon, unix):
 
 def moon_phase(unix):
     """The Moon's actual phase, 0 new, 0.25 first quarter, 0.5 full: how far
-    round the sky it stands from the Sun, from where they both really are.
-    (Lib.Moon.phaseAt counts mean months from one new moon and can be half a
-    day out, which shows as a wrong shape near the quarters.)"""
+    round the sky it stands from the Sun, from where they both really are
+    (Lib.MoonPath.phase)."""
     lo, _, sun, _ = _moon_ecliptic(unix)
     return norm360(lo - sun) / 360.0
 
 
-def moon_mean_phase(unix):
-    """Lib.Moon.phaseAt"""
-    e = (unix - 947182440) / 2551442.877
-    return e - math.floor(e)
+# Lib.Moon.phaseAt's series: the Moon's largest longitude terms (Meeus table 47.A) less the Sun's
+# equation of centre, each [elongation, Sun's anomaly, Moon's anomaly, argument of latitude, degrees]
+_MOON_TERMS = ((0, 0, 1, 0, 6.288774), (2, 0, -1, 0, 1.274027), (2, 0, 0, 0, 0.658314), (0, 0, 2, 0, 0.213618),
+               (0, 1, 0, 0, -2.099718), (0, 0, 0, 2, -0.114332), (2, 0, -2, 0, 0.058793), (2, -1, -1, 0, 0.057066),
+               (2, 0, 1, 0, 0.053322), (2, -1, 0, 0, 0.045758), (0, 1, -1, 0, -0.040923), (1, 0, 0, 0, -0.034720),
+               (0, 1, 1, 0, -0.030383), (0, 2, 0, 0, -0.019993))
+
+
+def lib_moon_phase(unix):
+    """Lib.Moon.phaseAt: the same phase from a short series, for the faces that take it from
+    Lib.Moon rather than Lib.MoonPath (Field, Rings, Strata, Today, Night Sky); the US Naval
+    Observatory's 2020 to 2035 phases within 9 minutes. The watch works it in floats from 2026,
+    within 2 minutes of this"""
+    d = (unix + 69) / 86400.0 - 10957.5
+    e, m, n, f = (math.radians(norm360(a + r * d)) for a, r in (
+        (297.8501921, 12.190749114), (357.5291092, 0.985600281), (134.9633964, 13.064992950), (93.2720950, 13.229350450)))
+    lon = sum(k * math.sin(a * e + b * m + c * n + g * f) for a, b, c, g, k in _MOON_TERMS)
+    return (e / (2 * math.pi) + lon / 360.0) % 1.0
 
 
 def moon_lit(unix):
@@ -254,14 +267,14 @@ def main():
     for dt in (-300, 300):
         print("  %+d s climbing %s" % (dt, now(39.1, -77.6, noon + dt, day)["climbing"]))
     t = unix(2026, 12, 15, 21, 5, -5)
-    print("Moon at 21:05: alt %.1f az %.1f phase %.3f (mean months say %.3f) lit %.0f %% limb %.0f" % (
-        *moon_alt_az(39.1, -77.6, t), moon_phase(t), moon_mean_phase(t), 100 * moon_lit(t), moon_tilt(39.1, -77.6, t)))
+    print("Moon at 21:05: alt %.1f az %.1f phase %.3f (Lib.Moon says %.3f) lit %.0f %% limb %.0f" % (
+        *moon_alt_az(39.1, -77.6, t), moon_phase(t), lib_moon_phase(t), 100 * moon_lit(t), moon_tilt(39.1, -77.6, t)))
     # the almanac's phases for December 2026 (UTC): how near the actual phase comes, and the mean one
     for name, want, when in (("new 9th 00:52", 0.0, (2026, 12, 9, 0, 52)), ("first quarter 17th 05:43", 0.25, (2026, 12, 17, 5, 43)),
                              ("full 24th 01:28", 0.5, (2026, 12, 24, 1, 28)), ("last quarter 30th 18:59", 0.75, (2026, 12, 30, 18, 59))):
         t = calendar.timegm(when + (0,))
         off = lambda ph: ((ph - want + 0.5) % 1 - 0.5) * 29.53 * 24
-        print("  %s: actual %+.1f h, mean %+.1f h" % (name, off(moon_phase(t)), off(moon_mean_phase(t))))
+        print("  %s: Lib.MoonPath %+.1f h, Lib.Moon %+.1f h" % (name, off(moon_phase(t)), off(lib_moon_phase(t))))
 
 
 if __name__ == "__main__":

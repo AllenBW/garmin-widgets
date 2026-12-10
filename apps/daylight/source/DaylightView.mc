@@ -18,13 +18,22 @@ import Toybox.WatchUi;
 // the look's), the first sky the face's own.
 //
 // Always-on: four cardinal ticks, a hollow sun marker, hollow time and the
-// next sun event, shifted a few pixels each minute. Well under 10 % lit.
+// next sun event (a rising or setting sun and its time), shifted a few
+// pixels each minute. Well under 10 % lit.
 class DaylightView extends WatchUi.WatchFace {
 
     private const PRESSURE_WINDOW = 3 * 3600;   // seconds
     private const PRESSURE_TREND = 100.0;       // pascals over the window: 1 hPa
     private const CLIMB = 10.0;                 // metres: more than this in the window, no trend
     private const TREND_EVERY = 10;             // minutes between reads of the window's history
+
+    // Lib.Icons.sun's size, s (it fills s from the arrow's end to the
+    // horizon's foot), set to the digits' height beside it: the sunrise and
+    // sunset row's and the light line's as fractions of the screen's height
+    // (their fonts are 0.053 and 0.046 of it), always-on's of XTINY's height
+    private const SUN_TIMES = 0.034;
+    private const SUN_LIGHT = 0.029;
+    private const SUN_STANDBY = 0.57;
 
     private var _awake as Boolean = true;
     private var _look as Number = Lib.Look.YOURS;
@@ -430,7 +439,7 @@ class DaylightView extends WatchUi.WatchFace {
             dc.drawText(cx, y, _smallFont, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
-        var s = h * 0.046;                       // the icon as tall as the words' font
+        var s = h * SUN_LIGHT;
         var iconW = s * 1.04;                    // Lib.Icons.sun's horizon, end to end
         var gap = h * 0.014;
         var x = cx - (iconW + gap + dc.getTextWidthInPixels(text, _smallFont)) / 2.0;
@@ -448,7 +457,9 @@ class DaylightView extends WatchUi.WatchFace {
         Lib.Arcs.drawClockwise(dc, cx, cy, r, Lib.Sun.dialDegrees(from), (to - from) * 360.0 / 86400.0, width);
     }
 
-    // "▲ 6:52   ▼ 17:41", the triangles drawn, centred on cx
+    // "(rising sun) 6:52   (setting sun) 17:41": Lib.Icons.sun beside each
+    // time, the rising one in the day's colour and the setting one in the
+    // golden hour's, the row centred on cx
     private function drawSunTimes(dc as Dc, cx as Number, y as Number, w as Number, font as FontType,
                                   textColor as ColorType, riseColor as ColorType, setColor as ColorType) as Void {
         var rise = _rise;
@@ -456,21 +467,33 @@ class DaylightView extends WatchUi.WatchFace {
         if (rise == null && set == null) {
             return;
         }
-        var tri = (w * 0.026).toNumber();
+        var s = dc.getHeight() * SUN_TIMES;
         var gap = (w * 0.015).toNumber();
         var between = (w * 0.06).toNumber();
         var riseText = (rise != null) ? Lib.Fmt.clock(rise) : "--";
         var setText = (set != null) ? Lib.Fmt.clock(set) : "--";
-        var riseW = tri + gap + dc.getTextWidthInPixels(riseText, font);
-        var setW = tri + gap + dc.getTextWidthInPixels(setText, font);
+        var riseW = sunWidth(s) + gap + dc.getTextWidthInPixels(riseText, font);
+        var setW = sunWidth(s) + gap + dc.getTextWidthInPixels(setText, font);
         var x = cx - (riseW + between + setW) / 2;
-        drawTriangle(dc, x, y, tri, true, riseColor);
+        drawSunTime(dc, x, y, true, riseText, s, gap, font, riseColor, textColor);
+        drawSunTime(dc, x + riseW + between, y, false, setText, s, gap, font, setColor, textColor);
+    }
+
+    // Lib.Icons.sun's width at size s: its horizon, end to end
+    private function sunWidth(s as Float) as Number {
+        return Math.ceil(s * 1.04).toNumber();
+    }
+
+    // A rising or setting sun (Lib.Icons.sun, size s, never the word) and
+    // the time, left-aligned at x and centred on y
+    private function drawSunTime(dc as Dc, x as Number, y as Number, isRise as Boolean, text as String,
+                                 s as Float, gap as Number, font as FontType,
+                                 iconColor as ColorType, textColor as ColorType) as Void {
+        var iw = sunWidth(s);
+        dc.setColor(iconColor, Graphics.COLOR_TRANSPARENT);
+        Lib.Icons.sun(dc, x + iw / 2.0, y.toFloat(), s, isRise);
         dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + tri + gap, y, font, riseText, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        x += riseW + between;
-        drawTriangle(dc, x, y, tri, false, setColor);
-        dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + tri + gap, y, font, setText, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(x + iw + gap, y, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // "1,240 m   1012 hPa" with a trend triangle after the pressure
@@ -549,14 +572,12 @@ class DaylightView extends WatchUi.WatchFace {
             next = [true, tomorrow - _dayStart - 86400];
         }
         if (next != null) {
-            var tri = (w * 0.02).toNumber();
+            var s = dc.getFontHeight(Graphics.FONT_XTINY) * SUN_STANDBY;
             var gap = (w * 0.015).toNumber();
             var text = Lib.Fmt.clock(next[1]);
-            var x = cx - (tri + gap + dc.getTextWidthInPixels(text, Graphics.FONT_XTINY)) / 2;
+            var x = cx - (sunWidth(s) + gap + dc.getTextWidthInPixels(text, Graphics.FONT_XTINY)) / 2;
             var y = (h * 0.62).toNumber() + off[1];
-            drawTriangle(dc, x, y, tri, next[0], faint);
-            dc.setColor(faint, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x + tri + gap, y, Graphics.FONT_XTINY, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            drawSunTime(dc, x, y, next[0], text, s, gap, Graphics.FONT_XTINY, faint, faint);
         }
     }
 }

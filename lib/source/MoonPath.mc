@@ -18,8 +18,8 @@ module Lib {
 
     // The Moon where it really is and as it really looks, for faces that
     // draw it in the sky: its actual phase, from how far round the sky it
-    // stands from the Sun (Lib.Moon.phaseAt counts mean months and can be
-    // most of a day out, which shows near the quarters), and the lean of its
+    // stands from the Sun (Lib.Moon.phaseAt gets the same from a short
+    // series, for faces that do not link :sky), and the lean of its
     // lit limb, which points at the Sun. Pure arithmetic on Lib.Sky and
     // Lib.Solar (link :sky and :solar too); designs/terrain/sky.py is the
     // same in Python.

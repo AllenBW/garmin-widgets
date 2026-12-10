@@ -94,7 +94,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 A 24-hour sun dial: noon at the top, midnight at the foot, and the day's light round the ring (night, daylight and the golden hours) worked out for where you are. The Sun's hand sits at the time now, so the daylight still to come is the arc between it and sunset. Choose from 6 skies, 5 colours for the time and 6 looks, on the watch or in the phone app. Free, with no ads.
 
-In the middle: the light left in words (at night, a small rising sun and the hours until it rises), the time, today's sunrise and sunset beside small triangles, then the altitude (in metres or feet, as the watch is set) and the air pressure in hPa, where the watch has them. A small triangle after the pressure points up or down when it has risen or fallen by 1 hPa or more in three hours, and is left out when you have climbed or descended, which moves it too.
+In the middle: the light left in words (at night, a small rising sun and the hours until it rises), the time, today's sunrise and sunset, each beside a small rising or setting sun, then the altitude (in metres or feet, as the watch is set) and the air pressure in hPa, where the watch has them. A small triangle after the pressure points up or down when it has risen or fallen by 1 hPa or more in three hours, and is left out when you have climbed or descended, which moves it too.
 
 The Sun is worked out on the watch for where it last knew it was: your phone's weather, an activity's GPS or the watch's last fix. Nothing is switched on to find you. Until a place is known, the watch's own sunrise and sunset draw the day, without the golden hours. Near the poles, on a day the Sun won't rise, the line shows the small rising sun and "--:--" (the setting sun on a day it won't set), the ring is all night or all day, and the sunrise and sunset times are left out.
 
@@ -172,7 +172,7 @@ The day's readings set into a field of soil layers that part round each one like
 
 The field changes with your day. Every fourth layer takes the outside temperature's colour in mineral tones: icy blue below 25°F (-4°C), then lichen, moss and ochre, to red clay at 100°F (38°C). From the first mile walked, a small dark stone turns up in the layers for every quarter mile, up to 35. After sunset the layers take their night colours (Soil goes from brown to graphite) and every fourth layer, when it shows the temperature, turns toward moonlight. Night colors after sunset turns that off, and A stone for every quarter mile turns the stones off.
 
-Above the time are the next sunrise or sunset, a small sun rising or setting beside its time, and a bell while an alarm is set. Under them is the date. At the foot is tonight's moon, lit as it is, its phase written in it.
+Above the time are the next sunrise or sunset, a small sun rising or setting beside its time, and a bell while an alarm is set. Under them is the date. At the foot is tonight's moon, lit as the northern hemisphere sees it, its phase written in it.
 
 The four readings under the time begin as the outside temperature, the chance of rain, your heart rate and the distance walked today. Each of the four can be any of ten: outside temperature, chance of rain, heart rate, distance walked, Body Battery, elevation, humidity, wind, the watch's battery or steps. A reading the watch can't give shows as dashes. Press and hold a reading to open the watch's own page for it, where there is one.
 

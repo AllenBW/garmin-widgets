@@ -1,6 +1,7 @@
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.Test;
 import Toybox.Time;
@@ -55,7 +56,9 @@ function testAltAz(logger as Logger) as Boolean {
 (:test)
 function testCatalogue(logger as Logger) as Boolean {
     Test.assertEqualMessage(Stars.RA.size(), Stars.COUNT, "RA size");
-    Test.assertEqualMessage(Stars.DEC.size(), Stars.COUNT, "DEC size");
+    Test.assertEqualMessage(Stars.SIN_DEC.size(), Stars.COUNT, "SIN_DEC size");
+    Test.assertEqualMessage(Stars.COS_DEC.size(), Stars.COUNT, "COS_DEC size");
+    Test.assertEqualMessage(StarsCatalogue.DEC.size(), Stars.COUNT, "DEC size");
     Test.assertEqualMessage(Stars.MAG.size(), Stars.COUNT, "MAG size");
     Test.assertMessage(Stars.LINES.size() % 2 == 0, "line pairs");
     for (var k = 0; k < Stars.LINES.size(); k++) {
@@ -63,9 +66,95 @@ function testCatalogue(logger as Logger) as Boolean {
     }
     for (var i = 1; i < Stars.COUNT; i++) {
         Test.assertMessage(Stars.MAG[i] >= Stars.MAG[i - 1], "brightest first");
-        Test.assertMessage(Stars.RA[i] >= 0 && Stars.RA[i] < 3600 && Stars.DEC[i] >= -900 && Stars.DEC[i] <= 900, "coordinates in range");
+        var dec = StarsCatalogue.DEC[i];
+        Test.assertMessage(Stars.RA[i] >= 0 && Stars.RA[i] < 3600 && dec >= -900 && dec <= 900, "coordinates in range");
+        Test.assertMessage(Stars.COS_DEC[i] > 0.0, "a cosine for every declination");
     }
     Test.assertMessage(Stars.MAG[0] < -10, "Sirius first");
+    return true;
+}
+
+// The declinations' sines and cosines in the catalogue are what the face
+// worked out at each start before they were (Math on this watch), to the
+// last bit of a Float or one off it (the watch's own Float sine and cosine
+// are not always the nearest); testStarsPlacedAsBefore checks that no star
+// moves for it
+(:test)
+function testDeclinationTables(logger as Logger) as Boolean {
+    var off = 0;
+    var worst = 0.0;
+    for (var i = 0; i < Stars.COUNT; i++) {
+        var decR = Math.toRadians(StarsCatalogue.DEC[i] / 10.0);
+        var s = Math.sin(decR).toFloat();
+        var c = Math.cos(decR).toFloat();
+        if (s != Stars.SIN_DEC[i] || c != Stars.COS_DEC[i]) {
+            off++;
+            var d = (s - Stars.SIN_DEC[i]).abs() + (c - Stars.COS_DEC[i]).abs();
+            worst = (d > worst) ? d : worst;
+        }
+    }
+    logger.debug("declination tables: " + off + " of " + Stars.COUNT + " stars differ from Math, by " + worst.format("%.10f") + " at most");
+    Test.assertMessage(worst < 0.00000025, "every sine and cosine as Math has it, or a last bit off: " + worst.format("%.10f"));
+    return true;
+}
+
+// Every star where the face placed it before its sky was kept: the old
+// working (each declination's sine and cosine from Math, each star read
+// from the catalogue as it went) against the face's, at four moments and
+// places, every star to the pixel
+(:test)
+function testStarsPlacedAsBefore(logger as Logger) as Boolean {
+    var settings = System.getDeviceSettings();
+    var w = settings.screenWidth;
+    var h = settings.screenHeight;
+    var view = new NightSkyView();
+    view.onLayout(NightSkyTesting.screen());
+    var moments = [1793495100, 1797566400, 1797598800, 1719874800] as Array<Number>;
+    var places = [[39.1, -77.6], [51.5, -0.13], [-33.9, 151.2], [64.1, -21.9]] as Array<Array<Float>>;
+    var differ = 0;
+    var up = 0;
+    for (var m = 0; m < moments.size(); m++) {
+        var lat = places[m][0];
+        var lon = places[m][1];
+        view.placeAt(moments[m], lat, lon, Stars.COUNT);
+        // the old working, as it was
+        var cx = w / 2;
+        var cy = h / 2;
+        var scale = view.horizonRadius(w) / 90.0;
+        var lst = Lib.Sky.lst(moments[m], lon).toFloat();
+        var latR = Math.toRadians(lat);
+        var sinLat = Math.sin(latR).toFloat();
+        var cosLat = Math.cos(latR).toFloat();
+        for (var i = 0; i < Stars.COUNT; i++) {
+            var decR = Math.toRadians(StarsCatalogue.DEC[i] / 10.0);
+            var sinDec = Math.sin(decR).toFloat();
+            var cosDec = Math.cos(decR).toFloat();
+            var x = -1;
+            var y = 0;
+            var hR = Math.toRadians(lst - Stars.RA[i] / 10.0);
+            var cosH = Math.cos(hR).toFloat();
+            var sinAlt = sinDec * sinLat + cosDec * cosLat * cosH;
+            if (sinAlt > 0.0) {
+                if (sinAlt > 1.0) {
+                    sinAlt = 1.0;
+                }
+                var alt = Math.toDegrees(Math.asin(sinAlt)).toFloat();
+                var azR = Math.atan2(Math.sin(hR), cosH * sinLat - (sinDec / cosDec) * cosLat).toFloat() + Math.PI;
+                var d = (90.0 - alt) * scale;
+                x = (cx - d * Math.sin(azR)).toNumber();
+                y = (cy - d * Math.cos(azR)).toNumber();
+                up++;
+            }
+            var at = view.starAt(i);
+            if (at[0] != x || (x >= 0 && at[1] != y)) {
+                differ++;
+                logger.debug("star " + i + " at " + at + ", was " + [x, y]);
+            }
+        }
+    }
+    logger.debug("stars placed: " + differ + " of " + (moments.size() * Stars.COUNT) + " differ (" + up + " up)");
+    Test.assertEqualMessage(differ, 0, "every star where it was");
+    Test.assertMessage(up > 400, "stars up to compare: " + up);
     return true;
 }
 
@@ -91,12 +180,27 @@ function testFaceDrawsBothModes(logger as Logger) as Boolean {
     var dc = (Graphics.createBufferedBitmap({:width => w, :height => h}).get() as Graphics.BufferedBitmap).getDc();
     var view = new NightSkyView();
     view.onLayout(dc);
+    logger.debug("location " + Lib.Location.get());
+    // a start: the time alone, then the sky placed and drawn a frame at a time
+    var frames = 0;
+    var line = "a start's frames, ms:";
+    do {
+        var t = System.getTimer();
+        view.onUpdate(dc);
+        line += " " + (System.getTimer() - t);
+        frames++;
+    } while (view.due() && frames < 10);
+    logger.debug(line);
+    Test.assertMessage(!view.due(), "the sky up to date within ten frames");
+    Test.assertMessage(frames >= 2, "the first frame is the time alone, the sky after it");
+    // a second later the sky is kept, and drawn from there
+    view.keepNow();
     var before = System.getTimer();
-    view.refresh(w, h, true);
-    logger.debug("placing the sky " + (System.getTimer() - before) + " ms, location " + Lib.Location.get());
+    view.onUpdate(dc);
+    logger.debug("the frame that keeps the sky " + (System.getTimer() - before) + " ms");
     before = System.getTimer();
     view.onUpdate(dc);
-    logger.debug("first draw " + (System.getTimer() - before) + " ms");
+    logger.debug("a frame from the kept sky " + (System.getTimer() - before) + " ms");
     view.onEnterSleep();
     before = System.getTimer();
     view.onUpdate(dc);
@@ -104,7 +208,8 @@ function testFaceDrawsBothModes(logger as Logger) as Boolean {
     view.onExitSleep();
     before = System.getTimer();
     view.onUpdate(dc);
-    logger.debug("second active draw " + (System.getTimer() - before) + " ms");
+    logger.debug("a wake's first frame " + (System.getTimer() - before) + " ms");
+    NightSkyTesting.settle(view, dc);
     var stats = System.getSystemStats();
     logger.debug("memory: " + stats.usedMemory + " of " + stats.totalMemory + " bytes used");
     return true;
@@ -164,12 +269,27 @@ module NightSkyTesting {
         return (Graphics.createBufferedBitmap({:width => s.screenWidth, :height => s.screenHeight}).get() as Graphics.BufferedBitmap).getDc();
     }
 
-    // Lit, then in standby, then lit again
+    // Lit until the sky is up to date, then in standby, then lit again
     function both(view as NightSkyView, dc as Graphics.Dc) as Void {
-        view.onUpdate(dc);
+        settle(view, dc);
         view.setAwake(false);
         view.onUpdate(dc);
         view.setAwake(true);
+    }
+
+    // Lit frames, each as if a second after the last (so the sky is kept
+    // once it is ready), until two in a row have nothing due (twelve at
+    // most: a new minute during the test starts it over)
+    function settle(view as NightSkyView, dc as Graphics.Dc) as Void {
+        var frames = 0;
+        var idle = 0;
+        while (idle < 2 && frames < 12) {
+            view.keepNow();
+            view.onUpdate(dc);
+            frames++;
+            idle = view.due() ? 0 : idle + 1;
+        }
+        Test.assertMessage(idle >= 2, "the sky up to date and kept within twelve frames");
     }
 
     function joined(a as Array<Number>) as String {
