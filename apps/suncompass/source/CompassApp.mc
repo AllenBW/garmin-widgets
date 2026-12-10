@@ -24,6 +24,20 @@ class CompassApp extends Application.AppBase {
 
     (:typecheck(disableGlanceCheck))
     function getInitialView() as [Views] or [Views, InputDelegates] {
-        return [new CompassView()];
+        return news([new CompassView(), new Lib.News.Opener()]);
+    }
+
+    // after an update, what it brought first (Lib.News), and MENU shows it again; a place kept means it has been opened
+    (:live, :typecheck(disableGlanceCheck))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0xFFB020);
+        return Lib.News.first(Application.Storage.getValue(Lib.Location.KEY) != null, app);
+    }
+
+    // The sample build's captures open on the app itself, never on What's new
+    (:sample, :typecheck(disableGlanceCheck))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0xFFB020);
+        return app;
     }
 }

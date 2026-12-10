@@ -39,6 +39,7 @@ enum {
 class SaunaView extends WatchUi.View {
 
     private const EMBER = 0xFF7A3D;    // sauna
+    static const EMBER_COLOUR = 0xFF7A3D;   // the same, for the app's What's new (Lib.News)
     private const STEAM = 0x3FA9F5;    // steam room
     private const AMBER = 0xFFB020;
     private const BLUE = 0x6C8EA8;     // a break: cool steel
@@ -1146,6 +1147,7 @@ class SaunaDelegate extends WatchUi.BehaviorDelegate {
             menu.addItem(new WatchUi.MenuItem("Free steam", "no plan, in and out", :fsteam, null));
             menu.addItem(new WatchUi.MenuItem("Door sensing", SaunaDoor.summary(), :door, null));
             menu.addItem(new WatchUi.MenuItem("Demo", "every screen, made-up numbers", :demo, null));
+            menu.addItem(Lib.News.item());
             menu.addItem(new WatchUi.MenuItem("Clear visits", "forget the history", :clear, null));
         }
         WatchUi.pushView(menu, new SaunaMenuDelegate(_view), WatchUi.SLIDE_UP);
@@ -1169,6 +1171,9 @@ class SaunaMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
+        if (Lib.News.picked(id)) {
+            return;
+        }
         if (id == :door) {
             // a menu of its own over this one; the visit stays paused under it
             SaunaDoor.open(_view, item);

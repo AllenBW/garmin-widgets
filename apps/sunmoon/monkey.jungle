@@ -7,7 +7,7 @@ base.sourcePath = source;tests
 # fmt are glance-safe; moon, sky and moonpath (the Moon's actual phase) are
 # used by the full app only.
 base.barrelPath = ../../lib/monkey.jungle
-base.Lib.annotations = solar;location;fmt;moon;sky;moonpath
+base.Lib.annotations = solar;location;fmt;moon;sky;moonpath;news
 
 # A build with sample readings for screenshots (the simulator has no
 # location, so no sun and no moon):

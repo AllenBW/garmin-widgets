@@ -1,0 +1,7 @@
+<strings>
+    <!-- This source's version and what it brings: shown on the watch the first time it opens after an
+         update (Lib.News), and the very version and What's New the store is given. A change that will be
+         uploaded moves the version on and says what it does. -->
+    <string id="Version">1.0.5</string>
+    <string id="WhatsNew">After an update, the app says what is new, like this. What's new in the routines shows it again.</string>
+</strings>

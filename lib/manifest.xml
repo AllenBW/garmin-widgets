@@ -9,7 +9,7 @@
         config and ink are the readings, icons, settings and digit ink the
         Vessel, Inscription and Overlap faces share; motion is how a number
         arrives on Ticker, Shuttle and Orb; readings is the Terrain faces'
-        three readings at the bottom, with Picks)
+        three readings at the bottom, with Picks; news is an app's version and what an update brought)
         and declare <iq:depends name="Lib" version="0.1.0"/> in their manifest.
     -->
     <iq:barrel id="01cb49eb9f324410940f13009c6aee5b" module="Lib" version="0.1.0" minApiLevel="5.0.0">

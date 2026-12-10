@@ -45,6 +45,7 @@ module BurpMenus {
         menu.addItem(BurpList.item("Feed reminder", BurpSettings.feedEveryLabel(), :feedEvery));
         menu.addItem(BurpList.item("Night colours", BurpSettings.nightLabel(), :night));
         menu.addItem(BurpList.item("Test the alert", "In 1 min, with the app closed", :alert));
+        menu.addItem(BurpList.item("What's new", "Version " + Lib.News.label(Lib.News.version()), Lib.News.ITEM));
         WatchUi.pushView(menu, new BurpMenuDelegate(view), WatchUi.SLIDE_UP);
     }
 
@@ -252,6 +253,9 @@ class BurpMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
+        if (Lib.News.picked(id)) {
+            return;
+        }
         if (id == :history) {
             BurpMenus.history(_view);
             return;

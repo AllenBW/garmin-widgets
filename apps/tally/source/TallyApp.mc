@@ -41,7 +41,21 @@ class TallyApp extends Application.AppBase {
         var view = new TallyView();
         _view = view;
         TallySender.schedule();
-        return [view, new TallyDelegate(view)];
+        return news([view, new TallyDelegate(view)]);
+    }
+
+    // after an update, what it brought first (Lib.News); an entry ever logged means it has been used
+    (:live, :typecheck([disableBackgroundCheck, disableGlanceCheck]))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0xFF6B5A);
+        return Lib.News.first(Application.Storage.getValue(TallyLog.COUNT) != null, app);
+    }
+
+    // The sample build's captures open on the app itself, never on What's new
+    (:sample, :typecheck([disableBackgroundCheck, disableGlanceCheck]))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0xFF6B5A);
+        return app;
     }
 
     // The buttons or the sheet changed on the phone

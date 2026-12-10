@@ -59,7 +59,21 @@ class BatteryApp extends Application.AppBase {
     (:typecheck([disableBackgroundCheck, disableGlanceCheck]))
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new BatteryView();
-        return [view, new BatteryDelegate(view)];
+        return news([view, new BatteryDelegate(view)]);
+    }
+
+    // after an update, what it brought first (Lib.News); a kept log means it has run before
+    (:live, :typecheck([disableBackgroundCheck, disableGlanceCheck]))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0x3EC6E0);
+        return Lib.News.first(Application.Storage.getValue(BatteryLog.KEY) != null, app);
+    }
+
+    // The sample build's captures open on the app itself, never on What's new
+    (:sample, :typecheck([disableBackgroundCheck, disableGlanceCheck]))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0x3EC6E0);
+        return app;
     }
 
     // The background service just logged a sample: redraw whatever is showing

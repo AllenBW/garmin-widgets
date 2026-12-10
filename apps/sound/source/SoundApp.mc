@@ -30,7 +30,21 @@ class SoundApp extends Application.AppBase {
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new SoundView();
         _view = view;
-        return [view, new SoundDelegate(view)];
+        return news([view, new SoundDelegate(view)]);
+    }
+
+    // after an update, what it brought first (Lib.News); a kept loudest moment means it has been used
+    (:live, :typecheck(disableGlanceCheck))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0x5AC8FA);
+        return Lib.News.first(Application.Storage.getValue(SoundStore.KEY) != null, app);
+    }
+
+    // The sample build's captures open on the app itself, never on What's new
+    (:sample, :typecheck(disableGlanceCheck))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0x5AC8FA);
+        return app;
     }
 
     // Settings edited on the phone while the app is open

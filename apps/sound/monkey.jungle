@@ -7,7 +7,7 @@ base.sourcePath = source;tests
 # sub-modules listed here are compiled into this app: fmt is glance-safe,
 # cues draws the button cues.
 base.barrelPath = ../../lib/monkey.jungle
-base.Lib.annotations = fmt;cues
+base.Lib.annotations = fmt;cues;news
 
 # A build with sample readings for screenshots (the simulator's microphone
 # hears the room, not a scene):

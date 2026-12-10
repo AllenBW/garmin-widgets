@@ -797,6 +797,7 @@ class SoundDelegate extends WatchUi.BehaviorDelegate {
         }
         menu.addItem(new WatchUi.MenuItem("Calibrate", "match a phone meter", :calibrate, null));
         menu.addItem(new WatchUi.MenuItem("Clear session", "max, average and dose", :clear, null));
+        menu.addItem(Lib.News.item());
         WatchUi.pushView(menu, new SoundMenuDelegate(_view), WatchUi.SLIDE_UP);
     }
 }
@@ -812,6 +813,9 @@ class SoundMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
+        if (Lib.News.picked(id)) {
+            return;
+        }
         if (id == :demo) {
             _view.startDemo();
         } else if (id == :enddemo) {

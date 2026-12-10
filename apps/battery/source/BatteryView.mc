@@ -230,6 +230,12 @@ class BatteryDelegate extends WatchUi.BehaviorDelegate {
         _view = view;
     }
 
+    // MENU (a hold on the Venu 4 and vivoactive 6): this version and what it brought
+    function onMenu() as Boolean {
+        Lib.News.show();
+        return true;
+    }
+
     function onSelect() as Boolean {
         BatteryLog.recordNow();
         _view.refresh();

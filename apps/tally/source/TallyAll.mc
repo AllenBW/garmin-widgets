@@ -30,6 +30,7 @@ module TallyAll {
         menu.addItem(new WatchUi.MenuItem("Add a past entry", "one you missed", PAST, null));
         menu.addItem(new WatchUi.MenuItem("History", "change or delete entries", HISTORY, null));
         menu.addItem(new WatchUi.MenuItem("Buttons", "add, change or remove", BUTTONS, null));
+        menu.addItem(Lib.News.item());
         WatchUi.pushView(menu, new TallyAllDelegate(view), WatchUi.SLIDE_UP);
     }
 
@@ -93,6 +94,9 @@ class TallyAllDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
+        if (Lib.News.picked(id)) {
+            return;
+        }
         if (id == TallyAll.HISTORY) {
             WatchUi.switchToView(TallyHistory.menu(), new TallyHistoryDelegate(_view), WatchUi.SLIDE_LEFT);
             return;

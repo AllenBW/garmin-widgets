@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
@@ -868,5 +869,27 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
 
     var stats = System.getSystemStats();
     logger.debug("memory: " + stats.usedMemory + " of " + stats.totalMemory + " bytes used");
+    return true;
+}
+
+// Lib.News: an update's lines once per version, never on a first install,
+// and this build's version and lines are there to show
+(:test)
+function testNews(logger as Logger) as Boolean {
+    var key = Lib.News.KEY;
+    Application.Storage.deleteValue(key);
+    Test.assertMessage(!Lib.News.due("1.0.6", false), "a first install shows nothing");
+    Test.assertEqualMessage(Application.Storage.getValue(key) as String, "1.0.6", "and records the version");
+    Test.assertMessage(!Lib.News.due("1.0.6", true), "the same version again: nothing");
+    Test.assertMessage(Lib.News.due("1.0.7", true), "a new version: its lines");
+    Lib.News.mark("1.0.7");
+    Test.assertMessage(!Lib.News.due("1.0.7", true), "once");
+    Application.Storage.deleteValue(key);
+    Test.assertMessage(Lib.News.due("1.0.7", true), "used before this module: the lines");
+    Application.Storage.deleteValue(key);
+    Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0xFF7A3D);
+    Test.assertMessage(Lib.News.version().length() >= 5, "a version from release.xml");
+    Test.assertMessage(Lib.News.lines().length() > 10, "lines from release.xml");
+    Test.assertEqualMessage(Lib.News.label("1.0.6"), "1.0.6 dev", "a test build is a development build");
     return true;
 }

@@ -52,7 +52,21 @@ class BurpApp extends Application.AppBase {
         BurpSample.seed();
         var view = new BurpView(_act);
         _view = view;
-        return [view, new BurpDelegate(view)];
+        return news([view, new BurpDelegate(view)]);
+    }
+
+    // after an update, what it brought first (Lib.News); this install's id means it has been opened
+    (:live, :typecheck([disableBackgroundCheck, disableGlanceCheck]))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0xF2D9A0);
+        return Lib.News.first(Application.Storage.getValue(BurpStore.ID) != null, app);
+    }
+
+    // The sample build's captures open on the app itself, never on What's new
+    (:sample, :typecheck([disableBackgroundCheck, disableGlanceCheck]))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0xF2D9A0);
+        return app;
     }
 
     // The notifications' buttons, heard from when the screen is up (the

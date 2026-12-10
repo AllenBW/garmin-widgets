@@ -960,6 +960,7 @@ class StretchDelegate extends WatchUi.BehaviorDelegate {
         menu.addItem(new WatchUi.MenuItem("The buzzes", "feel what each one means", :buzzes, null));
         menu.addItem(new WatchUi.MenuItem("Stretch safely", "when to stop", :safety, null));
         menu.addItem(new WatchUi.MenuItem("Clear history", "forget past sessions", :clear, null));
+        menu.addItem(Lib.News.item());
         WatchUi.pushView(menu, new StretchMenuDelegate(_view), WatchUi.SLIDE_UP);
     }
 }
@@ -975,6 +976,9 @@ class StretchMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
+        if (Lib.News.picked(id)) {
+            return;
+        }
         WatchUi.popView(WatchUi.SLIDE_DOWN);
         if (id instanceof Number) {
             _view.go(id);

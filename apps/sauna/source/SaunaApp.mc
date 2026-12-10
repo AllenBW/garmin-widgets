@@ -33,7 +33,21 @@ class SaunaApp extends Application.AppBase {
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new SaunaView();
         _view = view;
-        return [view, new SaunaDelegate(view)];
+        return news([view, new SaunaDelegate(view)]);
+    }
+
+    // after an update, what it brought first (Lib.News); a watch with visits kept has used it before
+    (:live, :typecheck(disableGlanceCheck))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, SaunaView.EMBER_COLOUR);
+        return Lib.News.first(Application.Storage.getValue(SaunaHistory.KEY) != null, app);
+    }
+
+    // The sample build's captures open on the app itself, never on What's new
+    (:sample, :typecheck(disableGlanceCheck))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, SaunaView.EMBER_COLOUR);
+        return app;
     }
 
     // Settings edited on the phone while the app or the glance is open

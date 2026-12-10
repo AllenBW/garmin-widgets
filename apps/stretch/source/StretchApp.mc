@@ -29,7 +29,21 @@ class StretchApp extends Application.AppBase {
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new StretchView();
         _view = view;
-        return [view, new StretchDelegate(view)];
+        return news([view, new StretchDelegate(view)]);
+    }
+
+    // after an update, what it brought first (Lib.News); the safety pages read means it has been opened
+    (:live, :typecheck(disableGlanceCheck))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0xFF8A4C);
+        return Lib.News.first(Application.Storage.getValue(StretchText.SAFETY_SEEN) != null, app);
+    }
+
+    // The sample build's captures open on the app itself, never on What's new
+    (:sample, :typecheck(disableGlanceCheck))
+    function news(app as [Views, InputDelegates]) as [Views, InputDelegates] {
+        Lib.News.set(Rez.Strings.AppName, Rez.Strings.Version, Rez.Strings.WhatsNew, 0xFF8A4C);
+        return app;
     }
 
     (:typecheck(disableGlanceCheck))
