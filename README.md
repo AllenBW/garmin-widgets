@@ -35,6 +35,9 @@ Every one side by side, by kind or by family, with what's coming:
 | [Fathom](apps/fathom/) | Watch face | The time under the sea, the real Sun's light slanting down through the water by day and the Moon's by night | [Store](https://apps.garmin.com/apps/5d1c9299-4798-4379-bf92-77116c66c455) |
 | [Ridge](apps/ridge/) | Watch face | The Sun at its true height and bearing over ranges of ridges that take the hour's colours, the mountain in front the height you have been today | [Store](https://apps.garmin.com/apps/fa332057-88d4-45e1-b217-f9e73f958d5f) |
 | [Contour](apps/contour/) | Watch face | The time as high ground on a topographic map, lit from the Sun's true bearing, in Sunlit or four map colours | [Store](https://apps.garmin.com/apps/f475bc53-22bf-4616-8952-4123d003b7d3) |
+| [Terrarium](apps/gardenterrarium/) | Watch face | A garden under glass that grows with your steps: six plants of a region, a stage taller with each fifth of your goal, in flower past it, their roots going down as they come up, and a new line-up each morning | in review |
+| [Garden](apps/gardenlandscape/) | Watch face | The same garden on a horizon, under a sun that keeps your own sunrise and sunset, the region's own country behind it | in review |
+| [Wreath](apps/gardenwreath/) | Watch face | The same plants as a wreath round the time, twelve of them rooted at the edge of the screen and in flower all the way round when you pass your goal | in review |
 | [Battery Planner](apps/battery/) | Glance + app | When to charge, projected from the last week's drain, and how long the charge will take | [Store](https://apps.garmin.com/apps/2b0600c0-1bcd-41db-b00b-1181a7407c1d) |
 | [Sun and Moon](apps/sunmoon/) | Glance + app | The next sun event, golden and blue hour and the moon, offline | [Store](https://apps.garmin.com/apps/58e942b4-a87e-475d-a9d4-1cf8ec00551c) |
 | [Sun Compass](apps/suncompass/) | Glance + app | A compass rose with today's sun path drawn across it | [Store](https://apps.garmin.com/apps/80bfaa63-896c-417b-be49-b961ed2b4af4) |
@@ -69,6 +72,7 @@ listing's cover and screenshots are in [`docs/store/`](docs/store/).
 <tr><td align="center"><img src="docs/store/lockup-screen.jpg" width="200" alt="Lockup"><br>Lockup</td><td align="center"><img src="docs/store/blocks-screen.jpg" width="200" alt="Blocks"><br>Blocks</td><td align="center"><img src="docs/store/wall-screen.jpg" width="200" alt="Wall"><br>Wall</td><td align="center"><img src="docs/store/clack-screen.jpg" width="200" alt="Clack"><br>Clack</td></tr>
 <tr><td align="center"><img src="docs/store/ticker-screen.jpg" width="200" alt="Ticker"><br>Ticker</td><td align="center"><img src="docs/store/shuttle-screen.jpg" width="200" alt="Shuttle"><br>Shuttle</td><td align="center"><img src="docs/store/orb-screen.jpg" width="200" alt="Orb"><br>Orb</td></tr>
 <tr><td align="center"><img src="docs/store/sign-cover.png" width="200" alt="Neon Sign"><br>Neon Sign</td><td align="center"><img src="docs/store/edge-cover.png" width="200" alt="Neon Edge"><br>Neon Edge</td><td align="center"><img src="docs/store/noir-cover.png" width="200" alt="Neon Noir"><br>Neon Noir</td></tr>
+<tr><td align="center"><img src="docs/store/gardenterrarium-cover.png" width="200" alt="Terrarium"><br>Terrarium</td><td align="center"><img src="docs/store/gardenlandscape-cover.png" width="200" alt="Garden"><br>Garden</td><td align="center"><img src="docs/store/gardenwreath-cover.png" width="200" alt="Wreath"><br>Wreath</td></tr>
 </table>
 
 **Their colours.** Each of these faces has high visibility in orange,

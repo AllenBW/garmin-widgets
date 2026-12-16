@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A sprout in a glass: the terrarium -->
+  <rect width="64" height="64" rx="14" fill="#000000"/>
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#506868" stroke-width="2"/>
+  <path d="M12 42 H52 A24 24 0 0 1 12 42 Z" fill="#2E2018"/>
+  <path d="M32 42 V24" stroke="#287042" stroke-width="3" stroke-linecap="round"/>
+  <path d="M32 30 C24 30 20 24 20 18 C28 18 32 22 32 30 Z" fill="#409654"/>
+  <path d="M32 26 C40 26 44 20 44 14 C36 14 32 18 32 26 Z" fill="#6EB05A"/>
+</svg>

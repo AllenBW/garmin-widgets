@@ -1,0 +1,3 @@
+# The sample build (12:10, 5,200 steps: young plants):
+#   CIQ_JUNGLE="monkey.jungle;sample-midday.jungle" scripts/build.sh gardenterrarium <device>
+base.excludeAnnotations = live;flowershot;morningshot;goalshot;nightshot;standbyshot;secondshot

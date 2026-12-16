@@ -1,0 +1,100 @@
+1-key
+    Four readings in a wreath round the time
+    Wreath, with two of the regions and no readings, is free
+    sunrise and sunset
+    temperature
+    steps
+    heart rate
+    the day's six plants, each twice round
+    in flower past your goal
+    Wreath Pro as it comes, at 15,600 steps of a 10,000-step goal
+2-yours
+    Yours to set
+    on the watch or in the phone app
+    6 regions
+    4 readings, or fewer
+    20 in the list
+    Tropics, with two other readings
+    Zen, the readings in ice
+    Mediterranean, the time in blush
+    Meadow, with no readings at all
+    Desert, with one reading
+3-slots
+    Four readings, each one your pick
+    20 in the list, as your watch keeps them, or leave any empty
+    top: pressure
+    right: Body Battery
+    bottom: stress
+    left: watch battery
+    heart rate
+    steps
+    watch battery
+    Body Battery
+    stress
+    temperature
+    calories
+    floors climbed
+    intensity minutes
+    altitude
+    Pulse Ox
+    respiration
+    sunrise and sunset
+    notifications
+    recovery time
+    VO2 max, running
+    VO2 max, cycling
+    sleep score
+    pressure
+    next calendar event
+    and in the face editor on newer watches, any reading the watch has, other apps' too
+4-looks
+    Hold the face for another look
+    your own and five more
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new time colour each day
+    Your settings
+    Your settings
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new time colour each day
+    the next of the five time colours each day
+    High visibility, orange: the time in white, the date in orange
+    High visibility, blue: the time in white, the date in blue
+    High visibility, green: the time in white, the date in green
+    Low light: the time in cream, for a dark room
+5-day
+    A wreath that grows with your day
+    a stage taller for each fifth of your goal, and three more past it
+    16:20, 15,600, past your goal: in flower
+    always-on: eight plants in outline
+    21:05: the visitors home, fireflies out
+    7:40, 900 steps: seedlings
+    12:10, 5,200 steps: taller
+    15:05, 10,000, your goal: in bud
+6-small
+    And the rest
+    A region of your choosing, or a new one each day
+    It grows with your steps, active minutes, the hours, or floors where the watch counts them
+    The flowers open past your goal, at it, sooner, or always: your choice
+    A colour of their own for the readings; your steps as the distance walked
+    Press and hold a reading to open it
+    After eight in the evening any visitors go home and fireflies take their places
+    A dim always-on; no ads, and nothing leaves your watch
+hero
+    Wreath Pro
+    6 regions
+    4 readings, or fewer
+    20 in the list
+    Four readings in a wreath round the time
+    Six regions, or a new one each day
+strip
+    1-key 5-day 2-yours 4-looks 3-slots
+settings
+    Look; Region; Time colour; Readings colour; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Grows with; Step goal; Flowers open
+pictures
+    79d2adb0645d8ef3

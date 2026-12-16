@@ -1,0 +1,22 @@
+project.manifest = manifest.xml
+
+# Unit tests (tests/) are annotated (:test) and only compiled with --unit-test
+base.sourcePath = source;tests
+
+# Shared code: the Lib barrel at the repo root (lib/). Only the annotated
+# sub-modules listed here are compiled into this app.
+base.barrelPath = ../../lib/monkey.jungle
+base.Lib.annotations = garden;aod;look;watchmenu;ink;timing;sun
+
+# What a build leaves out: the sample days, which stand in for the clock and
+# the steps in the design captures and the store's pictures (Sample.mc):
+#   sample.jungle: 16:20, 15,600 of 10,000 steps: the last stage, with its visitors
+#   sample-morning.jungle: 7:40, 900 steps: seedlings
+#   sample-midday.jungle: 12:10, 5,200 steps: young plants
+#   sample-goal.jungle: 15:05, 10,000 steps, the goal itself: in bud
+#   sample-night.jungle: 21:05, 15,600 steps: the last stage by night, fireflies
+#   sample-standby.jungle: 16:21, 15,600 steps, held in standby: the flower's minute after
+#   sample-second.jungle: 15:30, 13,400 steps, in the face's second region: full flower
+#     CIQ_JUNGLE="monkey.jungle;sample.jungle" scripts/build.sh gardenlandscape <device>
+# Normal builds leave the samples out.
+base.excludeAnnotations = sample;flowershot;morningshot;middayshot;goalshot;nightshot;standbyshot;secondshot

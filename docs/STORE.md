@@ -61,7 +61,8 @@ the face on a fēnix 8 Pro; the words on them are in `<face>-story.txt`.
 ## Listings
 
 Category, then the description. Every app is free but the three Neon Pro
-faces and Toast ($2.99 each), with no ads and no data collected.
+faces and Toast ($2.99 each) and the three Garden Pros ($2.49 each), with
+no ads and no data collected.
 
 What the faces stand for, in a paragraph, at the top of
 allenbw.github.io/garmin. Each listing opens with a short line from me with a
@@ -1135,3 +1136,131 @@ and the slice's outline and shifts each minute. Not for the Forerunner 165,
 
 Toast is the first of Household: everyday things that show what your
 watch is sensing. More coming.
+
+**Terrarium** (Watch face). Hi, I'm Allen. This one shows its roots. Two more Gardens: https://allenbw.github.io/garmin/garden
+
+A garden under glass that grows with your day: six plants in a terrarium's earth, a stage taller with each fifth of your step goal, in bud at the goal and in flower past it. Yours to choose: two regions, Cottage and Desert, eighteen plants between them; what grows it (steps, active minutes, the hours, or floors on a watch that counts them); five colours for the time; six looks. Free, with no ads, and it asks for no permissions at all.
+
+Like the art? Support me with Terrarium Pro ($2.49), four readings and four more regions: https://allenbw.github.io/garmin/gardenpro
+
+The day starts with seedlings. Under the soil line the roots go down as the plants come up, through the earth toward the charcoal and the pebbles, deepest when you reach your goal. Each day one plant rests and the next takes its place.
+
+Every plant has nine pictures. The first six take it from a seedling to full grown at your goal, one for each fifth of the way, and at the goal it is in bud with its colour just showing. Past the goal come three more, one for each sixth of a goal: the first flowers, full flower, and at one and a half times your goal the finale, when the visitors arrive: bees at the lavender, a small blue bird on the sunflower's seed head, a hummingbird at the bleeding heart.
+
+Cottage has eleven plants: tulip, sunflower, rose, delphinium, peony, foxglove, allium, goldenrod, bleeding heart, lavender and tomato. The Desert has seven: saguaro, barrel cactus, California poppy, prickly pear, agave, ocotillo and aloe. Six are out on any day and the line-up moves on by one each morning, so every plant takes its turn in the largest places and the garden you wake to is never quite yesterday's.
+
+After eight in the evening stars come out behind the glass; if the visitors came, they go home and fireflies drift where they were. Each day the garden starts again from seedlings.
+
+Choose what the garden grows with in the phone app or the face's settings on the watch (Grows with): your steps, against the watch's own goal or one of your choosing from 5,000 to 20,000; the floors you climb, against the watch's floor goal; your active minutes, against a day's share (a seventh) of your weekly goal; or the hours of the day, for a garden that asks nothing of you: seedlings at six in the morning, full grown at four in the afternoon and in full flower by nine. A watch that counts no floors (the vívoactive 6) grows it with your steps instead.
+
+Choose the region and the time's colour (bone, silver, sand, ice or blush) in the phone app, in the face's settings on the watch, or in the watch face editor (Customize) where the watch has one; whichever you changed last is the one shown.
+
+To change the look, press and hold the face. Each hold moves to the next look: your own, high visibility in orange, then blue, then green, low light for a dark room, a new colour for the time each day, and back to your own. The Look setting in the phone app picks one too.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time's outline and each plant as a thin outline, as far as it has grown, and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't carry its pictures. One of the three Garden faces: Garden, Terrarium and Wreath.
+
+**Garden** (Watch face). Hi, I'm Allen. This one has a horizon and a sun that crosses it. Two more: https://allenbw.github.io/garmin/garden
+
+A garden on the horizon that grows with your day, under a sun that keeps your own sunrise and sunset: six plants, a stage taller with each fifth of your step goal, in bud at the goal and in flower past it. Yours to choose: two regions, Cottage and Desert, eighteen plants between them; what grows it (steps, active minutes, the hours, or floors on a watch that counts them); five colours for the time; six looks. Free, with no ads.
+
+Like the art? Support me with Garden Pro ($2.49), three readings on plant labels and four more regions: https://allenbw.github.io/garmin/gardenpro
+
+Under a big time the region's own country lies dim along the skyline, a picket fence and hills behind the Cottage garden, mesas behind the Desert; four plants stand along it and two grow large in front. Each day one plant rests and the next takes its place. The one permission it asks for is the watch's complications, and all it reads with it is your sunrise and sunset.
+
+The sun goes round the edge of the screen with your own day: up out of the horizon at the left at sunrise, overhead half way through, into it at the right at sunset (six and six by the clock until the watch knows where it is). At night the moon takes its place, the land goes dark and blue and a few stars come out.
+
+Every plant has nine pictures. The first six take it from a seedling to full grown at your goal, one for each fifth of the way, and at the goal it is in bud with its colour just showing. Past the goal come three more, one for each sixth of a goal: the first flowers, full flower, and at one and a half times your goal the finale, when the visitors arrive: bees at the lavender, a small blue bird on the sunflower's seed head, a hummingbird at the bleeding heart. At night they go home and fireflies drift where they were.
+
+Cottage has eleven plants: tulip, sunflower, rose, delphinium, peony, foxglove, allium, goldenrod, bleeding heart, lavender and tomato. The Desert has seven: saguaro, barrel cactus, California poppy, prickly pear, agave, ocotillo and aloe. Six are out on any day and the line-up moves on by one each morning, so a different pair stands large in front each day.
+
+Choose what the garden grows with in the phone app or the face's settings on the watch (Grows with): your steps, against the watch's own goal or one of your choosing from 5,000 to 20,000; the floors you climb, against the watch's floor goal; your active minutes, against a day's share (a seventh) of your weekly goal; or the hours of the day, for a garden that asks nothing of you: seedlings at six in the morning, full grown at four in the afternoon and in full flower by nine. A watch that counts no floors (the vívoactive 6) grows it with your steps instead.
+
+Choose the region and the time's colour (bone, silver, sand, ice or blush) in the phone app, in the face's settings on the watch, or in the watch face editor (Customize) where the watch has one; whichever you changed last is the one shown.
+
+To change the look, press and hold the face. Each hold moves to the next look: your own, high visibility in orange, then blue, then green, low light for a dark room, a new colour for the time each day, and back to your own. The Look setting in the phone app picks one too.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time's outline, the line of the horizon, the sun's place and each plant as a thin outline, as far as it has grown, and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't carry its pictures. One of the three Garden faces: Garden, Terrarium and Wreath.
+
+**Wreath** (Watch face). Hello, I'm Allen. This one grows right round the time. Two more Gardens: https://allenbw.github.io/garmin/garden
+
+The time in a wreath that grows with your day: twelve plants round the screen, a stage taller with each fifth of your step goal, in bud at the goal and in flower all the way round past it. Yours to choose: two regions, Cottage and Desert, eighteen plants between them; what grows it (steps, active minutes, the hours, or floors on a watch that counts them); five colours for the time; six looks. Free, with no ads, and it asks for no permissions.
+
+Like the art? Support me with Wreath Pro ($2.49), four readings and four more regions: https://allenbw.github.io/garmin/gardenpro
+
+The plants are rooted in a ring of earth and grow in toward the time and the date, from seedlings in the morning. The day's six plants go twice round the ring, three to each quarter, the middle one of each three the tallest, so the wreath is fullest at the corners and leaves the time clear. Each day one plant rests and the next takes its place.
+
+Every plant has nine pictures. The first six take it from a seedling to full grown at your goal, one for each fifth of the way, and at the goal it is in bud with its colour just showing. Past the goal come three more, one for each sixth of a goal: the first flowers, full flower, and at one and a half times your goal the finale, when the visitors arrive: bees at the lavender, a small blue bird on the sunflower's seed head, a hummingbird at the bleeding heart. After eight in the evening they go home and fireflies drift where they were.
+
+Cottage has eleven plants: tulip, sunflower, rose, delphinium, peony, foxglove, allium, goldenrod, bleeding heart, lavender and tomato. The Desert has seven: saguaro, barrel cactus, California poppy, prickly pear, agave, ocotillo and aloe. Six are out on any day and the line-up moves on by one each morning, so the wreath you wake to is never quite yesterday's.
+
+Choose what the garden grows with in the phone app or the face's settings on the watch (Grows with): your steps, against the watch's own goal or one of your choosing from 5,000 to 20,000; the floors you climb, against the watch's floor goal; your active minutes, against a day's share (a seventh) of your weekly goal; or the hours of the day, for a garden that asks nothing of you: seedlings at six in the morning, full grown at four in the afternoon and in full flower by nine. A watch that counts no floors (the vívoactive 6) grows it with your steps instead.
+
+Choose the region and the time's colour (bone, silver, sand, ice or blush) in the phone app, in the face's settings on the watch, or in the watch face editor (Customize) where the watch has one; whichever you changed last is the one shown.
+
+To change the look, press and hold the face. Each hold moves to the next look: your own, high visibility in orange, then blue, then green, low light for a dark room, a new colour for the time each day, and back to your own. The Look setting in the phone app picks one too.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time's outline and eight of the plants as thin outlines, as far as they have grown, and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't carry its pictures. One of the three Garden faces: Garden, Terrarium and Wreath.
+
+**Terrarium Pro** (Watch face, $2.49). Hi, I'm Allen, and thank you. I wanted my day in among the plants. The Garden Pros: https://allenbw.github.io/garmin/gardenpro
+
+Terrarium with four readings of your choosing, three in a row under the time and one down in the soil, and four more regions to grow. Each reading is yours to choose or to leave empty; six regions with forty-one plants, or a new region every day; a colour for the time and one for the readings; and six looks.
+
+Terrarium, the same face without the readings and with two of the regions, is free; so are Garden and Wreath. This is the one to buy if you want your day on it.
+
+Three readings stand in a row under the time, each with a small mark of its own, and the fourth sits in the earth among the roots. They begin as your heart rate, the watch's battery and the next sunrise or sunset, with your steps in the soil. Choose them in the phone app or on the watch: in the watch face editor (Customize) where the watch has one, in the face's settings where it doesn't; in the editor, any reading the watch has, other apps' included. Every reading is optional: leave one empty and nothing is drawn there. A reading your watch can't give (the sleep score on a watch that doesn't keep one) is left empty in the same way. Press and hold a reading to open it. The readings have a colour of their own, apart from the time's, and your steps can be shown as the distance you have walked.
+
+Six plants stand in the terrarium's earth: seedlings in the morning, a stage taller with each fifth of your goal, in bud when you reach it and in flower past it, their roots going deeper up to your goal; at one and a half times your goal the visitors arrive. Each day the line-up moves on by one place, and in a region with more than six plants one rests and the next comes out.
+
+Six regions: Cottage (tulip, sunflower, rose, delphinium, peony, foxglove, allium, goldenrod, bleeding heart, lavender, tomato), Desert (saguaro, barrel cactus, California poppy, prickly pear, agave, ocotillo, aloe), Tropics (monstera, bird of paradise, banana, bromeliad, palm, heliconia), Zen (bonsai, lotus, maple, bamboo, iris, cherry, fern), Mediterranean (olive, lemon, cypress, rosemary, poppy, lavender) and Meadow (coneflower, Virginia bluebells, black-eyed Susan, milkweed, goldenrod, grasses, fern). Choose one, or A new region each day.
+
+Choose what the garden grows with (Grows with): your steps, against the watch's own goal or one of your choosing from 5,000 to 20,000; the floors you climb, on a watch that counts them; your active minutes, against a seventh of your weekly goal; or the hours of the day. And choose where the flowers open: past the goal, at the goal, at three quarters of it, at half, or always in flower.
+
+After eight in the evening stars come out behind the glass; if the visitors came, they go home and fireflies drift where they were.
+
+To change the look, press and hold the face away from the readings. Each hold moves to the next look: your own, high visibility in orange, then blue, then green, low light for a dark room, a new colour for the time each day, and back to your own. The Look setting in the phone app picks one too.
+
+Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time's outline and each plant as a thin outline, as far as it has grown, and shifts each minute; the readings rest while it is dim. Not for the Forerunner 165, 165 Music and 70, which can't carry its pictures. One of the three Garden Pros: Garden Pro, Terrarium Pro and Wreath Pro.
+
+**Garden Pro** (Watch face, $2.49). Hi, I'm Allen. Thank you, truly. Six regions was the part I couldn't leave out. The other Pros: https://allenbw.github.io/garmin/gardenpro
+
+Garden with three readings of your choosing, written on plant labels staked in the bed, and four more regions to grow. Each is yours to choose or to leave out; six regions with forty-one plants, or a new region every day; a colour for the time and one for the readings; and six looks.
+
+Garden, the same face without the readings and with two of the regions, is free; so are Terrarium and Wreath. This is the one to buy if you want your day on it.
+
+The labels are three plates on stakes in the front bed, each with a mark and its number. They begin as your steps, your heart rate and the watch's battery. Choose them in the phone app or on the watch: in the watch face editor (Customize) where the watch has one, in the face's settings where it doesn't; in the editor, any reading the watch has, other apps' included. A reading left out, or one your watch can't give (the sleep score, on some), plants no label. Press and hold a label to open it. The readings have a colour of their own, and your steps can be shown as the distance walked.
+
+Each region brings its own country to the horizon: a picket fence and hills for the Cottage, mesas for the Desert, a jungle canopy for the Tropics, mountains and a torii for Zen, the sea and a village for the Mediterranean, a tree line for the Meadow. The sun goes round the edge of the screen with your own day, up at the left at sunrise and down at the right at sunset, and the moon takes its place at night.
+
+Four plants stand along the horizon and two grow large in front: seedlings in the morning, a stage taller with each fifth of your goal, in bud at it and in flower past it; at one and a half goals the visitors arrive. Each day the line-up moves on by one; in a region with more than six plants one rests and the next comes out.
+
+Six regions: Cottage (tulip, sunflower, rose, delphinium, peony, foxglove, allium, goldenrod, bleeding heart, lavender, tomato), Desert (saguaro, barrel cactus, California poppy, prickly pear, agave, ocotillo, aloe), Tropics (monstera, bird of paradise, banana, bromeliad, palm, heliconia), Zen (bonsai, lotus, maple, bamboo, iris, cherry, fern), Mediterranean (olive, lemon, cypress, rosemary, poppy, lavender) and Meadow (coneflower, Virginia bluebells, black-eyed Susan, milkweed, goldenrod, grasses, fern). Choose one, or A new region each day.
+
+Choose what the garden grows with: your steps, against the watch's own goal or one of your choosing from 5,000 to 20,000; the floors you climb, on a watch that counts them; your active minutes, against a seventh of your weekly goal; or the hours of the day. And where the flowers open: past the goal, at it, at three quarters of it, at half, or always in flower.
+
+To change the look, press and hold the face away from the labels. Each hold moves to the next look: your own, high visibility in orange, then blue, then green, low light for a dark room, a new colour for the time each day, and back to your own. The Look setting in the phone app picks one too.
+
+Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time's outline, the line of the horizon, the sun's place and each plant as a thin outline, as far as it has grown, and shifts each minute; the readings rest while it is dim. Not for the Forerunner 165, 165 Music and 70, which can't carry its pictures. One of the three Garden Pros: Garden Pro, Terrarium Pro and Wreath Pro.
+
+**Wreath Pro** (Watch face, $2.49). From Allen: thank you for liking the garden enough to want more of it. All three Pros: https://allenbw.github.io/garmin/gardenpro
+
+Wreath with four readings of your choosing, set into four gaps in the ring at the top, the right, the bottom and the left, and four more regions to grow. Each reading is yours to choose or to leave empty; six regions with forty-one plants, or a new region every day; a colour for the time and one for the readings; and six looks.
+
+Wreath, the same face without the readings and with two of the regions, is free; so are Garden and Terrarium. This is the one to buy if you want your day on it.
+
+The ring of earth is four beds of three plants, and each gap between two beds holds a reading: one over the time, one under the date and one to either side. They begin as the next sunrise or sunset, the temperature, your steps and your heart rate. Choose them in the phone app or on the watch: in the watch face editor (Customize) where the watch has one, in the face's settings where it doesn't; in the editor, any reading the watch has, other apps' included. Every reading is optional: leave one empty and nothing is drawn there. A reading your watch can't give (the sleep score on a watch that doesn't keep one) is left empty in the same way. Press and hold a reading to open it. The readings have a colour of their own, apart from the time's, and your steps can be shown as the distance you have walked.
+
+Twelve plants grow in from the edge toward the time: seedlings in the morning, a stage taller with each fifth of your goal, in bud when you reach it and, past it, a wreath in flower all the way round; at one and a half times your goal the visitors arrive. Each day the line-up moves on by one place, and in a region with more than six plants one rests and the next comes out.
+
+Six regions: Cottage (tulip, sunflower, rose, delphinium, peony, foxglove, allium, goldenrod, bleeding heart, lavender, tomato), Desert (saguaro, barrel cactus, California poppy, prickly pear, agave, ocotillo, aloe), Tropics (monstera, bird of paradise, banana, bromeliad, palm, heliconia), Zen (bonsai, lotus, maple, bamboo, iris, cherry, fern), Mediterranean (olive, lemon, cypress, rosemary, poppy, lavender) and Meadow (coneflower, Virginia bluebells, black-eyed Susan, milkweed, goldenrod, grasses, fern). Choose one, or A new region each day.
+
+Choose what the garden grows with (Grows with): your steps, against the watch's own goal or one of your choosing from 5,000 to 20,000; the floors you climb, on a watch that counts them; your active minutes, against a seventh of your weekly goal; or the hours of the day. And choose where the flowers open: past the goal, at the goal, at three quarters of it, at half, or always in flower.
+
+To change the look, press and hold the face away from the readings. Each hold moves to the next look: your own, high visibility in orange, then blue, then green, low light for a dark room, a new colour for the time each day, and back to your own. The Look setting in the phone app picks one too.
+
+Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time's outline and eight of the plants as thin outlines, as far as they have grown, and shifts each minute; the readings rest while it is dim. Not for the Forerunner 165, 165 Music and 70, which can't carry its pictures. One of the three Garden Pros: Garden Pro, Terrarium Pro and Wreath Pro.

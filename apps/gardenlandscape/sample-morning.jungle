@@ -1,0 +1,3 @@
+# The sample build (7:40, 900 steps: seedlings):
+#   CIQ_JUNGLE="monkey.jungle;sample-morning.jungle" scripts/build.sh gardenlandscape <device>
+base.excludeAnnotations = live;flowershot;middayshot;goalshot;nightshot;standbyshot;secondshot
