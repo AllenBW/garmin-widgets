@@ -362,7 +362,7 @@ class ClackView extends WatchUi.WatchFace {
             return;
         }
         _minute = clock.min;
-        var is24 = System.getDeviceSettings().is24Hour;
+        var is24 = Lib.Device.settings().is24Hour;
         var next = Lib.Sun.next(Lib.Sun.today());
         var night = next != null && next[0];
         if (is24 != _is24 || night != _dusk) {

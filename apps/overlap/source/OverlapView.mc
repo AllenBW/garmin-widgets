@@ -267,7 +267,7 @@ class OverlapView extends WatchUi.WatchFace {
         }
         _minute = clock.min;
         var hour = clock.hour;
-        var settings = System.getDeviceSettings();
+        var settings = Lib.Device.settings();
         if (!settings.is24Hour) {
             hour = hour % 12;
             hour = (hour == 0) ? 12 : hour;

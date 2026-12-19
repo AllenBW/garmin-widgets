@@ -238,7 +238,7 @@ class RingsView extends WatchUi.WatchFace {
         if (_targets.size() == 0) {
             return null;
         }
-        var settings = System.getDeviceSettings();
+        var settings = Lib.Device.settings();
         var w = settings.screenWidth;
         var dx = x - w / 2.0;
         var dy = y - settings.screenHeight / 2.0;

@@ -258,8 +258,8 @@ class StrataView extends WatchUi.WatchFace {
 
     // The reading slot (1 to 4) at (x, y), for the editor's taps, or null
     function slotAt(x as Number, y as Number) as Number? {
-        var w = System.getDeviceSettings().screenWidth;
-        var h = System.getDeviceSettings().screenHeight;
+        var w = Lib.Device.settings().screenWidth;
+        var h = Lib.Device.settings().screenHeight;
         if ((y - h * (CUE_Y + ROW_Y) / 2).abs() > h * 0.08) {
             return null;
         }

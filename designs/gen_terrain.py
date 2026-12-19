@@ -21,15 +21,11 @@ and for Ridge:
   the night's stars and the colour sets. Ridge has no pictures: the watch
   draws it from these tables (designs/ridge/DESIGN.md, the port).
 
-and for Map (its section below says more):
+and for Fathom, its water (its section below says more). Map (design #64)
+was here until 2026-12-18, when the owner had it deleted: it was never
+listed, and folded into Contour (git history has its land).
 
-- resources-round-<w>x<w>/drawables/land.png: the land as one picture of 241
-  classes of pixel, relit on the watch by setPalette, with a break in an
-  index contour for the Sun's label; source/Land.mc: the classes, the
-  label's place and the colour sets. `map --breaks FILE --out DIR` also
-  writes the same land with more breaks into DIR.
-
-    tools/venv/bin/python -I designs/gen_terrain.py [app]        (default: ridge; or map, fathom)
+    tools/venv/bin/python -I designs/gen_terrain.py [app]        (default: ridge; or fathom)
 
 Needs Pillow and numpy. Regenerate rather than edit the output. A later
 Terrain face adds itself to APPS and, if it has tables of its own, to EXTRA.
@@ -386,341 +382,6 @@ def write_ridge(app):
 EXTRA = {"ridge": write_ridge}
 
 
-# ---------------------------------------------------------------- Map's land (design #64)
-#
-# One picture of the land per screen width whose colours are not colours but
-# classes of pixel: which way its slope faces (16 aspects of 22.5 degrees),
-# and either how much of a fine contour covers it (five levels, the
-# clearing's fade in them) or how far its centre lies from an index
-# contour's (nine bands, 0 to 2 px; the clearing's fade added to the
-# distance, so a line eases out by narrowing). The face holds it as a
-# paletted bitmap and, when the light moves, works out what colour each
-# class is in that light and hands the bitmap the new palette (setPalette):
-# nothing is redrawn. 16 more classes are one index contour's core, which
-# alone stays lit in standby. Breaks are boxes where the classes are black,
-# a contour broken for words printed in it: the free face has one, for the
-# Sun's label; `--breaks FILE --out DIR` writes the same land with more
-# (each {"near": [x, y], "text": "..."}, fractions of the width) into DIR's
-# resources-round-<w>x<w>/drawables, and their places to DIR/breaks.json,
-# for a face that loads its own land by the same resource id.
-
-APPS["map"] = dict(
-    name="Map", weight=600, em=0.270, plain=False, time_at=2,
-    # name, then the contours' ink (the land unlit), the time and the Sun's label
-    sets=[("Topo", 0xD69652, 0xF4EEE4, 0x74AAD2),
-          ("Glacier", 0x5E9ED4, 0xE8F0F6, 0xE2C894),
-          ("Forest", 0x7EB062, 0xEEF0E0, 0xE6D49C),
-          ("Granite", 0xA4A49C, 0xF2F2EE, 0x86B8DC)],
-    colours="the contour lines, the time and the Sun's label")
-
-MAP_STEP = 0.105                          # the contour interval (height units); every fourth an index contour
-MAP_TIME_Y, MAP_CLEAR_W, MAP_CLEAR_H = 0.455, 0.335, 0.140   # the time's clearing, the same for every minute
-MAP_DISC = 0.495                          # the land's edge
-MAP_CORE, MAP_BOLD, MAP_FINE = 0.85, 0.75, 0.62   # half widths, px: an index contour unlit, its extra lit, a fine one
-MAP_FADE = 2.2                            # px an index contour thins by at the clearing's edge
-MAP_ASPECTS, MAP_LEVELS, MAP_BANDS = 16, 5, 9     # bands of distance: under 0.4 px, then 0.2 px each to 2.0
-MAP_PER = MAP_LEVELS + MAP_BANDS          # 14 classes an aspect
-MAP_STANDBY = 1 + MAP_ASPECTS * MAP_PER   # 225: the standby contour's core, one class an aspect
-MAP_COLOURS = MAP_STANDBY + MAP_ASPECTS   # 241 (black is 0)
-MAP_RIM, MAP_BAND, MAP_SUN_R, MAP_SUN_EDGE = 0.476, 0.078, 0.019, 0.008
-MAP_INSIDE = MAP_RIM - MAP_BAND - MAP_SUN_R - MAP_SUN_EDGE   # every break lies inside the Sun's band
-MAP_LABEL_EM = 0.064                      # the words' em, as a fraction of the width
-MAP_CAP = 0.731                           # Roboto Condensed Bold's capitals, ems
-# The widest words, in ems: "RISES 08:08" is 4.92 in Roboto Condensed Bold and
-# 5.01 in Yantramanav (the Venu 3's stand-in); "RISES IN 00H 00M", the widest
-# count to the next sunrise or sunset (every digit the same width), 7.36 and
-# 7.62; others by the same measure. "(sun) 00H 00M" is the Sun's label since
-# the owner's rule of 2026-11-29 (a sun is a small rising or setting sun
-# beside the number, never the words): Lib.Icons.sun at Scene.SUN_ICON (0.75 em,
-# the capitals' height since the icon was redrawn `s` tall on 2026-12-09)
-# across its horizon (1.04 of it, 0.78 em), Scene.SUN_GAP (0.016 of the width,
-# 0.25 em) and "00H 00M", 3.63 and 3.71: 4.74. The clock time ("08:08", 2.30)
-# and NOW are narrower
-MAP_EMS = {"RISES 08:08": 5.01, "RISES IN 00H 00M": 7.62, "(sun) 00H 00M": 4.74, "11,873 STEPS": 5.72, "148 BPM": 3.72}
-MAP_PAD = (0.014, 0.010)                  # a break's margin round its words, along and across
-# The Sun's label: near the bottom, in a contour. Its break holds the widest
-# label, the sun and the count ("(sun) 00H 00M"); it was cut for "RISES IN
-# 00H 00M", for which no index contour near the bottom ran straight that far
-# inside the Sun's band, so it is printed in whichever contour does
-MAP_LABEL = {"near": [0.47, 0.79], "text": "(sun) 00H 00M", "within": 0.2, "contours": "any"}
-
-
-def map_noise(seed, waves, kmax, xx, yy):
-    """The sketch's land noise (mockups_series.noise), at any points"""
-    rng = np.random.default_rng(seed)
-    z = np.zeros_like(xx)
-    for _ in range(waves):
-        k = rng.uniform(1.5, kmax)
-        th = rng.uniform(0, 2 * math.pi)
-        z += np.sin(2 * math.pi * k * (xx * math.cos(th) + yy * math.sin(th)) / 2 + rng.uniform(0, 6.28)) / k
-    return z
-
-
-def map_height(xx, yy):
-    """The land (round3.mapped): noise less a bowl round (0.30, 0.30)"""
-    return map_noise(21, 9, 5.0, xx, yy) * 0.42 - 2.6 * ((xx - 0.30) ** 2 + 1.25 * (yy - 0.30) ** 2)
-
-
-def map_slope(xx, yy, h=1e-5):
-    """dz/dx, dz/dy (y down), per fraction of the width"""
-    return ((map_height(xx + h, yy) - map_height(xx - h, yy)) / (2 * h),
-            (map_height(xx, yy + h) - map_height(xx, yy - h)) / (2 * h))
-
-
-def map_aspect(gx, gy):
-    """The bearing the slope runs down, degrees clockwise from north (up)"""
-    return np.degrees(np.arctan2(-gx, gy)) % 360
-
-
-def map_clearing(xx, yy):
-    """How much of the land shows round the time: nothing inside a rounded box,
-    easing out to all of it"""
-    v = np.abs((xx - 0.5) / MAP_CLEAR_W) ** 4 + np.abs((yy - MAP_TIME_Y) / MAP_CLEAR_H) ** 4
-    return np.clip((v - 1.0) / 1.6, 0.0, 1.0) ** 1.5
-
-
-def map_box(cx, cy, angle, text, em=MAP_LABEL_EM):
-    """A break's corners (fractions of the width) for words centred at
-    (cx, cy), their baseline `angle` degrees anticlockwise from 3 o'clock"""
-    half = MAP_EMS[text] * em / 2 + MAP_PAD[0]
-    tall = MAP_CAP * em / 2 + MAP_PAD[1]
-    a = math.radians(angle)
-    ux, uy = math.cos(a), -math.sin(a)                      # along the words, y down
-    vx, vy = -uy, ux                                         # across them
-    return [(cx + s * half * ux + t * tall * vx, cy + s * half * uy + t * tall * vy) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-
-
-def map_inside(px, py, box):
-    """Whether points lie inside a box from map_box"""
-    (ax, ay), (bx, by), _, (dx, dy) = box
-    ux, uy, vx, vy = bx - ax, by - ay, dx - ax, dy - ay
-    s = ((px - ax) * ux + (py - ay) * uy) / (ux * ux + uy * uy)
-    t = ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)
-    return (s >= 0) & (s <= 1) & (t >= 0) & (t <= 1)
-
-
-def map_place(want, taken):
-    """Where words go: on the index contour near want["near"] that runs
-    straightest for the words' length, along it, inside the Sun's band, clear
-    of the time and of the breaks already taken. (x, y, angle, box)
-    want may also say the words' em ("em", MAP_LABEL_EM unless), how far
-    from "near" to look ("within", 0.12), on which contours ("contours":
-    "index", or "any" for the fine ones too) and how far into the time's
-    clearing its corners may reach ("clear": the land's share there, 1.0)
-    and how far out ("inside": MAP_INSIDE, where the Sun's band crosses none)"""
-    n = 700
-    v = (np.arange(n) + 0.5) / n
-    xx, yy = np.meshgrid(v, v)
-    z = map_height(xx, yy)
-    gx, gy = map_slope(xx, yy)
-    g = np.hypot(gx, gy) + 1e-12
-    step = MAP_STEP if want.get("contours") == "any" else 4 * MAP_STEP
-    f4 = z / step
-    near_index = np.abs(f4 - np.round(f4)) * step / g * n < 0.6
-    tx, ty = want["near"]
-    em = want.get("em", MAP_LABEL_EM)
-    cand = near_index & (np.hypot(xx - tx, yy - ty) < want.get("within", 0.12))
-    best = None
-    half = MAP_EMS[want["text"]] * em / 2
-    for i, j in zip(*np.nonzero(cand)):
-        cx, cy = float(xx[i, j]), float(yy[i, j])
-        ux, uy = float(gy[i, j]), float(-gx[i, j])           # along the contour (perpendicular to the slope)
-        if ux < 0:
-            ux, uy = -ux, -uy                               # the words read left to right
-        angle = math.degrees(math.atan2(-uy, ux))
-        box = map_box(cx, cy, angle, want["text"], em)
-        if max(math.hypot(x - 0.5, y - 0.5) for x, y in box) > want.get("inside", MAP_INSIDE):
-            continue
-        if min(float(map_clearing(np.array(x), np.array(y))) for x, y in box) < want.get("clear", 1.0):
-            continue
-        if any(map_inside(np.array([p[0] for p in box]), np.array([p[1] for p in box]), b).any() or
-               map_inside(np.array([p[0] for p in b]), np.array([p[1] for p in b]), box).any() for b in taken):
-            continue
-        a = math.radians(angle)
-        ts = np.linspace(-half, half, 9)
-        px, py = cx + ts * math.cos(a), cy - ts * math.sin(a)
-        level = float(map_height(np.array(cx), np.array(cy)))
-        pgx, pgy = map_slope(px, py)
-        off = np.abs(map_height(px, py) - level) / (np.hypot(pgx, pgy) + 1e-12)   # how far the contour strays from the words
-        score = float(off.max()) + 0.25 * math.hypot(cx - tx, cy - ty) + 0.02 * abs(angle) / 45
-        if best is None or score < best[0]:
-            best = (score, cx, cy, angle, box)
-    assert best is not None, "no room for %s near %s" % (want["text"], want["near"])
-    return best[1], best[2], best[3], best[4]
-
-
-def map_classes(w, boxes, ss=4):
-    """The picture at w px: a class a pixel (0 black; 1 + aspect * 14 + kind,
-    kind 0 to 4 a fine contour's coverage in fifths, 5 to 13 the band of
-    distance from an index contour's centre; 225 + aspect the standby
-    contour's core), black in every break box"""
-    n = w * ss
-    v = (np.arange(n) + 0.5) / n
-    xx, yy = np.meshgrid(v, v)
-    z = map_height(xx, yy)
-    gx, gy = map_slope(xx, yy)
-    g = np.hypot(gx, gy) + 1e-12
-    f = z / MAP_STEP
-    near = np.abs(f - np.round(f)) * MAP_STEP / g * w
-    idx = np.round(f).astype(int)
-    disc = np.hypot(xx - 0.5, yy - 0.5) < MAP_DISC
-    fine = ((idx % 4 != 0) & disc & (near < MAP_FINE)).astype(np.float32)
-    fine = fine.reshape(w, ss, w, ss).mean(axis=(1, 3)) * map_clearing(xx, yy).reshape(w, ss, w, ss).mean(axis=(1, 3))
-    del xx, yy, z, gx, gy, g, f, near, idx, disc
-    c = (np.arange(w) + 0.5) / w
-    cx, cy = np.meshgrid(c, c)
-    cz = map_height(cx, cy)
-    cgx, cgy = map_slope(cx, cy)
-    cg = np.hypot(cgx, cgy) + 1e-12
-    f4 = cz / (4 * MAP_STEP)
-    level = np.round(f4).astype(int)
-    dist = np.abs(f4 - level) * 4 * MAP_STEP / cg * w
-    show = map_clearing(cx, cy)
-    dist = np.where((np.hypot(cx - 0.5, cy - 0.5) < MAP_DISC) & (show > 0.02), dist + (1 - show) * MAP_FADE, 99.0)
-    asp = np.round(map_aspect(cgx, cgy) / 22.5).astype(int) % MAP_ASPECTS
-    out = np.zeros((w, w), dtype=np.int32)
-    lv = np.clip(np.ceil(fine * MAP_LEVELS - 0.15), 0, MAP_LEVELS).astype(int)
-    m = lv > 0
-    out[m] = 1 + asp[m] * MAP_PER + (lv[m] - 1)
-    band = np.where(dist < 0.4, 0, np.floor((dist - 0.4) / 0.2).astype(int) + 1)
-    m = band < MAP_BANDS
-    out[m] = 1 + asp[m] * MAP_PER + MAP_LEVELS + band[m]
-    broken = np.zeros((w, w), dtype=bool)
-    for box in boxes:
-        broken |= map_inside(cx, cy, box)
-    out[broken] = 0
-    # the standby contour: one index contour's core, the longest piece at
-    # 454 px (found again at every width by a point on it), outside the breaks
-    core = (dist < 0.6) & ~broken
-    k, seed = map_standby_seed()
-    m = map_piece(core & (level == k), (int(seed[1] * w), int(seed[0] * w)))
-    out[m] = MAP_STANDBY + asp[m]
-    return out, int(k)
-
-
-def map_piece(mask, near):
-    """The 8-connected piece of mask that holds the pixel of it nearest `near` (row, column)"""
-    ys, xs = np.nonzero(mask)
-    i = int(np.argmin((ys - near[0]) ** 2 + (xs - near[1]) ** 2))
-    out = np.zeros_like(mask)
-    todo = [(int(ys[i]), int(xs[i]))]
-    out[todo[0]] = True
-    h, w = mask.shape
-    while todo:
-        y, x = todo.pop()
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                v, u = y + dy, x + dx
-                if 0 <= v < h and 0 <= u < w and mask[v, u] and not out[v, u]:
-                    out[v, u] = True
-                    todo.append((v, u))
-    return out
-
-
-_MAP_SEED = []
-
-
-def map_standby_seed():
-    """(level, a point on it as fractions): the longest piece of index
-    contour core at 454 px that lies clear of the time and of the Sun's
-    label, the one line of land standby keeps"""
-    if not _MAP_SEED:
-        w = 454
-        c = (np.arange(w) + 0.5) / w
-        cx, cy = np.meshgrid(c, c)
-        cgx, cgy = map_slope(cx, cy)
-        f4 = map_height(cx, cy) / (4 * MAP_STEP)
-        level = np.round(f4).astype(int)
-        dist = np.abs(f4 - level) * 4 * MAP_STEP / (np.hypot(cgx, cgy) + 1e-12) * w
-        show = map_clearing(cx, cy)
-        core = (dist < 0.6) & (np.hypot(cx - 0.5, cy - 0.5) < MAP_DISC) & (show > 0.99)
-        core &= ~map_inside(cx, cy, map_place(MAP_LABEL, [])[3])
-        best = None
-        for k in np.unique(level[core]):
-            left = core & (level == k)
-            while left.any():
-                ys, xs = np.nonzero(left)
-                piece = map_piece(left, (ys[0], xs[0]))
-                left &= ~piece
-                n = int(piece.sum())
-                if best is None or n > best[0]:
-                    ys, xs = np.nonzero(piece)
-                    j = len(ys) // 2
-                    best = (n, int(k), ((xs[j] + 0.5) / w, (ys[j] + 0.5) / w))
-        _MAP_SEED.extend(best[1:])
-    return _MAP_SEED[0], _MAP_SEED[1]
-
-
-def map_canon(i):
-    """The picture's own colour for class i: distinct on a 16-bit screen, so
-    the picture lands colour for colour in a bitmap of these (the fallback)"""
-    if i == 0:
-        return (0, 0, 0)
-    return ((i % 8) * 32 + 16, ((i // 8) % 8) * 32 + 16, (i // 64) * 64 + 32)
-
-
-def map_write_land(folder, w, boxes):
-    out, k = map_classes(w, boxes)
-    pal = [map_canon(i) for i in range(MAP_COLOURS)]
-    img = Image.fromarray(np.array(pal, dtype=np.uint8)[out], "RGB")
-    folder.mkdir(parents=True, exist_ok=True)
-    img.save(folder / "land.png", optimize=True)
-    xml = HEAD.format("drawables") + "    <!-- %s The land: a class of pixel a colour\n" % NOTE
-    xml += "         (designs/gen_terrain.py, map_classes), relit on the watch by setPalette. -->\n"
-    xml += '    <bitmap id="Land" filename="land.png" dithering="none" compress="true">\n        <palette disableTransparency="true">\n'
-    xml += "".join("            <color>%02X%02X%02X</color>\n" % c for c in pal)
-    xml += "        </palette>\n    </bitmap>\n</drawables>\n"
-    (folder / "land.xml").write_text(xml)
-    return k, (folder / "land.png").stat().st_size
-
-
-def write_map(app):
-    f = APPS[app]
-    lx, ly, la, lbox = map_place(MAP_LABEL, [])
-    for w in WIDTHS:
-        k, size = map_write_land(ROOT / "apps" / app / ("resources-round-%dx%d" % (w, w)) / "drawables", w, [lbox])
-        print("%s %d: land of %d classes, %d bytes of PNG, standby contour %d" % (app, w, MAP_COLOURS, size, k))
-    mc = ["import Toybox.Lang;", "", "// %s" % NOTE, "module Land {", "",
-          "    // The picture's classes (resources-round-<w>x<w>/drawables/land.png): 0 is black;",
-          "    // 1 + aspect * PER + kind, kind 0 to LEVELS - 1 a fine contour's coverage in fifths",
-          "    // and LEVELS on the bands of distance from an index contour's centre (under",
-          "    // 0.4 px, then 0.2 px each to 2.0); STANDBY + aspect the standby contour's core",
-          "    const ASPECTS = %d;" % MAP_ASPECTS, "    const LEVELS = %d;" % MAP_LEVELS, "    const BANDS = %d;" % MAP_BANDS,
-          "    const PER = %d;" % MAP_PER, "    const STANDBY = %d;" % MAP_STANDBY, "    const COLOURS = %d;" % MAP_COLOURS, "",
-          "    // The Sun's label, printed in an index contour where it runs straightest:",
-          "    // its middle (fractions of the width) and its baseline's angle, degrees",
-          "    // anticlockwise from 3 o'clock; the picture's break is cut to \"%s\"" % MAP_LABEL["text"],
-          "    const LABEL_X = %.4f;" % lx, "    const LABEL_Y = %.4f;" % ly, "    const LABEL_ANGLE = %.1f;" % la, "",
-          "    // The time's clearing, the same for every minute: the land eases out round a",
-          "    // rounded box this far either side of its middle (fractions of the width)",
-          "    const TIME_Y = %.3f;" % MAP_TIME_Y, "    const CLEAR_W = %.3f;" % MAP_CLEAR_W, "    const CLEAR_H = %.3f;" % MAP_CLEAR_H, "",
-          "    // The colour sets: the contours' ink, the time, the Sun's label",
-          "    const SETS = ["]
-    for s in f["sets"]:
-        mc.append("        [%s] as Array<Number>,   // %s" % (", ".join("0x%06X" % c for c in s[1:]), s[0]))
-    mc += ["    ] as Array<Array<Number>>;",
-           "    const NAMES = [%s] as Array<String>;" % ", ".join('"%s"' % s[0].upper() for s in f["sets"]), ""]
-    mc += time_consts(app) + ["}", ""]
-    (ROOT / "apps" / app / "source" / "Land.mc").write_text("\n".join(mc))
-    print("Land.mc: the label at %.4f, %.4f, %.1f degrees" % (lx, ly, la))
-    if "--breaks" in sys.argv:                               # the same land with more breaks, for another face
-        import json
-        wants = json.loads(Path(sys.argv[sys.argv.index("--breaks") + 1]).read_text())
-        out = Path(sys.argv[sys.argv.index("--out") + 1])
-        boxes, places = [lbox], [dict(MAP_LABEL, x=lx, y=ly, angle=la)]
-        for want in wants:
-            x, y, a, box = map_place(want, boxes)
-            boxes.append(box)
-            places.append(dict(want, x=round(x, 4), y=round(y, 4), angle=round(a, 1)))
-        for w in WIDTHS:
-            k, size = map_write_land(out / ("resources-round-%dx%d" % (w, w)) / "drawables", w, boxes)
-            print("%s %d, %d breaks: %d bytes of PNG" % (out, w, len(boxes), size))
-        (out / "breaks.json").write_text(json.dumps(places, indent=1) + "\n")
-
-
-EXTRA["map"] = write_map
-
-
 # ---------------------------------------------------------------- Fathom's water
 #
 # Fathom (design #67): the time under the sea (designs/terrain/round4.py,
@@ -810,11 +471,11 @@ def fathom_shafts():
 # The time's colour, a setting apart from the colour set (the owner,
 # 2026-11-26: "we need number changing as well"): the set's own first and by
 # default, then these, the same in the editor (its accent colours), the phone
-# app and the watch's menu, on every Terrain face (Ridge, Map,
+# app and the watch's menu, on every Terrain face (Ridge and
 # Fathom here; Contour's generator holds the same list). Each pair is
 # at least 12 apart (CIEDE2000; Cream and Lemon the nearest), every one 63 or
 # more from black, and the time never lies on land of its own colour: Ridge's
-# is edged in black, Map's sits in a clearing, Contour's outline
+# is edged in black, Contour's outline
 # among grey lines (designs/terrain/TIMECOLOUR.md has the measures).
 TIME_COLOURS = [("Snow", 0xF6F8FC), ("Cream", 0xF2D6AC), ("Lemon", 0xF2E68A), ("Coral", 0xFF8E7A),
                 ("Rose", 0xF4A6BC), ("Lilac", 0xC8B6F4), ("Sky", 0x8CCAF2), ("Seafoam", 0x9CE2C8)]
@@ -831,7 +492,7 @@ def countdown(rises, secs):
 def time_own(app):
     """The editor's swatch for "the set's own": the first set's time colour,
     which is in no list of TIME_COLOURS (a set is its name, then its colours,
-    the time's at TIME_AT: last but for Map, whose label comes after it)"""
+    the time's at its time_at, the last colour unless the face says otherwise)"""
     own = APPS[app]["sets"][0][APPS[app].get("time_at", 5)]
     assert own not in [c for _, c in TIME_COLOURS]
     return own

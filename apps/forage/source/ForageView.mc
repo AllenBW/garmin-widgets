@@ -177,7 +177,7 @@ class ForageView extends WatchUi.WatchFace {
 
     // What a press and hold at (x, y) opens: the weather widget below the time
     function targetAt(x as Number, y as Number) as Complications.Type? {
-        var h = System.getDeviceSettings().screenHeight;
+        var h = Lib.Device.settings().screenHeight;
         return (y > h * 0.45) ? Complications.COMPLICATION_TYPE_CURRENT_WEATHER : null;
     }
 
@@ -312,11 +312,11 @@ class ForageView extends WatchUi.WatchFace {
     }
 
     private function metricTemp() as Boolean {
-        return System.getDeviceSettings().temperatureUnits == System.UNIT_METRIC;
+        return Lib.Device.settings().temperatureUnits == System.UNIT_METRIC;
     }
 
     private function metricDistance() as Boolean {
-        return System.getDeviceSettings().distanceUnits == System.UNIT_METRIC;
+        return Lib.Device.settings().distanceUnits == System.UNIT_METRIC;
     }
 
     // --------------------------------------------------------------- active

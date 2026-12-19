@@ -118,7 +118,7 @@ module Readings {
     // [number, unit]: the altitude now, else the newest logged, in feet or
     // metres as the watch is set; thousands of feet compacted ("12.3k")
     function elevation() as [String, String] {
-        var feet = System.getDeviceSettings().elevationUnits == System.UNIT_STATUTE;
+        var feet = Lib.Device.settings().elevationUnits == System.UNIT_STATUTE;
         var unit = feet ? "ft" : "m";
         var info = Activity.getActivityInfo();
         var metres = (info != null) ? info.altitude : null;
