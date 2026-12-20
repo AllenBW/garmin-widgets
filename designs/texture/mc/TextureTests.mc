@@ -1,0 +1,276 @@
+import Toybox.Application;
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.Test;
+import Toybox.WatchUi;
+
+// The places of the digits, the classes' groups, the palettes' sizes, the
+// looks, and the face drawn in every state.
+module TextureTest {
+
+    // A screen-sized dc to draw into
+    function screen() as Dc {
+        var settings = System.getDeviceSettings();
+        return (Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight}).get()
+                as Graphics.BufferedBitmap).getDc();
+    }
+
+    // A flutter run to its end
+    function settle(view as TextureView, dc as Dc) as Void {
+        for (var i = 0; i < 40 && view.fluttering(); i++) {
+            view.onUpdate(dc);
+        }
+    }
+
+    // The settings as a new face has them: the colouring it opens in, your own look
+    function fresh() as Void {
+        Application.Properties.setValue(Looks.COLOUR, Face.OPENS);
+        Looks.yours();
+        Looks.seen();
+    }
+
+    function same(a as Array<Number>, b as Array<Number>) as Boolean {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (var i = 0; i < a.size(); i++) {
+            if (a[i] != b[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
+// The digit in each place: 24 hours with a leading zero, 12 hours with an
+// hour below ten alone in the middle of its row
+(:test)
+function testTexturePlaces(logger as Logger) as Boolean {
+    Test.assertMessage(TextureTest.same(Rings.places(12, 38, false), [1, 2, 3, 8, -1] as Array<Number>), "12:38");
+    Test.assertMessage(TextureTest.same(Rings.places(9, 7, false), [0, 9, 0, 7, -1] as Array<Number>), "09:07 on a 24-hour watch");
+    Test.assertMessage(TextureTest.same(Rings.places(9, 7, true), [-1, -1, 0, 7, 9] as Array<Number>), "9:07 on a 12-hour watch: the hour alone");
+    Test.assertMessage(TextureTest.same(Rings.places(0, 5, true), [1, 2, 0, 5, -1] as Array<Number>), "midnight is 12 on a 12-hour watch");
+    Test.assertMessage(TextureTest.same(Rings.places(13, 0, true), [-1, -1, 0, 0, 1] as Array<Number>), "13:00 is 1:00");
+    Test.assertMessage(TextureTest.same(Rings.places(22, 10, true), [1, 0, 1, 0, -1] as Array<Number>), "22:10 is 10:10");
+    Test.assertMessage(TextureTest.same(Rings.places(23, 59, false), [2, 3, 5, 9, -1] as Array<Number>), "23:59");
+    return true;
+}
+
+// The classes' groups, which whatever moves goes by: the ground's and the
+// time's side by side, within the palette
+(:test)
+function testTextureGroups(logger as Logger) as Boolean {
+    Test.assertMessage(Face.GROUPS >= 2 && Face.GROUP >= 1, "groups to turn, classes in each");
+    Test.assertEqualMessage(Face.GROUND, 1, "the ground's groups follow black");
+    Test.assertEqualMessage(Face.FIGURE, Face.GROUND + Face.GROUPS * Face.GROUP, "the time's follow the ground's");
+    Test.assertMessage(Face.FIGURE + Face.GROUPS * Face.GROUP <= Face.CLASSES, "and all of them are classes the palettes have");
+    Test.assertMessage(Face.SETTLE >= 1 && Face.GROUPS >= 2, "a flutter has groups to start one after another, and a length");
+    return true;
+}
+
+// Every colouring's palettes, and every look's, are the size of the pictures' own
+(:test)
+function testTexturePalettes(logger as Logger) as Boolean {
+    var canon = WatchUi.loadResource(Face.canon()) as Array<Number>;
+    Test.assertEqualMessage(canon.size(), Face.CLASSES, "the pictures' own colours");
+    for (var i = 0; i < canon.size(); i++) {
+        for (var j = 0; j < i; j++) {
+            if (canon[i] == canon[j]) {
+                Test.assertMessage(false, "two classes share a colour of the pictures' own: " + i + " and " + j);
+            }
+        }
+        if (i > 40) {
+            i += 6;              // every seventh after the first: the whole is checked where it is made
+        }
+    }
+    for (var look = 0; look < Face.PALETTES; look++) {
+        var rest = WatchUi.loadResource(Face.rest(look)) as Array<Number>;
+        Test.assertEqualMessage(rest.size(), Face.CLASSES, "colouring " + look + " at rest");
+        Test.assertEqualMessage(rest[0], 0, "black is black in colouring " + look);
+        var lifts = WatchUi.loadResource(Face.lifts(look)) as Array<Array<Number> >;
+        Test.assertEqualMessage(lifts.size(), Face.LIFTS, "colouring " + look + "'s flutter palettes");
+        for (var i = 0; i < lifts.size(); i++) {
+            Test.assertEqualMessage(lifts[i].size(), Face.CLASSES, "colouring " + look + ", flutter palette " + i);
+        }
+    }
+    return true;
+}
+
+// The face drawn in every state: each colouring, an hour alone, standby, a
+// flutter from its start to its end
+(:test)
+function testTextureDrawsEveryMode(logger as Logger) as Boolean {
+    var dc = TextureTest.screen();
+    var view = new TextureView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    TextureTest.fresh();
+    for (var look = 0; look < Face.PALETTES; look++) {
+        view.show(12, 38, false, look);
+        view.onUpdate(dc);
+    }
+    Test.assertMessage(!view.plain(), "the pictures go into the bitmap class for class: they are in the palettes' own colours");
+    view.show(9, 7, true, 0);
+    view.onUpdate(dc);
+    view.show(20, 59, false, 0);
+    view.onUpdate(dc);
+    view.show(0, 0, false, 0);
+    view.onUpdate(dc);
+    view.setAwake(false);
+    view.show(12, 38, false, 0);
+    view.onUpdate(dc);
+    view.show(9, 7, true, 0);
+    view.onUpdate(dc);
+    view.setAwake(true);
+    view.show(12, 38, false, 0);
+    view.onUpdate(dc);
+    var w = dc.getWidth();
+    view.press((0.70 * w).toNumber(), (0.73 * w).toNumber());
+    Test.assertEqualMessage(view.look(), (Face.OPENS + 1) % Face.LOOKS, "a hold is the next colouring");
+    Test.assertMessage(view.naming() != null, "and its name is shown");
+    var moments = [0, 50, 200, 450, 800, 1200, 1700, 2400, 6000] as Array<Number>;
+    for (var i = 0; i < moments.size(); i++) {
+        if (view.fluttering()) {
+            view.flutterAt(moments[i]);
+        }
+        view.onUpdate(dc);
+    }
+    TextureTest.settle(view, dc);
+    Test.assertMessage(!view.fluttering(), "the flutter ends");
+    // a flutter left to itself: every group blended a little further each frame, and over when its time is
+    view.press((0.30 * w).toNumber(), (0.20 * w).toNumber());
+    var frames = 0;
+    while (view.fluttering() && frames < 60) {
+        view.onUpdate(dc);
+        frames++;
+    }
+    Test.assertMessage(!view.fluttering(), "and so it ends too");
+    Test.assertMessage(frames >= view.flutterLasts() / 100 && frames <= view.flutterLasts() / 100 + 2, "in its own time: " + frames + " updates");
+    view.press(1, 1);
+    Test.assertEqualMessage(view.look(), (Face.OPENS + 3) % Face.LOOKS, "each hold a step");
+    view.flutterAt(300);
+    view.onUpdate(dc);
+    view.show(12, 39, false, (view.look() + 1) % Face.LOOKS);
+    Test.assertMessage(!view.fluttering(), "a colouring chosen elsewhere ends a flutter");
+    view.onUpdate(dc);
+    TextureTest.fresh();
+    return true;
+}
+
+// A minute while the face is looked at: the digits that changed come down
+// their boxes and are there at the end; a place filled or emptied is
+// drawn at once
+(:test)
+function testTextureDigitsComeDown(logger as Logger) as Boolean {
+    var dc = TextureTest.screen();
+    var view = new TextureView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    TextureTest.fresh();
+    view.show(12, 38, false, 0);
+    view.onUpdate(dc);
+    Test.assertMessage(view.owing(), "a start's first frame is the time's patches alone: the ground is owed");
+    view.onUpdate(dc);
+    Test.assertMessage(!view.owing(), "and the frame after has it");
+    view.setMoving(true);
+    view.show(12, 39, false, 0);
+    view.onUpdate(dc);
+    Test.assertMessage(view.comingDown(), "a changed digit turns");
+    for (var i = 0; i < 6; i++) {
+        view.onUpdate(dc);
+    }
+    Test.assertMessage(!view.comingDown(), "and is there after its time");
+    view.show(12, 59, false, 0);
+    view.onUpdate(dc);
+    for (var i = 0; i < 6; i++) {
+        view.onUpdate(dc);
+    }
+    view.show(13, 0, false, 0);
+    view.onUpdate(dc);
+    Test.assertMessage(view.comingDown(), "four digits at once");
+    view.press(10, 10);
+    Test.assertMessage(!view.comingDown(), "a hold ends it: the flutter has the frame");
+    view.flutterAt(6000);
+    view.onUpdate(dc);
+    view.show(9, 59, true, view.look());
+    view.onUpdate(dc);
+    Test.assertMessage(!view.comingDown(), "a place emptied is drawn at once");
+    for (var i = 0; i < 6; i++) {
+        view.onUpdate(dc);
+    }
+    view.show(10, 0, true, view.look());
+    view.onUpdate(dc);
+    Test.assertMessage(!view.comingDown(), "and a place filled");
+    view.onUpdate(dc);
+    TextureTest.fresh();
+    return true;
+}
+
+// Which palette the face wears: the look, the colouring, the day; a hold's
+// round through all of them; and a choice made on the phone or in the
+// editor
+(:test)
+function testTextureLooks(logger as Logger) as Boolean {
+    var n = Face.LOOKS;
+    Test.assertEqualMessage(Face.PALETTES, n + 4, "the colourings, then four looks");
+    Test.assertEqualMessage(Looks.index(Lib.Look.YOURS, 2 % n, 100), 2 % n, "your settings: the colouring");
+    Test.assertEqualMessage(Looks.index(Lib.Look.BRIGHT, 2 % n, 100), n, "high visibility, orange");
+    Test.assertEqualMessage(Looks.index(Lib.Look.BRIGHT_BLUE, 2 % n, 100), n + 1, "blue");
+    Test.assertEqualMessage(Looks.index(Lib.Look.BRIGHT_GREEN, 2 % n, 100), n + 2, "green");
+    Test.assertEqualMessage(Looks.index(Lib.Look.LOW, 2 % n, 100), n + 3, "low light");
+    Test.assertEqualMessage(Looks.index(Lib.Look.DAILY, 2 % n, 101), 101 % n, "a colouring a day");
+    Test.assertMessage(n < 2 || Looks.index(Lib.Look.DAILY, 0, 102) != Looks.index(Lib.Look.DAILY, 0, 101), "and the next the day after");
+    var mode = Lib.Look.YOURS as Number;
+    var colour = Face.OPENS;
+    var met = 0;
+    for (var i = 0; i < n + 5; i++) {
+        var to = Looks.after(mode, colour);
+        Test.assertMessage(i == n + 4 || to[0] != mode || to[1] != colour, "a hold always moves");
+        if (i < n - 1) {
+            Test.assertMessage(to[0] == Lib.Look.YOURS && to[1] != Face.OPENS, "the colourings first, every one, before any look: hold " + i);
+            met |= 1 << to[1];
+        }
+        mode = to[0];
+        colour = to[1];
+        Test.assertMessage(Looks.index(mode, colour, 100) < Face.PALETTES, "to a palette the face has");
+    }
+    Test.assertEqualMessage(met | (1 << Face.OPENS), (1 << n) - 1, "a hold's round meets every colouring");
+    Test.assertMessage(mode == Lib.Look.YOURS && colour == Face.OPENS, "a hold's round: every colouring, every look, and the colouring the face opens in again");
+    // as the watch keeps them
+    TextureTest.fresh();
+    Application.Properties.setValue(Looks.COLOUR, Face.OPENS);
+    Looks.seen();
+    for (var i = 1; i < n; i++) {
+        Looks.held();
+        Test.assertEqualMessage(Looks.palette(), (Face.OPENS + i) % n, "a hold: the next colouring");
+    }
+    Looks.held();
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.BRIGHT, "after the last colouring, high visibility");
+    Test.assertEqualMessage(Looks.palette(), n, "its palette");
+    var other = (Looks.colour() + 2) % n;        // another colouring than the one the holds left
+    Application.Properties.setValue(Looks.COLOUR, other);
+    Looks.changedOnPhone();
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "a colouring chosen on the phone while a look is on: your settings again");
+    Test.assertEqualMessage(Looks.palette(), other, "in that colouring");
+    Application.Properties.setValue(Lib.Look.KEY, Lib.Look.LOW);
+    Looks.changedOnPhone();
+    Test.assertEqualMessage(Looks.palette(), n + 3, "a look chosen on the phone");
+    Application.Properties.setValue(Lib.Look.KEY, Lib.Look.DAILY);
+    Application.Properties.setValue(Looks.COLOUR, (Looks.colour() + 1) % n);
+    Looks.changedOnPhone();
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.DAILY, "a look and a colouring chosen together: the look");
+    Application.Storage.deleteValue(Looks.STYLE_SEEN);
+    Looks.edited(0);
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.DAILY, "the editor's first style is only recorded");
+    Looks.edited(null);
+    Looks.edited(3 % n);
+    Test.assertMessage(n < 4 || (Lib.Look.mode() == Lib.Look.YOURS && Looks.palette() == 3), "a style chosen in the editor: that colouring, in your settings");
+    Looks.edited(3 % n);
+    Application.Properties.setValue(Lib.Look.KEY, Lib.Look.BRIGHT_GREEN);
+    Looks.changedOnPhone();
+    Test.assertEqualMessage(Looks.palette(), n + 2, "and the phone's look after it wins");
+    TextureTest.fresh();
+    Application.Storage.deleteValue(Looks.STYLE_SEEN);
+    return true;
+}

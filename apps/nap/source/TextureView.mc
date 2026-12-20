@@ -1,0 +1,965 @@
+// Installed by designs/gen_texture.py from designs/texture/mc/TextureView.mc; change it there, never in an app.
+import Toybox.Application;
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.WatchUi;
+
+// Nap's frames. Velvet fills the screen, and the time is the pile brushed against the grain.
+//
+// A watch face cannot shade a pixel, so the texture is made offline
+// (designs/gen_texture.py) as pictures whose pixels are not colours but
+// classes: what kind of thing a pixel is, and how much light it has. A
+// colouring is a palette of the classes' colours, and so is every moment of
+// the flutter. The pictures: the ground (the whole screen with no time on
+// it), and a patch for each digit in each of its places, cut to its box.
+//
+// The face keeps one bitmap the size of the screen, in the pictures' own
+// colours (canon), with the ground and the time's four patches drawn into
+// it class for class. Awake it is handed the colouring's palette and
+// copied to the screen: one draw a frame. A minute draws the patches that
+// changed, coming down their boxes over a few frames when the face is
+// being looked at.
+//
+// Whatever moves is the palette. The owner, of the first builds on his
+// wrist (2026-12-18): "the color transition can be a little janky", "the
+// number change should be a transformation not just an updated image",
+// and of the next, which drew discs and turning elements as filled
+// shapes: "still pretty janky ... Get creative with how we ensure
+// smoothness". Handing the bitmap a palette and copying it to the screen
+// is the one thing that is certainly quick on the watch, so a frame of
+// anything that moves is that and nothing else: no shapes, no loops over
+// the screen, and the bitmap itself changed only when the change cannot be
+// seen. A face's classes fall into groups (Face.GROUPS: scales by their
+// tilt, sequins and tufts by their lot, pins by how far out they stand,
+// facets by their bearing, threads by their sheen), each group's classes
+// once as the ground has them and once as the time has them.
+//
+// A press and hold (press): the next colouring, and after the colourings
+// the looks (Looks: high visibility, low light, a colouring a day), each a
+// palette too; its name stands across the middle for a moment. The
+// flutter: group after group goes over to the new colouring by way of its
+// flutter palette (lit), each group's colours blended a little further
+// every frame (blend), the groups starting one after another and running
+// together. (First a group went over in one step, and the face then ran
+// down the flutter palettes: six to nine jumps and a few flashes, however
+// quick the frames, and on the wrist "stuttery and not beautiful ... those
+// animations across the board appear to have suffered".) The hold's
+// settings are written once the flutter is over: a write to storage is
+// some twenty milliseconds on the watch.
+//
+// A minute: in each changed digit's box the time's groups turn away one
+// after another (the group on its way lit, then in the ground's colours
+// for it), until the box shows no time though the old digit is still in
+// the bitmap; the new patches are drawn into the bitmap then, unseen; and
+// the groups turn back the other way round, the new digit with them. The
+// box is the bitmap copied through a clip in the palette at work, over the
+// whole face at rest.
+//
+// Standby (always-on): black, and the digits as their brightest points
+// only (their own patches), under a tenth of the screen lit whatever the
+// time, shifted each minute (Lib.Aod).
+//
+// Where the watch has no room for the bitmap, the pictures are drawn as
+// they are, in the first colouring, and a hold changes nothing.
+//
+// A face with more to show than the time (its readings) is a class of this
+// one: it draws them into the bitmap (extras), so they are in the texture
+// and flutter with it, and takes a hold on one (pressed).
+class TextureView extends WatchUi.WatchFace {
+
+    static const KEY = "Colour";             // the colouring's property (Looks)
+
+    protected const PLACES = 5;                // hours' tens and units, minutes' tens and units, an hour alone
+    private const FRAME = 50;                // ms a frame of a flutter or of a digit coming down
+    private const MOST_FRAMES = 2;
+    private const TURN = 720;                // ms a changed digit takes: its groups turned away, and back
+    private const FLUTTER = 900;             // ms a flutter takes (and 270 more for each time over one that Face.SETTLE says)
+    private const SPREAD = 65;               // the groups start one after another over this much of it, in hundredths,
+    private const EACH = 35;                 // and each takes this much of it to go over
+    private const SHIFT = 0.005;             // standby's minute shift, a step, of the width
+
+    protected var _w as Number = 0;
+    private var _boxes as Array<Number> = [] as Array<Number>;     // each place's patch: x and y
+    protected var _awake as Boolean = true;
+    private var _burnIn as Boolean = false;
+    private var _first as Boolean = true;    // a start's first frame
+    private var _woke as Boolean = false;    // a wake's first frame is the next one
+    private var _still as Boolean = false;   // the tests: nothing comes down, it is there
+    protected var _fixed as Boolean = false;   // the tests: the time they gave (show), not the clock's
+    private var _forced as Boolean = false;  // the tests: a changed digit comes down, a quarter of the way an update
+
+    // How quickly the face lights, for the watch's log
+    private var _log as Lib.Timing.Log;
+    private var _pacer as Lib.Motion.Pacer;
+
+    // The bitmap, and what is drawn in it at each place (-2: nothing yet, -1: the ground)
+    private var _ref as Graphics.BufferedBitmapReference? = null;
+    protected var _map as Graphics.BufferedBitmap? = null;
+    protected var _plain as Boolean = false;   // no room for it: the pictures as they are
+    private var _bare as Boolean = false;    // a start's first frame: the time's patches alone
+    private var _owing as Boolean = false;   // the ground is owed to the bitmap: the frame after has it
+    private var _canon as Array<Number>? = null;
+    private var _drawn as Array<Number> = [-2, -2, -2, -2, -2] as Array<Number>;
+    private var _want as Array<Number> = [-1, -1, -1, -1, -1] as Array<Number>;
+    private var _minute as Number = 0;
+
+    // The colouring, and its palette at rest
+    protected var _look as Number = 0;
+    private var _rest as Array<Number>? = null;
+
+    // The flutter: ms into it (-1: none), the palette at work, the new colouring's flutter palettes,
+    // how many steps are taken, and how far the run down to rest has come (-1: not yet)
+    protected var _flutter as Number = -1;
+    private var _work as Array<Number>? = null;
+    private var _newLifts as Array<Array<Number> >? = null;
+    private var _from as Array<Number>? = null;      // the colouring it leaves
+    private var _gone as Number = 0;                 // the groups wholly gone over, from the first
+    private var _others as Boolean = false;          // and what is no group's
+    private var _held as Boolean = false;    // a hold's settings are not yet written
+    // How a run of frames went (a flutter, or a minute's digits), for the watch's log: its frames, when
+    // it began, when the last frame began, and the longest wait for the next
+    (:debug)
+    private var _ran as Number = 0;
+    (:debug)
+    private var _began as Number = 0;
+    (:debug)
+    private var _last as Number = 0;
+    (:debug)
+    private var _longest as Number = 0;
+
+    // A minute's digits turning: ms into it (-1: none), each changed place's new patch, the boxes'
+    // palette at work, the colouring's first flutter palette (a group on its way), the steps taken,
+    // and whether the patches are in the bitmap yet
+    protected var _wipe as Number = -1;
+    private var _parts as Array<BitmapResource?> = [null, null, null, null, null] as Array<BitmapResource?>;
+    private var _turn as Array<Number>? = null;
+    private var _lit as Array<Number>? = null;
+    private var _turned as Number = 0;
+    private var _swapped as Boolean = false;
+
+    // Standby's patches as last drawn, and which digit each is
+    private var _asleep as Array<BitmapResource?> = [null, null, null, null, null] as Array<BitmapResource?>;
+    private var _asleepAt as Array<Number> = [-1, -1, -1, -1, -1] as Array<Number>;
+
+    // The colouring's or the look's name after a hold, and when it was held
+    private var _name as String? = null;
+    private var _named as Number = 0;
+
+    function initialize() {
+        WatchFace.initialize();
+        _log = new Lib.Timing.Log("Nap");
+        _pacer = new Lib.Motion.Pacer(FRAME, MOST_FRAMES);
+        _burnIn = Lib.Aod.required();
+        _look = chosen();
+        memory("at the start");
+    }
+
+    // What the face holds of its 128 KB, for the log
+    (:debug)
+    function memory(when as String) as Void {
+        var stats = System.getSystemStats();
+        Lib.Timing.say("Nap: memory " + when + ": " + stats.usedMemory + " of " + stats.totalMemory + " bytes, " + stats.freeMemory + " free");
+    }
+
+    (:release)
+    function memory(when as String) as Void {
+    }
+
+    function onLayout(dc as Dc) as Void {
+        _w = dc.getWidth();
+        _boxes = Face.boxes(_w);
+    }
+
+    // ----------------------------------------------------------- settings
+
+    // The palette as set: the look, and in your settings the colouring
+    // (Looks). The phone app's list, the watch's menu, the editor and the
+    // hold all write the same two settings.
+    function chosen() as Number {
+        return Looks.palette();
+    }
+
+    // A colouring or a look chosen anywhere but by a hold: there at once
+    function reloadSettings() as Void {
+        commit();
+        var look = chosen();
+        if (look != _look) {
+            endFlutter();
+            _look = look;
+            _rest = null;
+        }
+    }
+
+    // The phone app or the menu on the watch changed the settings
+    function changedOnPhone() as Void {
+        commit();
+        Looks.changedOnPhone();
+        reloadSettings();
+    }
+
+    // The watch face editor did
+    function changedInEditor() as Void {
+        commit();
+        Looks.changedInEditor();
+        reloadSettings();
+    }
+
+    // ------------------------------------- more than the time (a class's)
+
+    // The ground has been drawn into the bitmap again: whatever else was in it is gone
+    protected function composed() as Void {
+    }
+
+    // A frame at rest: draw into the bitmap what is owed. True while more is.
+    protected function extras(map as Graphics.BufferedBitmap) as Boolean {
+        return false;
+    }
+
+    // Whether anything is owed to the bitmap
+    protected function owes() as Boolean {
+        return false;
+    }
+
+    // A frame's bitmap is on the screen in `palette` (one being changed, if `moving`): whatever a class
+    // copies over it
+    protected function over(dc as Dc, map as Graphics.BufferedBitmap, palette as Array<Number>, moving as Boolean) as Void {
+    }
+
+    // Standby's own, shifted as the time is
+    protected function asleep(dc as Dc, dx as Number, dy as Number) as Void {
+    }
+
+    // A press and hold at (x, y) that was for something on the face, not the face
+    function pressed(x as Number, y as Number) as Boolean {
+        return false;
+    }
+
+    function look() as Number {
+        return _look;
+    }
+
+    // ------------------------------------------------------------ the time
+
+    (:live)
+    protected function page() as Array<Number or Boolean>? {
+        return null;
+    }
+
+    // The sample builds' page (Sample.mc) in place of the clock
+    (:sample)
+    protected function page() as Array<Number or Boolean>? {
+        return Sample.PAGE;
+    }
+
+    private function readTime() as Void {
+        var page = page();
+        if (page != null) {
+            _want = Rings.places(page[0] as Number, page[1] as Number, page[2] as Boolean);
+            _minute = page[1] as Number;
+            var look = page[5] as Number;
+            if (look >= 0 && look != _look && _flutter < 0) {
+                _look = look;
+                _rest = null;
+            }
+            return;
+        }
+        if (_fixed) {
+            return;
+        }
+        var clock = System.getClockTime();
+        // the settings as last known: asked after a pause (a wake, a standby minute) the watch takes 170 to 190 ms to
+        // answer (the estimate, 2026-12-19: every wake and standby frame over budget by it); an ordinary awake
+        // frame asks afresh (onUpdate), so a change to 12 or 24 hours shows within seconds of looking
+        _want = Rings.places(clock.hour, clock.min, !Lib.Device.last().is24Hour);
+        _minute = clock.min;
+    }
+
+    // For the tests: this time, in this colouring
+    function show(hour as Number, minute as Number, twelve as Boolean, look as Number) as Void {
+        _fixed = true;
+        _want = Rings.places(hour, minute, twelve);
+        _minute = minute;
+        if (look != _look) {
+            endFlutter();
+            _look = look;
+            _rest = null;
+        }
+    }
+
+    // For the tests: a changed digit turns though no timer runs
+    function setMoving(on as Boolean) as Void {
+        _forced = on;
+    }
+
+    function comingDown() as Boolean {
+        return _wipe >= 0;
+    }
+
+    // Whether the face has fallen back to its pictures as they are (no room for the bitmap, or a picture
+    // that would not go into it: one made in other colours than the palettes' own)
+    function plain() as Boolean {
+        return _plain;
+    }
+
+    // Whether the ground is still owed to the bitmap (a start's first frame leaves it to the next)
+    function owing() as Boolean {
+        return _owing;
+    }
+
+    function setAwake(awake as Boolean) as Void {
+        _awake = awake;
+        _burnIn = true;
+        _still = true;
+        _pacer.setStill();
+    }
+
+    // -------------------------------------------------------- the pictures
+
+    protected function colours(id as ResourceId) as Array<Number> {
+        return WatchUi.loadResource(id) as Array<Number>;
+    }
+
+    protected function picture(id as ResourceId) as BitmapResource {
+        return WatchUi.loadResource(id) as BitmapResource;
+    }
+
+    // The ground's picture
+    protected function ground() as BitmapResource {
+        return picture(Face.ground());
+    }
+
+    private function rest() as Array<Number> {
+        var rest = _rest;
+        if (rest == null) {
+            rest = colours(Face.rest(_look));
+            _rest = rest;
+        }
+        return rest;
+    }
+
+    protected function canon() as Array<Number> {
+        var canon = _canon;
+        if (canon == null) {
+            canon = colours(Face.canon());
+            _canon = canon;
+        }
+        return canon;
+    }
+
+    // The bitmap with the time in it, in the pictures' own colours or any
+    // palette (the caller hands it one before drawing it); null where the
+    // watch has no room for it. `moving`: a digit that changed may come
+    // down its box over the next frames.
+    private function scene(moving as Boolean) as Graphics.BufferedBitmap? {
+        if (_plain) {
+            return null;
+        }
+        var map = _map;
+        if (map == null || _ref == null) {   // the reference keeps the bitmap in the pool
+            try {
+                var ref = Graphics.createBufferedBitmap({:width => _w, :height => _w, :palette => canon(), :colorDepth => 8});
+                var b = ref.get();
+                if (b instanceof Graphics.BufferedBitmap) {
+                    map = b;
+                    _ref = ref;
+                    _map = b;
+                }
+            } catch (e) {
+                map = null;
+            }
+            if (map == null) {
+                _plain = true;
+                _canon = null;
+                say("Nap: no room for the bitmap; the pictures as they are");
+                return null;
+            }
+            _drawn = [-2, -2, -2, -2, -2] as Array<Number>;
+        }
+        if (_wipe >= 0) {
+            return map;                      // the digits coming down are drawn as the frame is
+        }
+        if (_owing && !_bare) {
+            _drawn = [-2, -2, -2, -2, -2] as Array<Number>;       // the ground now, and the time over it again
+        }
+        var whole = false;                   // a place filled or emptied, or nothing drawn yet: the ground again
+        var some = false;
+        for (var p = 0; p < PLACES; p++) {
+            if (_want[p] != _drawn[p]) {
+                some = true;
+                if (_drawn[p] == -2 || (_want[p] < 0) != (_drawn[p] < 0)) {
+                    whole = true;
+                }
+            }
+        }
+        if (!some) {
+            return map;
+        }
+        try {
+            if (whole || !moving) {
+                map.setPalette(canon());
+                var bdc = map.getDc();
+                if (whole) {
+                    if (_bare) {
+                        // A start's first frame is the time's alone: its patches on black. The ground is a
+                        // picture the size of the screen, and loading it with them made that frame 626 and
+                        // 658 ms on the fēnix 8 (Weave, 2026-12-18), against 300 at most.
+                        bdc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+                        bdc.clear();
+                        _owing = true;
+                    } else {
+                        bdc.drawBitmap(0, 0, ground());
+                        composed();
+                        _owing = false;
+                    }
+                }
+                for (var p = 0; p < PLACES; p++) {
+                    if (_want[p] >= 0 && (whole || _want[p] != _drawn[p])) {
+                        bdc.drawBitmap(_boxes[p * 2], _boxes[p * 2 + 1], picture(Face.patch(p, _want[p], false)));
+                    }
+                    _drawn[p] = _want[p];
+                }
+            } else {
+                for (var p = 0; p < PLACES; p++) {
+                    _parts[p] = (_want[p] != _drawn[p]) ? picture(Face.patch(p, _want[p], false)) : null;
+                }
+                _lit = (WatchUi.loadResource(Face.lifts(_look)) as Array<Array<Number> >)[0];
+                _turn = rest().slice(0, null);
+                _turned = 0;
+                _swapped = false;
+                _wipe = 0;
+            }
+        } catch (e) {
+            // a picture that would not go into the bitmap: as they are
+            _plain = true;
+            _map = null;
+            _ref = null;
+            _wipe = -1;
+            say("Nap: the pictures not drawn into the bitmap; as they are");
+            return null;
+        }
+        return map;
+    }
+
+    (:debug)
+    protected function say(line as String) as Void {
+        Lib.Timing.say(line);
+    }
+
+    (:release)
+    protected function say(line as String) as Void {
+    }
+
+    // ---------------------------------------------------------- the flutter
+
+    // A press and hold at (x, y): the next colouring or look, by way of
+    // the flutter, and its name for a moment
+    function press(x as Number, y as Number) as Void {
+        commit();                            // an earlier hold's, its flutter still running
+        var next = (_look + 1) % Face.LOOKS;
+        if (page() == null) {                // a capture's flutter leaves the settings alone
+            var to = Looks.after(Lib.Look.mode(), Looks.colour());
+            next = Looks.index(to[0], to[1], Lib.Look.today());
+            _name = Looks.titleOf(to[0], to[1], Face.names());
+            _named = System.getTimer();
+            _held = true;
+        } else {
+            _name = Looks.titleOf(Lib.Look.YOURS, next, Face.names());
+        }
+        if (_plain || _map == null || !_awake) {
+            _look = next;
+            _rest = null;
+            commit();
+            return;
+        }
+        endWipe();
+        var from = rest();
+        _from = from;
+        _work = from.slice(0, null);         // the old colouring, to be changed group by group
+        _newLifts = WatchUi.loadResource(Face.lifts(next)) as Array<Array<Number> >;
+        _look = next;
+        _rest = colours(Face.rest(next));
+        _flutter = 0;
+        _gone = 0;
+        _others = false;
+    }
+
+    // A slow frame's parts, for the log: each step's ms as the frame goes (mark), written with the
+    // frame's line when it took SLOW or more (marked); timed is a step's end. A development build's only.
+    (:debug)
+    private var _marks as String = "";
+    (:debug)
+    private var _markAt as Number = 0;
+
+    (:debug)
+    protected function timed(what as String) as Void {
+        var now = System.getTimer();
+        var took = now - _markAt;
+        if (took >= 4) {
+            _marks += " " + what + " " + took;
+        }
+        _markAt = now;
+    }
+
+    (:release)
+    protected function timed(what as String) as Void {
+    }
+
+    (:debug)
+    private function marking(started as Number) as Void {
+        _marks = "";
+        _markAt = started;
+    }
+
+    (:release)
+    private function marking(started as Number) as Void {
+    }
+
+    (:debug)
+    private function marked(started as Number) as Void {
+        if (System.getTimer() - started >= 100 && _marks.length() > 0) {
+            _log.note("Nap: the frame's parts:" + _marks);
+        }
+    }
+
+    (:release)
+    private function marked(started as Number) as Void {
+    }
+
+    // A frame of a run, begun at `at`: counted, for the log
+    (:debug)
+    private function ran(at as Number) as Void {
+        if (_ran == 0) {
+            _began = at;
+        } else if (at - _last > _longest) {
+            _longest = at - _last;
+        }
+        _last = at;
+        _ran++;
+    }
+
+    (:release)
+    private function ran(at as Number) as Void {
+    }
+
+    // The run is over: how it went, in the log
+    (:debug)
+    private function ranOut(what as String) as Void {
+        if (_ran > 1) {
+            Lib.Timing.say("Nap: " + what + ": " + _ran + " frames in " + (_last - _began) + " ms, the longest wait " + _longest + " ms");
+        }
+        _ran = 0;
+        _longest = 0;
+    }
+
+    (:release)
+    private function ranOut(what as String) as Void {
+    }
+
+    // A hold's settings written (Looks.held steps them as press did)
+    private function commit() as Void {
+        if (_held) {
+            _held = false;
+            Looks.held();
+        }
+    }
+
+    private function endFlutter() as Void {
+        if (_flutter >= 0) {
+            ranOut("a flutter");             // however it ended: one cut short must not run on into the next one's count
+        }
+        _flutter = -1;
+        _work = null;
+        _from = null;
+        _newLifts = null;
+    }
+
+    function fluttering() as Boolean {
+        return _flutter >= 0;
+    }
+
+    // For the tests and the sample page: this far into a flutter
+    function flutterAt(ms as Number) as Void {
+        _flutter = ms;
+    }
+
+    // `n` colours from `at` blended into `to`: `k` of 128 of the way from a's to b's, each channel
+    // (two channels at a time: 128 keeps the products within a Number)
+    private function blend(to as Array<Number>, a as Array<Number>, b as Array<Number>, at as Number, n as Number, k as Number) as Void {
+        var u = 128 - k;
+        for (var i = at; i < at + n; i++) {
+            var x = a[i];
+            var y = b[i];
+            to[i] = ((((x & 0xFF00FF) * u + (y & 0xFF00FF) * k) >> 7) & 0xFF00FF) | ((((x & 0x00FF00) * u + (y & 0x00FF00) * k) >> 7) & 0x00FF00);
+        }
+    }
+
+    // How long a flutter takes
+    function flutterLasts() as Number {
+        return FLUTTER + (Face.SETTLE - 1) * 270;
+    }
+
+    // A frame of the flutter: each group as far over as it is by now. True while it runs.
+    private function drawFlutter(dc as Dc, map as Graphics.BufferedBitmap) as Boolean {
+        var lifts = _newLifts;
+        var from = _from;
+        var work = _work;
+        var rest = rest();
+        var total = flutterLasts();
+        var t = _flutter;
+        if (lifts == null || from == null || work == null || t >= total) {
+            endFlutter();
+            map.setPalette(rest);
+            dc.drawBitmap(0, 0, map);
+            return false;
+        }
+        var lit = lifts[0];
+        var groups = Face.GROUPS;
+        var n = Face.GROUP;
+        var each = total * EACH / 100;
+        var half = each / 2;
+        // g == groups is what is no group's (the cloth, the bed): it goes over in the middle of it all
+        for (var g = _gone; g <= groups; g++) {
+            if (g == groups && _others) {
+                break;
+            }
+            var start = (g < groups) ? total * SPREAD / 100 * g / (groups - 1) : (total - each) / 2;
+            var at = t - start;
+            if (at <= 0) {
+                continue;
+            }
+            var a = from;
+            var b = lit;
+            var k = 128;
+            if (at >= each) {
+                a = rest;                    // wholly over: the new colouring's own, once
+                b = rest;
+                if (g < groups) {
+                    _gone = g + 1;
+                } else {
+                    _others = true;
+                }
+            } else {
+                // by way of the lit palette: to it over the first half, from it over the second, eased
+                var x = ((at < half) ? at : at - half) * 128 / half;
+                k = x * x * (384 - 2 * x) / 16384;
+                if (at >= half) {
+                    a = lit;
+                    b = rest;
+                }
+            }
+            if (g < groups) {
+                blend(work, a, b, Face.GROUND + g * n, n, k);
+                blend(work, a, b, Face.FIGURE + g * n, n, k);
+            } else {
+                blend(work, a, b, Face.FIGURE + groups * n, Face.CLASSES - Face.FIGURE - groups * n, k);
+            }
+        }
+        map.setPalette(work);
+        dc.drawBitmap(0, 0, map);
+        return true;
+    }
+
+    // The name a hold gave, across the middle for a moment. True while it shows.
+    private function named(dc as Dc) as Boolean {
+        var name = _name;
+        if (name == null) {
+            return false;
+        }
+        if (System.getTimer() - _named >= Lib.Look.SHOWN && !_still && page() == null) {
+            _name = null;
+            return false;
+        }
+        var w = _w;
+        var font = Graphics.FONT_XTINY;
+        var h = Graphics.getFontHeight(font);
+        var wide = dc.getTextWidthInPixels(name, font) + h;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.fillRoundedRectangle((w - wide) / 2, (w - h) / 2 - 2, wide, h + 4, h / 2 + 2);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(w / 2, (w - h) / 2, font, name, Graphics.TEXT_JUSTIFY_CENTER);
+        return true;
+    }
+
+    function naming() as String? {
+        return _name;
+    }
+
+    // ---------------------------------------------------- a minute's digits
+
+    // The new patches into the bitmap
+    private function swap() as Void {
+        var map = _map;
+        if (map != null && !_swapped) {
+            try {
+                map.setPalette(canon());
+                var bdc = map.getDc();
+                for (var p = 0; p < PLACES; p++) {
+                    var part = _parts[p];
+                    if (part != null) {
+                        bdc.drawBitmap(_boxes[p * 2], _boxes[p * 2 + 1], part);
+                    }
+                }
+            } catch (e) {
+            }
+        }
+        _swapped = true;
+    }
+
+    private function endWipe() as Void {
+        if (_wipe < 0) {
+            return;
+        }
+        swap();
+        ranOut("a minute's digits");
+        for (var p = 0; p < PLACES; p++) {
+            _parts[p] = null;
+            _drawn[p] = _want[p];
+        }
+        _wipe = -1;
+        _turn = null;
+        _lit = null;
+    }
+
+    // A frame of the digits changing: the steps due by now taken in the
+    // boxes' palette, and each changed box copied in it over the face at
+    // rest. True while it runs.
+    private function drawWipe(dc as Dc, map as Graphics.BufferedBitmap) as Boolean {
+        var rest = rest();
+        var turn = _turn;
+        var lit = _lit;
+        var groups = Face.GROUPS;
+        var steps = 2 * (groups + 1);
+        if (turn == null || lit == null || _wipe >= TURN) {
+            endWipe();
+            map.setPalette(rest);
+            dc.drawBitmap(0, 0, map);
+            return false;
+        }
+        var n = Face.GROUP;
+        var due = _wipe * steps / TURN + 1;
+        while (_turned < due && _turned < steps) {
+            var k = _turned;
+            if (k <= groups) {
+                // away: group k lit on its way, the one before it in the ground's colours for it
+                if (k < groups) {
+                    var b = Face.FIGURE + k * n;
+                    for (var i = 0; i < n; i++) {
+                        turn[b + i] = lit[b + i];
+                    }
+                }
+                if (k > 0) {
+                    var b = Face.FIGURE + (k - 1) * n;
+                    var a = Face.GROUND + (k - 1) * n;
+                    for (var i = 0; i < n; i++) {
+                        turn[b + i] = rest[a + i];
+                    }
+                }
+                if (k == groups) {
+                    swap();                  // nothing of the time shows in the boxes: the new digits go in unseen
+                }
+            } else {
+                // and back, the last group away the first to return
+                var j = k - groups - 1;
+                var g = groups - 1 - j;
+                if (j < groups) {
+                    var b = Face.FIGURE + g * n;
+                    for (var i = 0; i < n; i++) {
+                        turn[b + i] = lit[b + i];
+                    }
+                }
+                if (j > 0) {
+                    var b = Face.FIGURE + (g + 1) * n;
+                    for (var i = 0; i < n; i++) {
+                        turn[b + i] = rest[b + i];
+                    }
+                }
+            }
+            _turned++;
+        }
+        map.setPalette(rest);
+        dc.drawBitmap(0, 0, map);
+        map.setPalette(turn);
+        for (var p = 0; p < PLACES; p++) {
+            var part = _parts[p];
+            if (part != null) {
+                dc.setClip(_boxes[p * 2], _boxes[p * 2 + 1], part.getWidth(), part.getHeight());
+                dc.drawBitmap(0, 0, map);
+            }
+        }
+        dc.clearClip();
+        map.setPalette(rest);
+        return true;
+    }
+
+    // ------------------------------------------------------------ drawing
+
+    function onShow() as Void {
+        _pacer.onShow();
+    }
+
+    function onHide() as Void {
+        _pacer.onHide();
+        endWipe();
+        endFlutter();
+        commit();
+        _name = null;
+    }
+
+    function onEnterSleep() as Void {
+        _awake = false;
+        _pacer.onEnterSleep();
+        endWipe();
+        endFlutter();
+        commit();
+        WatchUi.requestUpdate();
+    }
+
+    function onExitSleep() as Void {
+        _awake = true;
+        _woke = true;
+        _pacer.onExitSleep();
+        _log.wake();
+        WatchUi.requestUpdate();
+    }
+
+    // The sample page's standby, or its moment of a flutter
+    private function held() as Boolean {
+        var page = page();
+        return page != null && (page[3] as Boolean);
+    }
+
+    function onUpdate(dc as Dc) as Void {
+        var started = System.getTimer();
+        marking(started);
+        var step = _pacer.step(started);
+        readTime();
+        if ((!_awake && _burnIn) || held()) {
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+            dc.clear();
+            drawStandby(dc);
+            _log.standby(started);
+            return;
+        }
+        var lighting = _first || _woke;      // a start's first frame, or a wake's: the time at once, nothing coming down
+        var starting = _first;
+        _first = false;
+        _woke = false;
+        var page = page();
+        if (page != null && (page[4] as Number) >= 0 && _flutter < 0 && _map == null) {
+            // the sample's moment of a flutter: from the colouring before, with whatever else the face
+            // shows already in the bitmap
+            var whole = scene(false);
+            for (var n = 0; whole != null && n < 8 && extras(whole); n++) {
+            }
+            press((0.70 * _w).toNumber(), (0.73 * _w).toNumber());
+        }
+        var turning = page != null && page.size() > 6 && (page[6] as Number) >= 0;
+        if (turning && _map == null && page != null) {
+            // the sample's moment of a minute: the minute before is in the bitmap, and this one's digits are part way in
+            var now = _want;
+            var m = page[1] as Number;
+            _want = Rings.places(page[0] as Number, (m + 59) % 60, page[2] as Boolean);
+            var before = scene(false);
+            for (var n = 0; before != null && n < 8 && extras(before); n++) {
+            }
+            _want = now;
+        }
+        var owed = _owing;
+        _bare = starting;
+        timed("time");
+        var map = scene(_forced || turning || (!lighting && !_still && _pacer.proven()));
+        timed("scene");
+        _bare = false;
+        if (map == null) {
+            drawPlain(dc);
+            _pacer.want(false);
+            _log.frame(started, true);
+            return;
+        }
+        var busy = false;
+        if (_flutter >= 0) {
+            if (page != null && (page[4] as Number) >= 0) {
+                flutterAt(page[4] as Number);
+            } else {
+                _flutter += _still ? 2 * FRAME : step;       // the tests have no timer: two frames an update
+            }
+            ran(started);
+            busy = drawFlutter(dc, map);
+            if (page != null) {
+                busy = false;                // a capture stands still
+            } else if (!busy) {
+                busy = _held || owes();
+            }
+        } else if (_wipe >= 0) {
+            if (turning && page != null) {
+                _wipe = page[6] as Number;   // a capture stands still
+            } else {
+                _wipe += _forced ? TURN / 4 : step;
+            }
+            ran(started);
+            var coming = drawWipe(dc, map);
+            busy = (coming && !turning) || owes();
+        } else {
+            // a start's first frame and a wake's are the time's alone, and the frame that drew the ground has
+            // paid enough: what else is owed comes in the next
+            busy = (lighting || (owed && !_owing)) ? (_owing || owes()) : extras(map);
+            timed("extras");
+            map.setPalette(rest());
+            dc.drawBitmap(0, 0, map);
+            timed("copy");
+            commit();                        // a hold's settings, the flutter over and this frame drawn
+            if (!lighting) {
+                // The watch's settings asked afresh (12 or 24 hours may have
+                // changed), in a frame that is not lighting the face:
+                // Lib.Device asks at most once in five seconds
+                Lib.Device.settings();
+            }
+        }
+        var work = _work;
+        over(dc, map, (_flutter >= 0 && work != null) ? work : rest(), _flutter >= 0);
+        if (named(dc)) {
+            busy = true;
+        }
+        timed("over");
+        _pacer.want(busy);
+        marked(started);
+        _log.frame(started, !busy);
+        if (starting) {
+            memory("with the time drawn");
+        }
+    }
+
+    // The pictures as they are, in their own colours (the first colouring)
+    // (The screen is not cleared before a frame drawn from the bitmap, which covers all of it; standby and this clear it.)
+    private function drawPlain(dc as Dc) as Void {
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.clear();
+        dc.drawBitmap(0, 0, picture(Face.ground()));
+        for (var p = 0; p < PLACES; p++) {
+            if (_want[p] >= 0) {
+                dc.drawBitmap(_boxes[p * 2], _boxes[p * 2 + 1], picture(Face.patch(p, _want[p], false)));
+            }
+        }
+    }
+
+    // Standby's patches are kept from one minute to the next, and from one sleep to the next, and only a changed one
+    // is loaded: loaded afresh, each was decoded again every standby frame (the estimate, 2026-12-19: some 165 ms a
+    // frame against 30). A picture's pixels are in the graphics pool, not the face's 128 KB.
+    private function drawStandby(dc as Dc) as Void {
+        var s = (SHIFT * _w + 0.5).toNumber();
+        var off = Lib.Aod.offset(_minute, (s < 1) ? 1 : s);
+        for (var p = 0; p < PLACES; p++) {
+            if (_want[p] >= 0) {
+                var kept = _asleep[p];
+                if (kept == null || _asleepAt[p] != _want[p]) {
+                    kept = picture(Face.patch(p, _want[p], true));
+                    _asleep[p] = kept;
+                    _asleepAt[p] = _want[p];
+                }
+                dc.drawBitmap(_boxes[p * 2] + off[0], _boxes[p * 2 + 1] + off[1], kept);
+            }
+        }
+        asleep(dc, off[0], off[1]);
+    }
+}

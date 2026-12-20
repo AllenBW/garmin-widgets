@@ -1,0 +1,96 @@
+1-key
+    Four readings set into the sequins
+    Sequins, the same face with no readings, is free
+    day and date
+    heart rate
+    steps
+    time to sunrise or sunset
+    the time: sequins flipped to their other face
+    Sequins Pro as it comes
+2-yours
+    Yours to set
+    on the watch or in the phone app
+    4 colourings
+    4 readings, or fewer
+    21 in the list
+    Black and pearl
+    Midnight and gold, with two other readings
+    Rose and silver, with one reading
+    Emerald and champagne, with no readings at all
+3-slots
+    Four readings, each one your pick
+    21 in the list, as your watch keeps them, or leave any empty
+    top: watch battery
+    right: Body Battery
+    bottom: stress
+    left: calories
+    day and date
+    heart rate
+    steps
+    watch battery
+    Body Battery
+    stress
+    temperature
+    calories
+    floors climbed
+    intensity minutes
+    altitude
+    Pulse Ox
+    respiration
+    time to sunrise or sunset
+    notifications
+    recovery time
+    VO2 max, running
+    VO2 max, cycling
+    sleep score
+    pressure
+    next calendar event
+    and in the face editor on newer watches, any reading the watch has, other apps' too
+4-looks
+    Hold the face for the next one
+    your colourings, then the other five looks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new colouring each day
+    Your colouring
+    Your colouring
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new colouring each day
+    its four colourings in turn
+    High visibility, orange: the time in orange on charcoal
+    High visibility, blue: the time in blue on charcoal
+    High visibility, green: the time in green on charcoal
+    Low light: warm and dim, for a dark room
+5-day
+    It moves the way the texture would
+    a hold for the next colouring; a minute turns the numeral over
+    Black and pearl, as it comes
+    a hold: the sequins go over in handfuls
+    a minute: the new numeral's sequins flip in
+    always-on: the outline and brightest sequins
+6-small
+    And the rest
+    The readings are the texture too, on a patch of it dimmed: never brighter than the time
+    The day and the date on top; the sun as the time until it rises or sets
+    Your steps as the distance walked, if you like
+    Press and hold a reading to open it
+    A minute: the new numeral's sequins flip in
+    A dim always-on with the time alone; no ads, and nothing leaves your watch
+hero
+    Sequins Pro
+    4 colourings
+    4 readings, or fewer
+    21 in the list
+    Four readings set into the sequins
+    Hold the face for the next colouring
+strip
+    1-key 5-day 2-yours 4-looks 3-slots
+settings
+    Look; Colouring; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
+pictures
+    58981dbd5eb82a0f

@@ -1,0 +1,63 @@
+1-key
+    The time in a pinscreen
+    pins pushed out toward you
+    the time: pins pushed out toward you
+    the ground: the same pins, pushed in
+    Pins as it comes: free, no ads, no permissions
+2-yours
+    Yours to set
+    a colouring, on the watch or in the phone app
+    4 colourings
+    6 looks
+    Steel, as it comes
+    Anodised
+    Brass
+    Ember
+4-looks
+    Hold the face for the next one
+    your colourings, then the other five looks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new colouring each day
+    Your colouring
+    Your colouring
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new colouring each day
+    its four colourings in turn
+    High visibility, orange: the time in orange on charcoal
+    High visibility, blue: the time in blue on charcoal
+    High visibility, green: the time in green on charcoal
+    Low light: warm and dim, for a dark room
+5-day
+    It moves the way the texture would
+    a hold for the next colouring; a minute turns the numeral over
+    Steel, as it comes
+    a hold: the pins take the next colouring by height
+    a minute: the new numeral's pins come out
+    always-on: the time's brightest points
+6-small
+    And the rest
+    Nothing is drawn on top: the numerals are the texture itself
+    A hold moves on through the colourings, then the looks
+    A minute: the new numeral's pins come out
+    On a 12-hour watch an hour below ten stands alone
+    A dim always-on that shifts each minute
+    Free, with no ads, and it asks for no permissions at all
+hero
+    Pins
+    4 colourings
+    6 looks
+    The time in a pinscreen
+    Hold the face for the next colouring
+    Free, with no ads. One of six textures
+strip
+    1-key 5-day 2-yours 4-looks 6-small
+settings
+    Look; Colouring
+pictures
+    902a21842bcc11fe

@@ -1273,3 +1273,201 @@ To change the look, press and hold the face away from the readings. Each hold mo
 Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
 
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time's outline and eight of the plants as thin outlines, as far as they have grown, and shifts each minute; the readings rest while it is dim. Not for the Forerunner 165, 165 Music and 70, which can't carry its pictures. One of the three Garden Pros: Garden Pro, Terrarium Pro and Wreath Pro.
+
+**Scales** (Watch face). Hello, I'm Allen. I wanted a face you'd want to run a thumb across. Five more textures: https://allenbw.github.io/garmin/texture
+
+The time in fish scales: overlapping scales fill the screen, and the time is the scales turned to the light. Nothing is drawn on top of them. Yours to choose: four colourings (Koi, Mackerel, Arowana and Betta; it opens in Koi) and six looks. Free, with no ads, and it asks for no permissions.
+
+Like the look? Support me with Scales Pro ($2.49), four readings set into the scales: https://allenbw.github.io/garmin/texturepro
+
+Press and hold the face and the scales go over to the next colouring a few at a time, by the way they lie, each catching the light as it turns. When a minute passes, the scales of the old numeral turn away and the new numeral's turn in.
+
+To change the look, press and hold the face. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+On a watch set to 12 hours, an hour below ten stands alone in the middle of its row.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time as its brightest points only and shifts each minute. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Scales Pro** (Watch face, $2.49). From Allen: thank you for wanting your day in the scales too. All six Pros: https://allenbw.github.io/garmin/texturepro
+
+Scales with four readings of your choosing, set into the scales round the time: at the top, the right, the bottom and the left. Each reading is yours to choose or to leave empty; four colourings and six looks.
+
+Scales, the same face without the readings, is free; so are the other five textures. This is the one to buy if you want your day on it. Scales:
+TWIN-ADDRESS
+
+The readings are not printed over the texture. Every figure, letter and icon of a reading is the scales in the time's own state, on a patch dimmed behind it so it reads at a glance and never outshines the time. They begin as the day and the date, your heart rate, your steps and the time until the next sunrise or sunset, counted down. Choose them from the same list in the phone app or in the face's settings on the watch, or, where the watch has one, in the watch face editor (Customize), which offers any reading the watch has, other apps' included. Every reading is optional: leave one empty and nothing is drawn there. Press and hold a reading to open it. Your steps can be shown as the distance you have walked. A gauge on the rim beside each reading that has a goal or a range, filling as the reading does, is a setting too, off as it comes.
+
+Overlapping scales fill the screen, and the time is the scales turned to the light. Nothing is printed on top: the time and the readings are the texture's own elements. Four colourings: Koi, Mackerel, Arowana and Betta; it opens in Koi.
+
+Press and hold the face away from the readings and the scales go over to the next colouring a few at a time, by the way they lie, each catching the light as it turns. When a minute passes, the scales of the old numeral turn away and the new numeral's turn in.
+
+To change the look, press and hold the face away from the readings. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time as its brightest points only and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't fill its readings with the texture. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Sequins** (Watch face). Hi, Allen here. This is the one I keep coming back to, in black and pearl. The other five textures: https://allenbw.github.io/garmin/texture
+
+The time in two-sided sequins: sequins fill the screen, and the time is the sequins flipped to their other face. Nothing is drawn on top of them. Yours to choose: four colourings (Black and pearl, Midnight and gold, Rose and silver, and Emerald and champagne; it opens in Black and pearl) and six looks. Free, with no ads, and it asks for no permissions.
+
+Like the look? Support me with Sequins Pro ($2.49), four readings set into the sequins: https://allenbw.github.io/garmin/texturepro
+
+Press and hold the face and the sequins go over to the next colouring in handfuls, each glinting as it flips. When a minute passes, the sequins of the old numeral flip away and the new numeral's flip in.
+
+To change the look, press and hold the face. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+On a watch set to 12 hours, an hour below ten stands alone in the middle of its row.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time's outline and its brightest sequins and shifts each minute. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Sequins Pro** (Watch face, $2.49). From Allen: thank you. I hope the sequins catch your eye as often as they catch mine. All six Pros: https://allenbw.github.io/garmin/texturepro
+
+Sequins with four readings of your choosing, set into the sequins round the time: at the top, the right, the bottom and the left. Each reading is yours to choose or to leave empty; four colourings and six looks.
+
+Sequins, the same face without the readings, is free; so are the other five textures. This is the one to buy if you want your day on it. Sequins:
+TWIN-ADDRESS
+
+The readings are not printed over the texture. Every figure, letter and icon of a reading is the sequins in the time's own state, on a patch dimmed behind it so it reads at a glance and never outshines the time. They begin as the day and the date, your heart rate, your steps and the time until the next sunrise or sunset, counted down. Choose them from the same list in the phone app or in the face's settings on the watch, or, where the watch has one, in the watch face editor (Customize), which offers any reading the watch has, other apps' included. Every reading is optional: leave one empty and nothing is drawn there. Press and hold a reading to open it. Your steps can be shown as the distance you have walked. A gauge on the rim beside each reading that has a goal or a range, filling as the reading does, is a setting too, off as it comes.
+
+Sequins fill the screen, and the time is the sequins flipped to their other face. Nothing is printed on top: the time and the readings are the texture's own elements. Four colourings: Black and pearl, Midnight and gold, Rose and silver, and Emerald and champagne; it opens in Black and pearl.
+
+Press and hold the face away from the readings and the sequins go over to the next colouring in handfuls, each glinting as it flips. When a minute passes, the sequins of the old numeral flip away and the new numeral's flip in.
+
+To change the look, press and hold the face away from the readings. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time's outline and its brightest sequins and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't fill its readings with the texture. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Weave** (Watch face). Hello from Allen. Cloth for the wrist: the time is woven in, not printed on. More textures: https://allenbw.github.io/garmin/texture
+
+The time in damask: cloth of one dye fills the screen, and the time is where the weave runs the other way and catches the light. Nothing is drawn on top of it. Yours to choose: four colourings (Crimson, Jade, Indigo and Gold; it opens in Crimson) and six looks. Free, with no ads, and it asks for no permissions.
+
+Like the look? Support me with Weave Pro ($2.49), four readings woven into the cloth: https://allenbw.github.io/garmin/texturepro
+
+Press and hold the face and the cloth takes its next dye thread by thread, the threads lighting as they change. When a minute passes, the old numeral's threads lie back into the ground and the new numeral's rise.
+
+To change the look, press and hold the face. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+On a watch set to 12 hours, an hour below ten stands alone in the middle of its row.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time as its brightest points only and shifts each minute. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Weave Pro** (Watch face, $2.49). From Allen: thanks for taking the Pro. I hope it wears well. All six: https://allenbw.github.io/garmin/texturepro
+
+Weave with four readings of your choosing, woven into the cloth round the time: at the top, the right, the bottom and the left. Each reading is yours to choose or to leave empty; four colourings and six looks.
+
+Weave, the same face without the readings, is free; so are the other five textures. This is the one to buy if you want your day on it. Weave:
+TWIN-ADDRESS
+
+The readings are not printed over the texture. Every figure, letter and icon of a reading is the weave in the time's own state, on a patch dimmed behind it so it reads at a glance and never outshines the time. They begin as the day and the date, your heart rate, your steps and the time until the next sunrise or sunset, counted down. Choose them from the same list in the phone app or in the face's settings on the watch, or, where the watch has one, in the watch face editor (Customize), which offers any reading the watch has, other apps' included. Every reading is optional: leave one empty and nothing is drawn there. Press and hold a reading to open it. Your steps can be shown as the distance you have walked. A gauge on the rim beside each reading that has a goal or a range, filling as the reading does, is a setting too, off as it comes.
+
+Cloth of one dye fills the screen, and the time is where the weave runs the other way and catches the light. Nothing is printed on top: the time and the readings are the texture's own elements. Four colourings: Crimson, Jade, Indigo and Gold; it opens in Crimson.
+
+Press and hold the face away from the readings and the cloth takes its next dye thread by thread, the threads lighting as they change. When a minute passes, the old numeral's threads lie back into the ground and the new numeral's rise.
+
+To change the look, press and hold the face away from the readings. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time as its brightest points only and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't fill its readings with the texture. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Guilloché** (Watch face). I'm Allen. This one is for anyone who has stared into an engine-turned dial. Five more textures: https://allenbw.github.io/garmin/texture
+
+The time on an engine-turned dial: a wave rosette cut in metal fills the screen, and the time is where the cut changes to small pyramids. Nothing is drawn on top of it. Yours to choose: four colourings (Silver, Blue enamel, Salmon and Anthracite; it opens in Silver) and six looks. Free, with no ads, and it asks for no permissions.
+
+Like the look? Support me with Guilloché Pro ($2.49), four readings cut into the dial: https://allenbw.github.io/garmin/texturepro
+
+Press and hold the face and the next colouring comes round the dial facet by facet, by the way each faces the light. When a minute passes, the old numeral's facets turn back into the ground and the new numeral's turn out.
+
+To change the look, press and hold the face. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+On a watch set to 12 hours, an hour below ten stands alone in the middle of its row.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time as its brightest points only and shifts each minute. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Guilloché Pro** (Watch face, $2.49). From Allen: thank you for buying the Pro. Enjoy the dial. All six Pros: https://allenbw.github.io/garmin/texturepro
+
+Guilloché with four readings of your choosing, cut into the dial round the time: at the top, the right, the bottom and the left. Each reading is yours to choose or to leave empty; four colourings and six looks.
+
+Guilloché, the same face without the readings, is free; so are the other five textures. This is the one to buy if you want your day on it. Guilloché:
+TWIN-ADDRESS
+
+The readings are not printed over the texture. Every figure, letter and icon of a reading is the dial in the time's own state, on a patch dimmed behind it so it reads at a glance and never outshines the time. They begin as the day and the date, your heart rate, your steps and the time until the next sunrise or sunset, counted down. Choose them from the same list in the phone app or in the face's settings on the watch, or, where the watch has one, in the watch face editor (Customize), which offers any reading the watch has, other apps' included. Every reading is optional: leave one empty and nothing is drawn there. Press and hold a reading to open it. Your steps can be shown as the distance you have walked. A gauge on the rim beside each reading that has a goal or a range, filling as the reading does, is a setting too, off as it comes.
+
+A wave rosette cut in metal fills the screen, and the time is where the cut changes to small pyramids. Nothing is printed on top: the time and the readings are the texture's own elements. Four colourings: Silver, Blue enamel, Salmon and Anthracite; it opens in Silver.
+
+Press and hold the face away from the readings and the next colouring comes round the dial facet by facet, by the way each faces the light. When a minute passes, the old numeral's facets turn back into the ground and the new numeral's turn out.
+
+To change the look, press and hold the face away from the readings. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time as its brightest points only and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't fill its readings with the texture. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Pins** (Watch face). Hi, I'm Allen. Remember pressing your hand into a pin toy? That, telling the time. More textures: https://allenbw.github.io/garmin/texture
+
+The time on a pinscreen: thousands of pins fill the screen, and the time is the pins pushed out toward you, shown by their height alone. Nothing is drawn on top of them. Yours to choose: four colourings (Steel, Anodised, Brass and Ember; it opens in Steel) and six looks. Free, with no ads, and it asks for no permissions.
+
+Like the look? Support me with Pins Pro ($2.49), four readings pushed out of the pins: https://allenbw.github.io/garmin/texturepro
+
+Press and hold the face and the pins take the next colouring by how far out they stand. When a minute passes, the old numeral's pins sink back and the new numeral's come out.
+
+To change the look, press and hold the face. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+On a watch set to 12 hours, an hour below ten stands alone in the middle of its row.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time as its brightest points only and shifts each minute. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Pins Pro** (Watch face, $2.49). From Allen: thank you for picking up the Pro. All six of them: https://allenbw.github.io/garmin/texturepro
+
+Pins with four readings of your choosing, pushed out of the pins round the time: at the top, the right, the bottom and the left. Each reading is yours to choose or to leave empty; four colourings and six looks.
+
+Pins, the same face without the readings, is free; so are the other five textures. This is the one to buy if you want your day on it. Pins:
+TWIN-ADDRESS
+
+The readings are not printed over the texture. Every figure, letter and icon of a reading is the pins in the time's own state, on a patch dimmed behind it so it reads at a glance and never outshines the time. They begin as the day and the date, your heart rate, your steps and the time until the next sunrise or sunset, counted down. Choose them from the same list in the phone app or in the face's settings on the watch, or, where the watch has one, in the watch face editor (Customize), which offers any reading the watch has, other apps' included. Every reading is optional: leave one empty and nothing is drawn there. Press and hold a reading to open it. Your steps can be shown as the distance you have walked. A gauge on the rim beside each reading that has a goal or a range, filling as the reading does, is a setting too, off as it comes.
+
+Thousands of pins fill the screen, and the time is the pins pushed out toward you, shown by their height alone. Nothing is printed on top: the time and the readings are the texture's own elements. Four colourings: Steel, Anodised, Brass and Ember; it opens in Steel.
+
+Press and hold the face away from the readings and the pins take the next colouring by how far out they stand. When a minute passes, the old numeral's pins sink back and the new numeral's come out.
+
+To change the look, press and hold the face away from the readings. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time as its brightest points only and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't fill its readings with the texture. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Nap** (Watch face). Allen here. Velvet, brushed the wrong way where the time is. The rest of the textures: https://allenbw.github.io/garmin/texture
+
+The time in velvet: pile fills the screen, and the time is the pile brushed against the grain, the way a finger leaves a mark. Nothing is drawn on top of it. Yours to choose: four colourings (Teal, Wine, Midnight and Moss; it opens in Teal) and six looks. Free, with no ads, and it asks for no permissions.
+
+Like the look? Support me with Nap Pro ($2.49), four readings brushed into the pile: https://allenbw.github.io/garmin/texturepro
+
+Press and hold the face and a ruffle goes through the pile, tuft by tuft, leaving the next colouring. When a minute passes, the old numeral's pile is smoothed back and the new numeral is brushed in.
+
+To change the look, press and hold the face. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+On a watch set to 12 hours, an hour below ten stands alone in the middle of its row.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time as its brightest points only and shifts each minute. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
+
+**Nap Pro** (Watch face, $2.49). From Allen: thank you. I hope it is as good to look at as velvet is to touch. All six Pros: https://allenbw.github.io/garmin/texturepro
+
+Nap with four readings of your choosing, brushed into the pile round the time: at the top, the right, the bottom and the left. Each reading is yours to choose or to leave empty; four colourings and six looks.
+
+Nap, the same face without the readings, is free; so are the other five textures. This is the one to buy if you want your day on it. Nap:
+TWIN-ADDRESS
+
+The readings are not printed over the texture. Every figure, letter and icon of a reading is the pile in the time's own state, on a patch dimmed behind it so it reads at a glance and never outshines the time. They begin as the day and the date, your heart rate, your steps and the time until the next sunrise or sunset, counted down. Choose them from the same list in the phone app or in the face's settings on the watch, or, where the watch has one, in the watch face editor (Customize), which offers any reading the watch has, other apps' included. Every reading is optional: leave one empty and nothing is drawn there. Press and hold a reading to open it. Your steps can be shown as the distance you have walked. A gauge on the rim beside each reading that has a goal or a range, filling as the reading does, is a setting too, off as it comes.
+
+Pile fills the screen, and the time is the pile brushed against the grain, the way a finger leaves a mark. Nothing is printed on top: the time and the readings are the texture's own elements. Four colourings: Teal, Wine, Midnight and Moss; it opens in Teal.
+
+Press and hold the face away from the readings and a ruffle goes through the pile, tuft by tuft, leaving the next colouring. When a minute passes, the old numeral's pile is smoothed back and the new numeral is brushed in.
+
+To change the look, press and hold the face away from the readings. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
+
+Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time as its brightest points only and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't fill its readings with the texture. One of the six Texture faces: Scales, Sequins, Weave, Guilloché, Pins and Nap.
