@@ -38,6 +38,12 @@ Every one side by side, by kind or by family, with what's coming:
 | [Terrarium](apps/gardenterrarium/) | Watch face | A garden under glass that grows with your steps: six plants of a region, a stage taller with each fifth of your goal, in flower past it, their roots going down as they come up, and a new line-up each morning | [Store](https://apps.garmin.com/apps/87347868-584b-43fb-a018-67a5b8c2fcf1) |
 | [Garden](apps/gardenlandscape/) | Watch face | The same garden on a horizon, under a sun that keeps your own sunrise and sunset, the region's own country behind it | [Store](https://apps.garmin.com/apps/969676cf-108e-450d-82c8-4bb1c198275d) |
 | [Wreath](apps/gardenwreath/) | Watch face | The same plants as a wreath round the time, twelve of them rooted at the edge of the screen and in flower all the way round when you pass your goal | [Store](https://apps.garmin.com/apps/0ccb53a5-4296-4cd9-8ed0-1eae4e2c77ba) |
+| [Scales](apps/scales/) | Watch face | Overlapping fish scales fill the screen, and the time is the scales turned to the light; hold it and it ripples into its next colouring | in review |
+| [Sequins](apps/sequins/) | Watch face | Two-sided sequins fill the screen, and the time is the sequins flipped to their other face; hold it and it ripples into its next colouring | in review |
+| [Weave](apps/weave/) | Watch face | Damask in one dye fills the screen, and the time is where the weave runs the other way; hold it and it ripples into its next colouring | in review |
+| [Guilloché](apps/guilloche/) | Watch face | An engine-turned dial fills the screen, and the time is where the cut changes; hold it and it ripples into its next colouring | in review |
+| [Pins](apps/pins/) | Watch face | A pinscreen fills the screen, and the time is the pins pushed out, shown by their height alone; hold it and it ripples into its next colouring | in review |
+| [Nap](apps/nap/) | Watch face | Velvet fills the screen, and the time is the pile brushed against the grain; hold it and it ripples into its next colouring | in review |
 | [Battery Planner](apps/battery/) | Glance + app | When to charge, projected from the last week's drain, and how long the charge will take | [Store](https://apps.garmin.com/apps/2b0600c0-1bcd-41db-b00b-1181a7407c1d) |
 | [Sun and Moon](apps/sunmoon/) | Glance + app | The next sun event, golden and blue hour and the moon, offline | [Store](https://apps.garmin.com/apps/58e942b4-a87e-475d-a9d4-1cf8ec00551c) |
 | [Sun Compass](apps/suncompass/) | Glance + app | A compass rose with today's sun path drawn across it | [Store](https://apps.garmin.com/apps/80bfaa63-896c-417b-be49-b961ed2b4af4) |
@@ -73,6 +79,8 @@ listing's cover and screenshots are in [`docs/store/`](docs/store/).
 <tr><td align="center"><img src="docs/store/ticker-screen.jpg" width="200" alt="Ticker"><br>Ticker</td><td align="center"><img src="docs/store/shuttle-screen.jpg" width="200" alt="Shuttle"><br>Shuttle</td><td align="center"><img src="docs/store/orb-screen.jpg" width="200" alt="Orb"><br>Orb</td></tr>
 <tr><td align="center"><img src="docs/store/sign-cover.png" width="200" alt="Neon Sign"><br>Neon Sign</td><td align="center"><img src="docs/store/edge-cover.png" width="200" alt="Neon Edge"><br>Neon Edge</td><td align="center"><img src="docs/store/noir-cover.png" width="200" alt="Neon Noir"><br>Neon Noir</td></tr>
 <tr><td align="center"><img src="docs/store/gardenterrarium-cover.png" width="200" alt="Terrarium"><br>Terrarium</td><td align="center"><img src="docs/store/gardenlandscape-cover.png" width="200" alt="Garden"><br>Garden</td><td align="center"><img src="docs/store/gardenwreath-cover.png" width="200" alt="Wreath"><br>Wreath</td></tr>
+<tr><td align="center"><img src="docs/store/scales-cover.png" width="200" alt="Scales"><br>Scales</td><td align="center"><img src="docs/store/sequins-cover.png" width="200" alt="Sequins"><br>Sequins</td><td align="center"><img src="docs/store/weave-cover.png" width="200" alt="Weave"><br>Weave</td></tr>
+<tr><td align="center"><img src="docs/store/guilloche-cover.png" width="200" alt="Guilloché"><br>Guilloché</td><td align="center"><img src="docs/store/pins-cover.png" width="200" alt="Pins"><br>Pins</td><td align="center"><img src="docs/store/nap-cover.png" width="200" alt="Nap"><br>Nap</td></tr>
 </table>
 
 **Their colours.** Each of these faces has high visibility in orange,
