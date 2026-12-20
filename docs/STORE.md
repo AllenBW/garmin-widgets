@@ -88,10 +88,11 @@ link to the site, worded differently from its neighbours: the Neon faces'
 to /neon, the Neon Pros' to /neonpro, every other one's to /soon or
 /random (2026-11-30):
 
-Every face and app here is free but the three Neon Pro faces, with no ads
-and nothing collected from you, and the free faces' source is open for
-anyone to read. The Pros, $2.99 each, put your day on the Neon faces, and
-thank you to everyone who buys one. Want a face to do something it doesn't? Write
+Every face and app here is free but the Pros and Household's faces, with no
+ads and nothing collected from you, and the free faces' source is open for
+anyone to read. A lot of hours go into each of these. If they've made you
+smile, a Pro is the way to support me making them. Thank you to everyone
+who has. Want a face to do something it doesn't? Write
 to the address on this page and, if it can be done, I'll make it, for you
 and everyone who has it. Every face, side by side: https://allenbw.github.io/garmin/garmin
 
@@ -477,8 +478,7 @@ the minutes and the date, from sixteen, and six looks, all set on the watch
 or in the phone app; free, with no ads, and it asks for no permissions at
 all.
 
-Like the art? Support me with Neon Sign Pro ($2.99), this sign with six
-readings of your choosing: https://allenbw.github.io/garmin/neonpro
+If the sign's for you, Neon Sign Pro ($2.99) supports me and adds six readings of your choosing: https://allenbw.github.io/garmin/neonpro
 
 When you raise your wrist, any numeral that changed since you last looked
 comes on the way a tube lights: a stutter, a dim glow, then full. When the
@@ -1159,7 +1159,7 @@ watch is sensing. More coming.
 
 A garden under glass that grows with your day: six plants in a terrarium's earth, a stage taller with each fifth of your step goal, in bud at the goal and in flower past it. Yours to choose: two regions, Cottage and Desert, eighteen plants between them; what grows it (steps, active minutes, the hours, or floors on a watch that counts them); five colours for the time; six looks. Free, with no ads, and it asks for no permissions at all.
 
-Like the art? Support me with Terrarium Pro ($2.49), four readings and four more regions: https://allenbw.github.io/garmin/gardenpro
+Like watching it grow? Terrarium Pro ($2.49) supports me and adds four readings and four more regions: https://allenbw.github.io/garmin/gardenpro
 
 The day starts with seedlings. Under the soil line the roots go down as the plants come up, through the earth toward the charcoal and the pebbles, deepest when you reach your goal. Each day one plant rests and the next takes its place.
 
@@ -1181,7 +1181,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 A garden on the horizon that grows with your day, under a sun that keeps your own sunrise and sunset: six plants, a stage taller with each fifth of your step goal, in bud at the goal and in flower past it. Yours to choose: two regions, Cottage and Desert, eighteen plants between them; what grows it (steps, active minutes, the hours, or floors on a watch that counts them); five colours for the time; six looks. Free, with no ads.
 
-Like the art? Support me with Garden Pro ($2.49), three readings on plant labels and four more regions: https://allenbw.github.io/garmin/gardenpro
+If the garden's made you smile, Garden Pro ($2.49) is how to support me, with three readings on plant labels and four more regions: https://allenbw.github.io/garmin/gardenpro
 
 Under a big time the region's own country lies dim along the skyline, a picket fence and hills behind the Cottage garden, mesas behind the Desert; four plants stand along it and two grow large in front. Each day one plant rests and the next takes its place. The one permission it asks for is the watch's complications, and all it reads with it is your sunrise and sunset.
 
@@ -1203,7 +1203,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time in a wreath that grows with your day: twelve plants round the screen, a stage taller with each fifth of your step goal, in bud at the goal and in flower all the way round past it. Yours to choose: two regions, Cottage and Desert, eighteen plants between them; what grows it (steps, active minutes, the hours, or floors on a watch that counts them); five colours for the time; six looks. Free, with no ads, and it asks for no permissions.
 
-Like the art? Support me with Wreath Pro ($2.49), four readings and four more regions: https://allenbw.github.io/garmin/gardenpro
+If this one's grown on you, please consider Wreath Pro ($2.49) to support me. It adds four readings and four more regions: https://allenbw.github.io/garmin/gardenpro
 
 The plants are rooted in a ring of earth and grow in toward the time and the date, from seedlings in the morning. The day's six plants go twice round the ring, three to each quarter, the middle one of each three the tallest, so the wreath is fullest at the corners and leaves the time clear. Each day one plant rests and the next takes its place.
 
@@ -1290,7 +1290,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time in fish scales: overlapping scales fill the screen, and the time is the scales turned to the light. Nothing is drawn on top of them. Yours to choose: four colourings (Koi, Mackerel, Arowana and Betta; it opens in Koi) and six looks. Free, with no ads, and it asks for no permissions.
 
-Like the look? Support me with Scales Pro ($2.49), four readings set into the scales: https://allenbw.github.io/garmin/texturepro
+If you appreciate the art, please consider Scales Pro ($2.49) to support me. It adds four readings set into the scales: https://allenbw.github.io/garmin/texturepro
 
 Press and hold the face and the scales go over to the next colouring a few at a time, by the way they lie, each catching the light as it turns. When a minute passes, the scales of the old numeral turn away and the new numeral's turn in.
 
@@ -1323,7 +1323,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time in two-sided sequins: sequins fill the screen, and the time is the sequins flipped to their other face. Nothing is drawn on top of them. Yours to choose: four colourings (Black and pearl, Midnight and gold, Rose and silver, and Emerald and champagne; it opens in Black and pearl) and six looks. Free, with no ads, and it asks for no permissions.
 
-Like the look? Support me with Sequins Pro ($2.49), four readings set into the sequins: https://allenbw.github.io/garmin/texturepro
+Enjoying the sparkle? Sequins Pro ($2.49) is how to support me, with four readings in the sequins: https://allenbw.github.io/garmin/texturepro
 
 Press and hold the face and the sequins go over to the next colouring in handfuls, each glinting as it flips. When a minute passes, the sequins of the old numeral flip away and the new numeral's flip in.
 
@@ -1356,7 +1356,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time in damask: cloth of one dye fills the screen, and the time is where the weave runs the other way and catches the light. Nothing is drawn on top of it. Yours to choose: four colourings (Crimson, Jade, Indigo and Gold; it opens in Crimson) and six looks. Free, with no ads, and it asks for no permissions.
 
-Like the look? Support me with Weave Pro ($2.49), four readings woven into the cloth: https://allenbw.github.io/garmin/texturepro
+If this one's yours, Weave Pro ($2.49) supports me and weaves in four readings: https://allenbw.github.io/garmin/texturepro
 
 Press and hold the face and the cloth takes its next dye thread by thread, the threads lighting as they change. When a minute passes, the old numeral's threads lie back into the ground and the new numeral's rise.
 
@@ -1389,7 +1389,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time on an engine-turned dial: a wave rosette cut in metal fills the screen, and the time is where the cut changes to small pyramids. Nothing is drawn on top of it. Yours to choose: four colourings (Silver, Blue enamel, Salmon and Anthracite; it opens in Silver) and six looks. Free, with no ads, and it asks for no permissions.
 
-Like the look? Support me with Guilloché Pro ($2.49), four readings cut into the dial: https://allenbw.github.io/garmin/texturepro
+If the dial catches your eye, Guilloché Pro ($2.49) supports me and cuts four readings into it: https://allenbw.github.io/garmin/texturepro
 
 Press and hold the face and the next colouring comes round the dial facet by facet, by the way each faces the light. When a minute passes, the old numeral's facets turn back into the ground and the new numeral's turn out.
 
@@ -1422,7 +1422,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time on a pinscreen: thousands of pins fill the screen, and the time is the pins pushed out toward you, shown by their height alone. Nothing is drawn on top of them. Yours to choose: four colourings (Steel, Anodised, Brass and Ember; it opens in Steel) and six looks. Free, with no ads, and it asks for no permissions.
 
-Like the look? Support me with Pins Pro ($2.49), four readings pushed out of the pins: https://allenbw.github.io/garmin/texturepro
+Fond of the pins? Pins Pro ($2.49) supports me and pushes four readings out of them: https://allenbw.github.io/garmin/texturepro
 
 Press and hold the face and the pins take the next colouring by how far out they stand. When a minute passes, the old numeral's pins sink back and the new numeral's come out.
 
@@ -1455,7 +1455,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time in velvet: pile fills the screen, and the time is the pile brushed against the grain, the way a finger leaves a mark. Nothing is drawn on top of it. Yours to choose: four colourings (Teal, Wine, Midnight and Moss; it opens in Teal) and six looks. Free, with no ads, and it asks for no permissions.
 
-Like the look? Support me with Nap Pro ($2.49), four readings brushed into the pile: https://allenbw.github.io/garmin/texturepro
+If the velvet's won you over, Nap Pro ($2.49) supports me and brushes four readings into the pile: https://allenbw.github.io/garmin/texturepro
 
 Press and hold the face and a ruffle goes through the pile, tuft by tuft, leaving the next colouring. When a minute passes, the old numeral's pile is smoothed back and the new numeral is brushed in.
 
