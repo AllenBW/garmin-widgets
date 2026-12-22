@@ -18,4 +18,10 @@
             <listEntry value="3">@Strings.Colour3</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.Motion" title="@Strings.MotionTitle" prompt="@Strings.MotionPrompt">
+        <settingConfig type="list">
+            <listEntry value="1">@Strings.MotionOn</listEntry>
+            <listEntry value="0">@Strings.MotionOff</listEntry>
+        </settingConfig>
+    </setting>
 </settings>

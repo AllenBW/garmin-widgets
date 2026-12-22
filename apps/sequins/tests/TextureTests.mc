@@ -208,6 +208,175 @@ function testTextureDigitsComeDown(logger as Logger) as Boolean {
     return true;
 }
 
+// The motion at a wake, on a face that has one: it starts and ends in the
+// face at rest, comes once the time is lit, and a hold or a sleep ends it
+(:test)
+function testTextureWake(logger as Logger) as Boolean {
+    var dc = TextureTest.screen();
+    var view = new TextureView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    TextureTest.fresh();
+    view.show(12, 38, false, 0);
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    Test.assertMessage(!view.stirring(), "a start has no motion of its own");
+    view.stirs();
+    view.onUpdate(dc);
+    if (Face.WAKE == 0) {
+        Test.assertMessage(!view.stirring(), "a face with none has none");
+        TextureTest.fresh();
+        return true;
+    }
+    Test.assertMessage(view.stirring(), "a wake's motion, once the time is there");
+    var frames = 0;
+    while (view.stirring() && frames < 200) {
+        view.onUpdate(dc);
+        frames++;
+    }
+    Test.assertEqualMessage(frames, (Face.WAKE + 99) / 100, "in its own time");
+    view.onUpdate(dc);
+    Test.assertMessage(!view.stirring(), "and once a wake");
+    view.stirs();
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    view.show(12, 39, false, 0);
+    view.onUpdate(dc);
+    Test.assertMessage(view.stirring() && !view.comingDown(), "a minute meanwhile: its digits at once, and the motion runs on");
+    view.press(10, 10);
+    Test.assertMessage(!view.stirring() && view.fluttering(), "a hold ends it");
+    TextureTest.settle(view, dc);
+    view.stirs();
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    Test.assertMessage(view.stirring(), "again, after the flutter");
+    view.onEnterSleep();
+    Test.assertMessage(!view.stirring(), "a sleep ends it");
+    view.onUpdate(dc);
+    Test.assertMessage(!view.stirring(), "and standby has none");
+    TextureTest.fresh();
+    return true;
+}
+
+// The setting that has the motion off: no motion at a wake, one under way
+// ended when it is chosen, and the motion back when it is on again
+(:test)
+function testTextureWakeSetting(logger as Logger) as Boolean {
+    if (Face.WAKE == 0) {
+        return true;
+    }
+    var dc = TextureTest.screen();
+    var view = new TextureView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    TextureTest.fresh();
+    view.show(12, 38, false, view.look());
+    Application.Properties.setValue(TextureView.MOTION, 0);
+    for (var i = 0; i < 2; i++) {            // the first asks the setting, the second goes by what it said
+        view.stirs();
+        view.onUpdate(dc);
+        view.onUpdate(dc);
+        view.onUpdate(dc);
+        Test.assertMessage(!view.stirring(), "off: a wake has no motion");
+    }
+    Application.Properties.setValue(TextureView.MOTION, 1);
+    view.changedOnPhone();
+    view.stirs();
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    Test.assertMessage(view.stirring(), "on again");
+    Application.Properties.setValue(TextureView.MOTION, 0);
+    view.changedOnPhone();
+    Test.assertMessage(!view.stirring(), "turned off in the middle of one: it ends");
+    view.onUpdate(dc);
+    Test.assertMessage(!view.stirring(), "and stays ended");
+    view.press(10, 10);
+    Test.assertMessage(view.fluttering(), "a hold still flutters");
+    TextureTest.settle(view, dc);
+    Application.Properties.setValue(TextureView.MOTION, 1);
+    TextureTest.fresh();
+    return true;
+}
+
+// The pins going in and out, on the face whose changes are that: out at both
+// ends and home in the middle, the digits changed while they are home, and
+// with the setting off both changes there at once
+(:test)
+function testTextureSink(logger as Logger) as Boolean {
+    Test.assertMessage(Sink.depth(0) == 0 && Sink.depth(Sink.LASTS) == 0, "out at both ends");
+    Test.assertEqualMessage(Sink.LASTS, Sink.DOWN + Sink.HOME + Sink.UP, "the three parts are the whole");
+    var before = 0;
+    for (var t = 0; t <= Sink.DOWN; t += 50) {
+        var d = Sink.depth(t);
+        Test.assertMessage(d >= before && d <= 1024, "only down, then home: " + t);
+        before = d;
+    }
+    Test.assertEqualMessage(Sink.depth(Sink.DOWN), 1024, "home");
+    for (var t = Sink.DOWN + Sink.HOME; t <= Sink.LASTS; t += 50) {
+        var d = Sink.depth(t);
+        Test.assertMessage(d <= before && d >= 0, "then only out: " + t);
+        before = d;
+    }
+    Test.assertMessage(Sink.again(0) == 0 && Sink.again(Sink.DOWN + 10) >= Sink.DOWN - 20, "a change begun in another sets out from where the pins are");
+    if (Face.DEPTHS == 0) {
+        return true;
+    }
+    Test.assertEqualMessage(Face.LIFTS, Face.DEPTHS, "a palette for every depth");
+    var dc = TextureTest.screen();
+    var view = new TextureView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    TextureTest.fresh();
+    view.show(12, 38, false, view.look());
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    // a second hold before the first is over goes on from it
+    view.press(10, 10);
+    view.flutterAt(700);
+    view.onUpdate(dc);
+    view.press(10, 10);
+    Test.assertMessage(view.fluttering() && view.look() == (Face.OPENS + 2) % Face.LOOKS, "two holds, two colourings on");
+    TextureTest.settle(view, dc);
+    Test.assertMessage(!view.fluttering(), "and it ends");
+    Application.Properties.setValue(TextureView.MOTION, 0);
+    view.changedOnPhone();
+    view.press(10, 10);
+    Test.assertMessage(!view.fluttering() && view.look() == (Face.OPENS + 3) % Face.LOOKS, "off: a hold's colouring is there at once");
+    view.onUpdate(dc);
+    Application.Properties.setValue(TextureView.MOTION, 1);
+    TextureTest.fresh();
+    return true;
+}
+
+// The motion's palettes: at rest at both ends, black still black, and the
+// numerals' edges as the generator made them (Wake.edges, gen_texture.edged)
+(:test)
+function testTextureWakePalettes(logger as Logger) as Boolean {
+    Test.assertMessage(Wake.far(0.0) == 0.0 && (Wake.far(1.0) - 1.0).abs() < 0.0001, "once round, no more and no less");
+    Test.assertMessage(Wake.swell(0.0) == 0.0 && Wake.swell(1.0) == 0.0 && Wake.swell(0.5) == 1.0, "stirred and settled");
+    var before = 0.0;
+    for (var i = 1; i <= 20; i++) {
+        var on = Wake.far(i / 20.0);
+        Test.assertMessage(on > before, "never back");
+        before = on;
+    }
+    if (Face.WAKE == 0) {
+        return true;
+    }
+    for (var look = 0; look < Face.PALETTES; look += 3) {
+        var rest = WatchUi.loadResource(Face.rest(look)) as Array<Number>;
+        var work = rest.slice(0, null);
+        Wake.edges(work, null);
+        Test.assertMessage(TextureTest.same(work, rest), "the edges as they are at rest, palette " + look);
+        Wake.frame(work, rest, 0);
+        Test.assertMessage(TextureTest.same(work, rest), "it starts in the face at rest, palette " + look);
+        Wake.frame(work, rest, Face.WAKE / 2);
+        Test.assertMessage(!TextureTest.same(work, rest) && work[0] == 0, "and moves, palette " + look);
+        Test.assertEqualMessage(work.size(), Face.CLASSES, "in the same classes");
+    }
+    return true;
+}
+
 // Which palette the face wears: the look, the colouring, the day; a hold's
 // round through all of them; and a choice made on the phone or in the
 // editor

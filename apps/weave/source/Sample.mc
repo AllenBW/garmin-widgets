@@ -27,3 +27,20 @@ module Sample {
 module Sample {
     const PAGE = [12, 40, false, false, -1, -1, 560] as Array<Number or Boolean>;
 }
+// and an eighth: ms into the motion at a wake (-2: over and over, as a wake has it)
+(:sample, :wakeshot1)
+module Sample {
+    const PAGE = [12, 38, false, false, -1, -1, -1, 1680] as Array<Number or Boolean>;
+}
+(:sample, :wakeshot2)
+module Sample {
+    const PAGE = [12, 38, false, false, -1, -1, -1, 2800] as Array<Number or Boolean>;
+}
+(:sample, :wakeshot3)
+module Sample {
+    const PAGE = [12, 38, false, false, -1, -1, -1, 3920] as Array<Number or Boolean>;
+}
+(:sample, :motionshot)
+module Sample {
+    const PAGE = [12, 38, false, false, -1, -1, -1, -2] as Array<Number or Boolean>;
+}

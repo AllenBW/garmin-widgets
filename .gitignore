@@ -22,3 +22,6 @@ watch-queue/
 
 # a machine's own notes for Claude Code, never committed
 CLAUDE.local.md
+node_modules/
+.wrangler/
+.dev.vars

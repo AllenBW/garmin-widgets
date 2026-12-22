@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- Sequins: the ground and the time, in its first colouring -->
-  <circle cx="32" cy="32" r="30" fill="#929298"/>
-  <rect x="17" y="18" width="12" height="28" rx="3" fill="#D6D8C0"/>
-  <rect x="35" y="18" width="12" height="28" rx="3" fill="#D6D8C0"/>
+  <circle cx="32" cy="32" r="30" fill="#222225"/>
+  <rect x="17" y="18" width="12" height="28" rx="3" fill="#BBB3D3"/>
+  <rect x="35" y="18" width="12" height="28" rx="3" fill="#BBB3D3"/>
 </svg>

@@ -24,5 +24,6 @@ module Sample {
 }
 (:sample, :turnshot)
 module Sample {
-    const PAGE = [12, 40, false, false, -1, -1, 560] as Array<Number or Boolean>;
+    const PAGE = [12, 40, false, false, -1, -1, @TURN_AT@] as Array<Number or Boolean>;
 }
+@WAKE_PAGES@

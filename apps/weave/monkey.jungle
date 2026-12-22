@@ -15,6 +15,10 @@ base.Lib.annotations = aod;look;watchmenu;timing;motion
 #   sample-flutter.jungle: 12:38, part way through a flutter from the colouring it opens in to the next
 #   sample-alone.jungle: 9:07 on a 12-hour watch, the hour alone, in the third colouring
 #   sample-turn.jungle: 12:40 in the colouring it opens in, its minutes' digits part way through turning from 12:39's
+#   sample-wake1.jungle: 12:38, 30 hundredths into the motion at a wake
+#   sample-wake2.jungle: 12:38, 50 hundredths into the motion at a wake
+#   sample-wake3.jungle: 12:38, 70 hundredths into the motion at a wake
+#   sample-motion.jungle: 12:38 with the motion at a wake over and over
 #     CIQ_JUNGLE="monkey.jungle;sample.jungle" scripts/build.sh weave <device>
 # Normal builds leave the samples out.
-base.excludeAnnotations = sample;restshot;standbyshot;fluttershot;aloneshot;turnshot
+base.excludeAnnotations = sample;restshot;standbyshot;fluttershot;aloneshot;turnshot;wakeshot1;wakeshot2;wakeshot3;motionshot

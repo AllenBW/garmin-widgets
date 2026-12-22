@@ -22,6 +22,13 @@ module Face {
     const FIGURE = 65;
     // How long the face's flutter is: each one over 1 makes it 270 ms longer (Nap's ruffle)
     const SETTLE = 1;
+    // The motion at a wake (Wake.mc): how long it takes, ms (0: none); how far a fold is drawn up on its way, in
+    // thousandths of a fold; and the classes after the groups' that are a numeral's edges, which sway (0: none)
+    const WAKE = 0;
+    const SWELL = 0;
+    const EDGES = 0;
+    // The steps from a pin out to a pin home (Sink.mc), each a colouring's palette in lifts; 0 on a face whose changes go by the groups
+    const DEPTHS = 0;
 
     const WIDTHS = [360, 390, 416, 454, 466] as Array<Number>;
 

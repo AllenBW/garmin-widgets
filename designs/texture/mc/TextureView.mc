@@ -55,6 +55,19 @@ import Toybox.WatchUi;
 // box is the bitmap copied through a clip in the palette at work, over the
 // whole face at rest.
 //
+// On a face whose elements go in and out (Face.DEPTHS; Sink, Pins' pins) both
+// changes are that and not the groups': every pin of the time sinks home,
+// the bitmap's digits or the colouring are changed while nothing stands out,
+// and the new ones rise. Its setting (MOTION) off, both are there at once.
+//
+// A wake (a raise of the wrist), on a face that has a motion for it
+// (Face.WAKE; Wake): the time is there in the first frame as it always was,
+// what is owed is drawn, and then the light goes once round, or the folds
+// once across, in the palette alone, and the face is at rest again. A hold, a
+// sleep or a screen in front ends it; a minute that changes meanwhile has its
+// digits there at once and the motion runs on. Never in standby, and not at
+// all where the setting has it off (MOTION).
+//
 // Standby (always-on): black, and the digits as their brightest points
 // only (their own patches), under a tenth of the screen lit whatever the
 // time, shifted each minute (Lib.Aod).
@@ -68,6 +81,7 @@ import Toybox.WatchUi;
 class TextureView extends WatchUi.WatchFace {
 
     static const KEY = "Colour";             // the colouring's property (Looks)
+    static const MOTION = "Motion";          // the motion at a wake's, on a face that has one: 0 off
 
     protected const PLACES = 5;                // hours' tens and units, minutes' tens and units, an hour alone
     private const FRAME = 50;                // ms a frame of a flutter or of a digit coming down
@@ -126,6 +140,11 @@ class TextureView extends WatchUi.WatchFace {
     private var _last as Number = 0;
     (:debug)
     private var _longest as Number = 0;
+    // and the ms the frames themselves took, together and at most
+    (:debug)
+    private var _spent as Number = 0;
+    (:debug)
+    private var _dearest as Number = 0;
 
     // A minute's digits turning: ms into it (-1: none), each changed place's new patch, the boxes'
     // palette at work, the colouring's first flutter palette (a group on its way), the steps taken,
@@ -136,6 +155,20 @@ class TextureView extends WatchUi.WatchFace {
     private var _lit as Array<Number>? = null;
     private var _turned as Number = 0;
     private var _swapped as Boolean = false;
+
+    // The motion at a wake: owed since the wake, ms into it (-1: none), and the palette at work
+    private var _stirs as Boolean = false;
+    private var _moves as Boolean = true;    // the setting has it on, as last read (moves)
+    private var _asked as Boolean = false;   // and whether it has been read since it may have changed
+    protected var _stir as Number = -1;
+    private var _stirred as Array<Number>? = null;
+
+    // The pins going in and out: the colouring whose palettes by depth are held (-1: none), those, and
+    // the colouring before's with the pins home, while the one goes over into the other
+    private var _runsOf as Number = -1;
+    private var _runs as Array<Array<Number> >? = null;
+    private var _home as Array<Number>? = null;
+    private var _was as Number = 0;          // the colouring a hold leaves
 
     // Standby's patches as last drawn, and which digit each is
     private var _asleep as Array<BitmapResource?> = [null, null, null, null, null] as Array<BitmapResource?>;
@@ -182,9 +215,14 @@ class TextureView extends WatchUi.WatchFace {
     // A colouring or a look chosen anywhere but by a hold: there at once
     function reloadSettings() as Void {
         commit();
+        _asked = false;
+        if (_stir >= 0 && !moves()) {
+            endStir();
+        }
         var look = chosen();
         if (look != _look) {
             endFlutter();
+            endStir();
             _look = look;
             _rest = null;
         }
@@ -256,6 +294,11 @@ class TextureView extends WatchUi.WatchFace {
         if (page != null) {
             _want = Rings.places(page[0] as Number, page[1] as Number, page[2] as Boolean);
             _minute = page[1] as Number;
+            if (page.size() > 7 && (page[7] as Number) == -3) {
+                // the sample's minute that changes every two seconds
+                _minute += System.getTimer() / 2000 % 2;
+                _want = Rings.places(page[0] as Number, _minute, page[2] as Boolean);
+            }
             var look = page[5] as Number;
             if (look >= 0 && look != _look && _flutter < 0) {
                 _look = look;
@@ -281,6 +324,7 @@ class TextureView extends WatchUi.WatchFace {
         _minute = minute;
         if (look != _look) {
             endFlutter();
+            endStir();
             _look = look;
             _rest = null;
         }
@@ -422,7 +466,9 @@ class TextureView extends WatchUi.WatchFace {
                 for (var p = 0; p < PLACES; p++) {
                     _parts[p] = (_want[p] != _drawn[p]) ? picture(Face.patch(p, _want[p], false)) : null;
                 }
-                _lit = (WatchUi.loadResource(Face.lifts(_look)) as Array<Array<Number> >)[0];
+                if (Face.DEPTHS == 0) {
+                    _lit = (WatchUi.loadResource(Face.lifts(_look)) as Array<Array<Number> >)[0];
+                }
                 _turn = rest().slice(0, null);
                 _turned = 0;
                 _swapped = false;
@@ -465,14 +511,40 @@ class TextureView extends WatchUi.WatchFace {
         } else {
             _name = Looks.titleOf(Lib.Look.YOURS, next, Face.names());
         }
-        if (_plain || _map == null || !_awake) {
+        if (_plain || _map == null || !_awake || (Face.DEPTHS > 0 && !moves())) {
+            endWipe();
+            endFlutter();
             _look = next;
             _rest = null;
             commit();
             return;
         }
         endWipe();
+        if (Face.DEPTHS > 0) {
+            // sinking already, for a hold just before: on from where the pins are, in the colouring they have
+            var at = 0;
+            if (_flutter >= 0) {
+                at = Sink.again(_flutter);
+                if (_flutter >= Sink.DOWN) {
+                    _was = _look;
+                }
+            } else {
+                _was = _look;
+            }
+            endFlutter();
+            _work = rest().slice(0, null);
+            _from = (_was == _look) ? rest() : null;
+            _look = next;
+            _rest = colours(Face.rest(next));
+            _flutter = at;
+            return;
+        }
         var from = rest();
+        var stirred = _stirred;
+        if (_stir >= 0 && stirred != null) {
+            from = stirred;                  // the motion at a wake is cut short: from the colours as they are
+        }
+        endStir();
         _from = from;
         _work = from.slice(0, null);         // the old colouring, to be changed group by group
         _newLifts = WatchUi.loadResource(Face.lifts(next)) as Array<Array<Number> >;
@@ -537,6 +609,22 @@ class TextureView extends WatchUi.WatchFace {
         _ran++;
     }
 
+    // The frame begun at `at` is done: what it took, if it was one of a run's
+    (:debug)
+    private function spent(at as Number) as Void {
+        if (_ran > 0) {
+            var took = System.getTimer() - at;
+            _spent += took;
+            if (took > _dearest) {
+                _dearest = took;
+            }
+        }
+    }
+
+    (:release)
+    private function spent(at as Number) as Void {
+    }
+
     (:release)
     private function ran(at as Number) as Void {
     }
@@ -545,10 +633,13 @@ class TextureView extends WatchUi.WatchFace {
     (:debug)
     private function ranOut(what as String) as Void {
         if (_ran > 1) {
-            Lib.Timing.say("@NAME@: " + what + ": " + _ran + " frames in " + (_last - _began) + " ms, the longest wait " + _longest + " ms");
+            Lib.Timing.say("@NAME@: " + what + ": " + _ran + " frames in " + (_last - _began) + " ms, the longest wait " + _longest + " ms, "
+                + (_spent / _ran) + " ms a frame's own work, " + _dearest + " at most");
         }
         _ran = 0;
         _longest = 0;
+        _spent = 0;
+        _dearest = 0;
     }
 
     (:release)
@@ -571,6 +662,58 @@ class TextureView extends WatchUi.WatchFace {
         _work = null;
         _from = null;
         _newLifts = null;
+        endRuns();
+    }
+
+    // ------------------------------------------- the pins going in and out
+
+    private function endRuns() as Void {
+        _runs = null;
+        _runsOf = -1;
+        _home = null;
+    }
+
+    // The palette `t` ms into the pins' going home in the colouring `old` and
+    // coming out in `next`, into `to`. One colouring's palettes are held at a time:
+    // they are some 10 KB of the face's memory.
+    private function sunk(to as Array<Number>, t as Number, old as Number, next as Number) as Void {
+        var want = (t < Sink.DOWN) ? old : next;
+        var runs = _runs;
+        if (runs == null || _runsOf != want) {
+            _home = (runs != null) ? runs[Face.DEPTHS - 1] : null;
+            _runs = null;                    // let go before the next are loaded
+            runs = WatchUi.loadResource(Face.lifts(want)) as Array<Array<Number> >;
+            _runs = runs;
+            _runsOf = want;
+            memory("with the pins' depths held");
+        }
+        var home = _home;
+        var n = Face.CLASSES;
+        if (t >= Sink.DOWN && t < Sink.DOWN + Sink.HOME) {
+            var last = runs[Face.DEPTHS - 1];
+            blend(to, (home != null) ? home : last, last, 0, n, (t - Sink.DOWN) * 128 / Sink.HOME);
+            return;
+        }
+        var x = Sink.depth(t) * Face.DEPTHS / 8;     // 128ths of a step
+        var i = x >> 7;
+        if (i > Face.DEPTHS - 1) {
+            i = Face.DEPTHS - 1;
+        }
+        // a depth's palette: at rest, then the lifts
+        blend(to, (i > 0) ? runs[i - 1] : colouring(want), runs[i], 0, n, x - (i << 7));
+    }
+
+    // A colouring's palette at rest: the one worn, or a hold's old one, kept as it was
+    private function colouring(look as Number) as Array<Number> {
+        var from = _from;
+        if (look == _look) {
+            return rest();
+        }
+        if (from == null) {
+            from = colours(Face.rest(look));
+            _from = from;
+        }
+        return from;
     }
 
     function fluttering() as Boolean {
@@ -595,7 +738,12 @@ class TextureView extends WatchUi.WatchFace {
 
     // How long a flutter takes
     function flutterLasts() as Number {
-        return FLUTTER + (Face.SETTLE - 1) * 270;
+        return (Face.DEPTHS > 0) ? Sink.LASTS : FLUTTER + (Face.SETTLE - 1) * 270;
+    }
+
+    // How long a changed minute's digits take
+    function turnLasts() as Number {
+        return (Face.DEPTHS > 0) ? Sink.LASTS : TURN;
     }
 
     // A frame of the flutter: each group as far over as it is by now. True while it runs.
@@ -606,6 +754,12 @@ class TextureView extends WatchUi.WatchFace {
         var rest = rest();
         var total = flutterLasts();
         var t = _flutter;
+        if (Face.DEPTHS > 0 && work != null && t < total) {
+            sunk(work, t, _was, _look);
+            map.setPalette(work);
+            dc.drawBitmap(0, 0, map);
+            return true;
+        }
         if (lifts == null || from == null || work == null || t >= total) {
             endFlutter();
             map.setPalette(rest);
@@ -651,12 +805,71 @@ class TextureView extends WatchUi.WatchFace {
                 blend(work, a, b, Face.GROUND + g * n, n, k);
                 blend(work, a, b, Face.FIGURE + g * n, n, k);
             } else {
-                blend(work, a, b, Face.FIGURE + groups * n, Face.CLASSES - Face.FIGURE - groups * n, k);
+                var others = Face.FIGURE + groups * n + Face.EDGES;
+                blend(work, a, b, others, Face.CLASSES - others, k);
             }
         }
+        Wake.edges(work, null);              // the numerals' edges, where a face has classes for them, as their groups
         map.setPalette(work);
         dc.drawBitmap(0, 0, map);
         return true;
+    }
+
+    // ------------------------------------------------ the motion at a wake
+
+    // Whether the setting has the motion on (a wake's, or the pins going in and out): read once, and again after a change
+    private function moves() as Boolean {
+        if (!_asked) {
+            _asked = true;
+            _moves = true;
+            try {
+                var m = Application.Properties.getValue(MOTION);
+                _moves = !(m instanceof Number) || m != 0;
+            } catch (e) {
+                _moves = true;
+            }
+        }
+        return _moves;
+    }
+
+    private function beginStir() as Void {
+        _stirs = false;
+        _stirred = rest().slice(0, null);
+        _stir = 0;
+    }
+
+    private function endStir() as Void {
+        if (_stir >= 0) {
+            ranOut("the motion at a wake");
+            memory("after it");
+        }
+        _stirs = false;
+        _stir = -1;
+        _stirred = null;
+    }
+
+    // A frame of it. True while it runs.
+    private function drawStir(dc as Dc, map as Graphics.BufferedBitmap) as Boolean {
+        var work = _stirred;
+        if (work == null || _stir >= Face.WAKE) {
+            endStir();
+            map.setPalette(rest());
+            dc.drawBitmap(0, 0, map);
+            return false;
+        }
+        Wake.frame(work, rest(), _stir);
+        map.setPalette(work);
+        dc.drawBitmap(0, 0, map);
+        return true;
+    }
+
+    // For the tests: whether it runs, and a wake's one owed though nothing woke
+    function stirring() as Boolean {
+        return _stir >= 0;
+    }
+
+    function stirs() as Void {
+        _stirs = Face.WAKE > 0 && (!_asked || _moves);       // not yet read: asked once the time is lit
     }
 
     // The name a hold gave, across the middle for a moment. True while it shows.
@@ -718,6 +931,7 @@ class TextureView extends WatchUi.WatchFace {
         _wipe = -1;
         _turn = null;
         _lit = null;
+        endRuns();
     }
 
     // A frame of the digits changing: the steps due by now taken in the
@@ -729,6 +943,14 @@ class TextureView extends WatchUi.WatchFace {
         var lit = _lit;
         var groups = Face.GROUPS;
         var steps = 2 * (groups + 1);
+        if (Face.DEPTHS > 0 && turn != null && _wipe < Sink.LASTS) {
+            sunk(turn, _wipe, _look, _look);
+            if (_wipe >= Sink.DOWN + Sink.HOME / 2 && !_swapped) {
+                swap();                      // every pin is home: the new digits go in unseen
+            }
+            boxed(dc, map, rest, turn);
+            return true;
+        }
         if (turn == null || lit == null || _wipe >= TURN) {
             endWipe();
             map.setPalette(rest);
@@ -776,6 +998,13 @@ class TextureView extends WatchUi.WatchFace {
             }
             _turned++;
         }
+        Wake.edges(turn, null);
+        boxed(dc, map, rest, turn);
+        return true;
+    }
+
+    // The face at rest, and over it each changed box in the boxes' palette
+    private function boxed(dc as Dc, map as Graphics.BufferedBitmap, rest as Array<Number>, turn as Array<Number>) as Void {
         map.setPalette(rest);
         dc.drawBitmap(0, 0, map);
         map.setPalette(turn);
@@ -788,7 +1017,6 @@ class TextureView extends WatchUi.WatchFace {
         }
         dc.clearClip();
         map.setPalette(rest);
-        return true;
     }
 
     // ------------------------------------------------------------ drawing
@@ -801,6 +1029,7 @@ class TextureView extends WatchUi.WatchFace {
         _pacer.onHide();
         endWipe();
         endFlutter();
+        endStir();
         commit();
         _name = null;
     }
@@ -810,6 +1039,7 @@ class TextureView extends WatchUi.WatchFace {
         _pacer.onEnterSleep();
         endWipe();
         endFlutter();
+        endStir();
         commit();
         WatchUi.requestUpdate();
     }
@@ -817,6 +1047,8 @@ class TextureView extends WatchUi.WatchFace {
     function onExitSleep() as Void {
         _awake = true;
         _woke = true;
+        endStir();
+        stirs();
         _pacer.onExitSleep();
         _log.wake();
         WatchUi.requestUpdate();
@@ -867,7 +1099,7 @@ class TextureView extends WatchUi.WatchFace {
         var owed = _owing;
         _bare = starting;
         timed("time");
-        var map = scene(_forced || turning || (!lighting && !_still && _pacer.proven()));
+        var map = scene(_forced || turning || (!lighting && !_still && _stir < 0 && _pacer.proven() && (Face.DEPTHS == 0 || moves())));
         timed("scene");
         _bare = false;
         if (map == null) {
@@ -894,11 +1126,23 @@ class TextureView extends WatchUi.WatchFace {
             if (turning && page != null) {
                 _wipe = page[6] as Number;   // a capture stands still
             } else {
-                _wipe += _forced ? TURN / 4 : step;
+                _wipe += _forced ? turnLasts() / 4 : step;
             }
             ran(started);
             var coming = drawWipe(dc, map);
             busy = (coming && !turning) || owes();
+        } else if (_stir >= 0) {
+            _stir += _still ? 2 * FRAME : step;
+            ran(started);
+            busy = drawStir(dc, map) || owes();
+        } else if (page != null && page.size() > 7 && (page[7] as Number) >= 0) {
+            // the sample's moment of the motion at a wake, standing still
+            for (var n = 0; n < 8 && extras(map); n++) {
+            }
+            beginStir();
+            _stir = page[7] as Number;
+            drawStir(dc, map);
+            _stir = -1;
         } else {
             // a start's first frame and a wake's are the time's alone, and the frame that drew the ground has
             // paid enough: what else is owed comes in the next
@@ -908,6 +1152,19 @@ class TextureView extends WatchUi.WatchFace {
             dc.drawBitmap(0, 0, map);
             timed("copy");
             commit();                        // a hold's settings, the flutter over and this frame drawn
+            if (page != null && page.size() > 7 && !lighting) {
+                stirs();                     // the sample's motion, over and over
+            }
+            if (_stirs && !lighting && !moves()) {
+                _stirs = false;
+            }
+            if (_stirs) {
+                // a wake's motion, once the time is lit, all of it is drawn and frames can follow (the timer: _pacer)
+                if (!busy && !lighting && (_still || _pacer.proven())) {
+                    beginStir();
+                }
+                busy = true;
+            }
             if (!lighting) {
                 // The watch's settings asked afresh (12 or 24 hours may have
                 // changed), in a frame that is not lighting the face:
@@ -915,13 +1172,14 @@ class TextureView extends WatchUi.WatchFace {
                 Lib.Device.settings();
             }
         }
-        var work = _work;
-        over(dc, map, (_flutter >= 0 && work != null) ? work : rest(), _flutter >= 0);
+        var work = (_stir >= 0) ? _stirred : _work;
+        over(dc, map, ((_flutter >= 0 || _stir >= 0) && work != null) ? work : rest(), _flutter >= 0 || _stir >= 0);
         if (named(dc)) {
             busy = true;
         }
         timed("over");
         _pacer.want(busy);
+        spent(started);
         marked(started);
         _log.frame(started, !busy);
         if (starting) {

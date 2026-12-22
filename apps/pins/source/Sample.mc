@@ -17,7 +17,7 @@ module Sample {
 }
 (:sample, :fluttershot)
 module Sample {
-    const PAGE = [12, 38, false, false, 495, -1] as Array<Number or Boolean>;
+    const PAGE = [12, 38, false, false, 828, -1] as Array<Number or Boolean>;
 }
 (:sample, :aloneshot)
 module Sample {
@@ -25,5 +25,10 @@ module Sample {
 }
 (:sample, :turnshot)
 module Sample {
-    const PAGE = [12, 40, false, false, -1, -1, 560] as Array<Number or Boolean>;
+    const PAGE = [12, 40, false, false, -1, -1, 780] as Array<Number or Boolean>;
+}
+// and an eighth: -3, a minute that changes every two seconds, this one and the next turn about
+(:sample, :motionshot)
+module Sample {
+    const PAGE = [12, 38, false, false, -1, -1, -1, -3] as Array<Number or Boolean>;
 }

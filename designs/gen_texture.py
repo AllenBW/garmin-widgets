@@ -29,6 +29,7 @@ for each colouring the face at rest and the frames of its flutter (lift).
     tools/venv/bin/python -I designs/gen_texture.py            # every face
     tools/venv/bin/python -I designs/gen_texture.py weave nap  # some
     tools/venv/bin/python -I designs/gen_texture.py --source   # the Monkey C and settings only
+    tools/venv/bin/python -I designs/gen_texture.py --learn    # Pins' classes again, before its pictures (pins_learn)
 
 designs/preview_texture.py draws what the watch will show from the same
 classes and palettes. The Monkey C is designs/texture/mc/, installed into
@@ -44,6 +45,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as ndi
+from scipy.cluster.vq import kmeans2
+from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parent.parent
 APPS = ROOT / "apps"
@@ -250,9 +253,102 @@ def scales_pal(look, mode, v):
     return out
 
 
-# --- 2. Sequins -------------------------------------------------------------
+# --- the light the realistic faces share ------------------------------------
+# Sequins and Weave (2026-12-22; the owner: "make them more realistic, hyper-realistic, without bloating the
+# size too much", and of Sequins "maybe we can make it really shiny"). What the first builds kept as a class,
+# a kind of thing and how much light it had, is here
+#     zone     the ground's or the time's
+#     phase    for Sequins the bearing a pixel's bit of mirror takes its light from, for Weave where it lies
+#              across a fold of the cloth: one of so many round a circle
+#     level    how much of what comes from there it sends on (its shadow, its edge, how square on it is)
+# so a class's colour is the surroundings' light at its phase, times its level, in the material's tint, through
+# a camera's curve that burns a hot highlight out to white. The phases are the face's groups, and the palette
+# with every group moved one on is the same picture with the light gone further round, or the folds further
+# across: a wake's motion (wake_palette, Wake.mc) costs a palette and a copy a frame and no byte of picture.
+# The study it came from, with the other four faces drawn so too: designs/texture/real/.
 
-SEQUINS_B = 6
+def lin(c):
+    """A screen colour as light."""
+    return (np.asarray(c, np.float32) / 255.0) ** 2.2
+
+
+def expose(x):
+    """Light to a screen's value: a camera's shoulder, so three times white is not three times white."""
+    return (1 - np.exp(-np.maximum(x, 0))) ** (1 / 2.2)
+
+
+def lobe(count, middle, width):
+    """A light in the surroundings, centred on phase `middle` (0 to 1) and `width` of the circle wide."""
+    t = (np.arange(count) + 0.5) / count
+    d = np.abs((t - middle + 0.5) % 1.0 - 0.5)
+    return np.exp(-(d / width) ** 2 * 2.0)
+
+
+def seen(env, phi):
+    """The surroundings' light seen from phase phi, run smoothly between the phases."""
+    x = (phi % 1.0) * len(env) - 0.5
+    i = np.floor(x).astype(np.int32)
+    f = (x - i).astype(np.float32)
+    env = np.asarray(env, np.float32)
+    return env[i % len(env)] * (1 - f) + env[(i + 1) % len(env)] * f
+
+
+class Material:
+    """A face's light: the surroundings' by zone and phase, and its levels' gains."""
+
+    def __init__(self, env, gain):
+        self.env, self.gain = np.asarray(env, np.float32), np.asarray(gain, np.float32)
+        self.P, self.L = self.env.shape[1], len(self.gain)
+
+    def settle(self, w, zone, phi, light):
+        """The drawing as the screen's classes: (category, level). A pixel's zone is most of its own; its
+        phase the mean of its zone's, weighted by their light; its level the one whose light is nearest
+        the drawing's mean there, so the face at rest is the drawing, and only a light that has moved is
+        the classes' word."""
+        def mean(a):
+            return a.reshape(w, SS, w, SS).mean((1, 3))
+        z = mean(zone.astype(np.float32)) > 0.5
+        weight = (zone.astype(bool) == np.repeat(np.repeat(z, SS, 0), SS, 1)) * (light + 0.02)
+        a = phi * 2 * np.pi
+        ph = np.arctan2(mean(np.sin(a) * weight), mean(np.cos(a) * weight)) / (2 * np.pi) % 1.0
+        p = np.minimum((ph * self.P).astype(np.int32), self.P - 1)
+        want = expose(mean(light))
+        zi = z.astype(int)
+        have = expose(self.env[zi, p][..., None] * self.gain)
+        lev = np.abs(have - want[..., None]).argmin(-1)
+        # a bright edge on a part turned from the light is past what its phase can give: the nearest phase
+        # that can (it is a lip turned another way, and it catches the light in its own time)
+        short = want - np.take_along_axis(have, lev[..., None], -1)[..., 0] > 0.08
+        if short.any():
+            pp, zz, ww = p[short], zi[short], want[short]
+            step = np.arange(self.P)
+            far = np.abs((step[None] - pp[:, None] + self.P // 2) % self.P - self.P // 2) / self.P
+            cost = np.abs(expose(self.env[zz][:, :, None] * self.gain) - ww[:, None, None]) + 0.40 * far[..., None]
+            best = cost.reshape(len(pp), -1).argmin(-1)
+            p[short], lev[short] = best // self.L, best % self.L
+        return z.astype(np.int32) * self.P + p, lev.astype(np.int32)
+
+    def colours(self, tints, on=0, lift=1.0, sheen=(0.0, 0.0)):
+        """The classes' colours, (2P, L, 3). `tints`: each zone's colour as light, by phase or one for all.
+        `on`: whole phases the light has moved. `sheen`: the gloss over the tint where it is brightest."""
+        out = []
+        for z in range(2):
+            x = self.env[z][:, None] * self.gain[None, :] * lift
+            c = np.asarray(tints[z], np.float32).reshape(-1, 1, 3) * x[..., None]
+            hot = np.maximum(x - 0.9, 0)[..., None] * (0.10 + sheen[z])
+            out.append(np.roll(expose(c + hot), on, 0))
+        return np.concatenate(out).astype(np.float32)
+
+
+# --- 2. Sequins -------------------------------------------------------------
+# Metallised film under a clear colour. A sequin is a mirror: turned to the light it is almost white, turned
+# from it far darker than its colour, and as it is a little dished the light lies on it as a streak with a
+# hard edge, not a wash.
+
+SEQUINS_P, SEQUINS_L = 12, 10
+SEQUINS = Material([0.10 + 4.6 * lobe(SEQUINS_P, 0.30, 0.066) + 0.50 * lobe(SEQUINS_P, 0.60, 0.15) + 0.22 * lobe(SEQUINS_P, 0.93, 0.10),
+                    0.30 + 5.0 * lobe(SEQUINS_P, 0.30, 0.105) + 0.80 * lobe(SEQUINS_P, 0.60, 0.13) + 0.34 * lobe(SEQUINS_P, 0.90, 0.10)],
+                   np.concatenate([[0.0], np.geomspace(0.035, 1.2, SEQUINS_L - 1)]))
 
 
 def sequins_ch(w, m):
@@ -264,113 +360,179 @@ def sequins_ch(w, m):
 
     def cast():
         rng = np.random.default_rng(5)
+        lie = noise(np.random.default_rng(17), w, 38)
         items = []
         for jr in range(-1, int(w / dy) + 3):
             for ic in range(-1, int(w / p) + 2):
                 sx, sy = (ic + 0.5 * (jr % 2)) * p, jr * dy
                 if np.hypot(sx - w / 2, sy - w / 2) > w / 2 + p:
                     continue
-                items.append((sx, sy, rng.random() * 2 * np.pi, rng.random(), int(rng.integers(SEQUINS_B))))
+                own = rng.standard_normal(4)
+                drape = float(at(lie, sx, sy))
+                flat = rng.random() < 0.42
+                # how it hangs: the phase it starts from; its tilt across the light's way; how much it is dished
+                # (a flat one is one tone, a flash or nothing; a dished one has the light on it as a wedge from
+                # the hole); which way its dish leans; how it is turned on its thread
+                items.append((sx, sy, rng.random(), 0.26 * own[0] + 0.10 * drape, rng.uniform(0.02, 0.07) if flat else rng.uniform(0.11, 0.24),
+                              0.62 * own[1], rng.random() * 2 * np.pi))
         return items
 
     soft = blur(m, w, 2.0)
-    light = np.array([-0.55, -0.83])
-    cat = np.full((n, n), 2 * SEQUINS_B, np.int32)          # the cloth
-    lum = np.ones((n, n), np.float32)
-    items = [(sx, sy, a, tip, b, bool(at(soft, sx, sy - 0.46 * r) > 0.5)) for sx, sy, a, tip, b in memo(("sequins", w), cast)]
-    hang = sorted((i for i in items if not i[5]), key=lambda i: -i[1])      # hanging: the one above lies over the one below
-    up = sorted((i for i in items if i[5]), key=lambda i: i[1])             # flipped up: the other way about
-    for sx, sy, a, tip, b, flipped in hang + up:
+    ax, ay = -0.55, -0.835                                  # the light's way, up and to the left
+    zone = np.zeros((n, n), np.float32)
+    phi = np.zeros((n, n), np.float32)
+    lum = np.full((n, n), 0.004, np.float32)                # the cloth, all but black
+    items = [i + (bool(at(soft, i[0], i[1] - 0.46 * r) > 0.5),) for i in memo(("sequins", w), cast)]
+    hang = sorted((i for i in items if not i[-1]), key=lambda i: -i[1])     # hanging: the one above lies over the one below
+    up = sorted((i for i in items if i[-1]), key=lambda i: i[1])            # flipped up: the other way about
+    for sx, sy, start, across, cup, lean, spin, flipped in hang + up:
         cy = sy + (-0.46 if flipped else 0.46) * r
-        got = stamp(w, sx, cy + 1.0 * k, r + 3.5 * k)
+        got = stamp(w, sx + 0.5 * k, cy + 1.4 * k, r + 4.0 * k)
         if got is None:
             continue
         sl, px, py = got
-        ex, ey = px - sx, py - cy
-        d = np.hypot(ex, ey) / r
-        cover = np.clip((1 - d) * r * SS * 0.5, 0, 1)
-        shade = np.clip((1.12 - np.hypot(px - sx - 0.6 * k, py - cy - 1.5 * k) / r) * 3.0, 0, 1)
-        under = lum[sl] * (1 - 0.55 * shade * (1 - cover))
-        across = (ex * np.cos(a) + ey * np.sin(a)) / r
-        toward = max(0.0, np.cos(a) * light[0] + np.sin(a) * light[1])
-        flash = toward ** 6 * tip * (0.95 if flipped else 0.55)
-        cup = smooth(0.45, 0.92, d) * np.clip(-(ex * light[0] + ey * light[1]) / (r * np.maximum(d, 0.05)), -1, 1)
-        v = 0.74 + 0.30 * across * tip + 0.22 * cup + flash
-        v = v * (1 - 0.85 * smooth(0.20, 0.12, d)) * (1 - 0.35 * smooth(0.90, 1.0, d))      # the stitch hole, the rim
+        ex, ey = (px - sx) / r, (py - cy) / r
+        d = np.hypot(ex, ey)
+        cover = np.clip((1 - d) * r * SS * 0.8, 0, 1)
+        # its shadow on what is under it: tight at the edge, soft further out
+        ds = np.hypot(px - sx - 0.7 * k, py - cy - 1.7 * k) / r
+        shade = 0.62 * np.clip((1.07 - ds) * 5, 0, 1) + 0.30 * np.clip((1.28 - ds) * 2.6, 0, 1)
+        under = lum[sl] * (1 - shade * (1 - cover))
+        along = ex * ax + ey * ay
+        side = -ex * ay + ey * ax
+        # the mirror: the bearing the light comes from to each bit of it, a shallow dish pressed round the hole
+        bx, by = ax * np.cos(lean) - ay * np.sin(lean), ax * np.sin(lean) + ay * np.cos(lean)
+        dish = (ex * bx + ey * by) / (0.30 + 0.70 * d)
+        ph = start + cup * (1.0 if flipped else 0.62) * dish + 0.018 * np.sin(2 * np.arctan2(ey, ex) + spin) * d
+        square = np.exp(-((across + 0.42 * side) / (0.62 if flipped else 0.36)) ** 2)
+        base = seen(SEQUINS.env[int(flipped)], ph)
+        v = base * ((0.30 if flipped else 0.14 + 0.30 * (base < 0.8)) + 0.80 * square)
+        # the pressed rim: a bright line where it turns up to the light, dark where it turns away
+        turn_up = np.clip(along / np.maximum(d, 0.1), -1, 1)
+        rim = smooth(0.78, 0.89, d) * (1 - smooth(0.95, 1.0, d))
+        v = v * (1 - 0.40 * rim) + rim * (np.clip(turn_up, 0, 1) ** 1.5 * (0.95 if flipped else 0.42) + np.clip(-turn_up, 0, 1) ** 2 * (0.30 if flipped else 0.20))
+        v = v * (1 - 0.75 * smooth(0.94, 1.0, d))
+        # the hole and the thread through it, and the dimple round it
+        hole = smooth(0.17, 0.12, d)
+        ring = np.exp(-((d - 0.21) / 0.05) ** 2)
+        v = v * (1 - 0.96 * hole) + ring * np.clip(-along / np.maximum(d, 0.05), 0, 1) * (0.7 if flipped else 0.16)
         lum[sl] = under * (1 - cover) + v * cover
-        cat[sl] = np.where(cover > 0.5, (SEQUINS_B if flipped else 0) + b, cat[sl])
-    return down(w, cat, lum)
+        mine = cover > 0.5
+        phi[sl] = np.where(mine, ph % 1.0, phi[sl])
+        zone[sl] = np.where(mine, float(flipped), zone[sl])
+    lum = lum + 0.06 * blur(np.maximum(lum - 1.4, 0), w, 1.4)               # a camera's bloom
+    X, Y = grid(w)
+    lum = lum * (1.06 - 0.22 * smooth(0.0, 1.2, np.hypot(X / w - 0.36, Y / w - 0.30)))      # a room's light falls off across a wrist
+    cat, lev = SEQUINS.settle(w, zone, phi, lum)
+    return cat, (lev + 0.5) / SEQUINS_L
 
 
 def sequins_pal(look, mode, v):
-    out = np.zeros((2 * SEQUINS_B + 1, len(v), 3), np.float32)
-
-    def face(zone, b, lit):
-        base = ramp(look["figure"] if zone else look["ground"], np.float32((b + 0.5) / SEQUINS_B))
-        return base[None, :] * np.minimum(lit, 1.0)[:, None] + np.maximum(lit - 1.0, 0)[:, None]
-
-    for zone in range(2):
-        for b in range(SEQUINS_B):
-            if mode == 0:
-                c = face(zone, b, v)
-            else:                                           # going over: each in its own moment
-                s = (b + 2 * (mode - 1)) % SEQUINS_B
-                if s == 0:
-                    c = face(zone, b, v) * 0.3 + 0.7 * np.minimum(v * 1.15, 1.25)[:, None]      # edge on: it catches the light
-                elif s == 1:
-                    c = face(1 - zone, b, v)                                                    # its other side
-                else:
-                    c = face(zone, b, v * 1.08)
-            out[zone * SEQUINS_B + b] = c
-    out[2 * SEQUINS_B] = rgb(look["cloth"])[None, :] * v[:, None]
-    return out
+    t = (np.arange(SEQUINS_P) + 0.5) / SEQUINS_P
+    turn = np.float32(0.5 + 0.42 * np.cos(2 * np.pi * (t - 0.30)))
+    gain = look.get("gain", (1.0, 1.0))
+    tints = [ramp(look[z], turn) ** 2.2 * gain[i] for i, z in enumerate(("ground", "figure"))]
+    if look.get("pearl"):
+        # a pearl film: its colour goes round with the bearing, and the light on it is near white and evenly
+        # lit, so a sequin keeps its own colour and only its flash is white
+        ring = np.array([(255, 158, 204), (255, 206, 160), (244, 244, 150), (150, 250, 190), (140, 214, 255), (196, 164, 255)], np.float32)
+        x = (t + 0.52) % 1.0 * 6
+        i = x.astype(int)
+        f = (x - i)[:, None]
+        tints[1] = lin(ring[i % 6] * (1 - f) + ring[(i + 1) % 6] * f) * np.maximum((1.05 / SEQUINS.env[1]) ** 0.62, 0.8)[:, None] * gain[1]
+    if mode:                                                # the flutter's: the light half way round, and stronger
+        return SEQUINS.colours(tints, SEQUINS_P // 2, 1.6, (0.1, 0.1))
+    return SEQUINS.colours(tints, sheen=look.get("sheen", (0.1, 0.1)))
 
 
 # --- 3. Weave ---------------------------------------------------------------
+# Silk damask: long floats of thread with hardly a crossing showing, the ground's running across and the
+# time's down, over a cloth in folds. A pixel's phase is where it lies across a fold (crest, flank, hollow), so
+# the palette moved on is the folds gone that much further across the cloth, the time's threads with them. And
+# the numerals' edges sway: a pixel near an edge is inside the numeral or not according to how far the cloth
+# there has been carried, a matter of where it lies across a fold and of how near the edge is; both are fixed,
+# so both are its class (EDGE classes), and the palette says which side of the edge it is on. (The owner, of
+# folds that ran behind numerals that stood still, 2026-12-22: "the number don't follow the rustle enough,
+# also it goes too fast"; and of two slower speeds, "5.6 seconds".)
+
+WEAVE_P, WEAVE_L = 12, 5
+EDGE_P = 15                                                 # the edges' phases, finer than the threads'
+EDGE_REACH = (-3, -1, 1, 3)                                 # quarters of the sway: how far the cloth must be carried to bring the edge past
+EDGES = 2 * len(EDGE_REACH) * EDGE_P
+WEAVE_SWAY = 4.5                                            # px at 454 an edge is carried each way at the most
+WEAVE_WAY = (0.88, 0.47)                                    # across the folds
+# A fold's light across it, crest to crest: a lit flank rising to a sharp crest, a quick fall into the hollow, a
+# little light thrown back up the far side. The time's is the ground's own, a fixed step brighter.
+WEAVE_FOLD = 0.62 * np.array([0.30, 0.40, 0.55, 0.34, 0.16, 0.075, 0.050, 0.060, 0.115, 0.140, 0.170, 0.225], np.float32)
+WEAVE = Material([WEAVE_FOLD, 0.09 + 7.6 * WEAVE_FOLD], np.geomspace(0.34, 1.40, WEAVE_L))
+
 
 def weave_ch(w, m):
     k = w / 454.0
-    p = 3.0 * k
+    n = w * SS
 
     def geometry():
-        rng = np.random.default_rng(3)
         X, Y = grid(w)
+        x, y = (X - w / 2) / k, (Y - w / 2) / k
+        # the folds lean across the cloth, nearer together where it is held and wider where it is loose
+        s = x * 0.86 + y * 0.46 + 21 * noise(np.random.default_rng(41), w, 85) + 9 * np.sin(y / 47.0 + 0.6) + 5 * noise(np.random.default_rng(43), w, 30)
+        fold = (s / 118.0 + 0.10 * np.sin(s / 71.0 + 1.1) + 0.5).astype(np.float32)
+        # a slower drape under the folds, which stays
+        still = 1 + 0.24 * np.tanh(0.9 * noise(np.random.default_rng(45), w, 48)) + 0.10 * np.sin((y * 0.9 - x * 0.35) / 38.0)
+        p = max(2, int(round(2.0 * k)))                     # a thread, in whole pixels, so threads and pixels never beat
         i, j = np.floor(X / p), np.floor(Y / p)
-        ii, jj = i.astype(int), j.astype(int)
-        g = dict(cx=(i + 0.5) * p, cy=(j + 0.5) * p, ii=ii, jj=jj)
-        fold = 0.5 + 0.5 * np.tanh(0.9 * noise(rng, w, 70) + 0.5 * np.sin((X * 0.013 + Y * 0.008) / k + 0.6))   # how the cloth lies
-        drape = 0.80 + 0.20 * np.tanh(noise(rng, w, 90) * 1.2)                                                  # its own shadows
-        g["warp"] = np.sqrt(np.clip(1 - (2 * (X / p - i) - 1) ** 2, 0, 1)) ** 0.6 * (0.62 + 0.38 * fold) * drape \
-            * (1 + 0.10 * rng.standard_normal(4096).astype(np.float32)[ii % 4096])
-        g["weft"] = np.sqrt(np.clip(1 - (2 * (Y / p - j) - 1) ** 2, 0, 1)) ** 0.6 * (0.24 + 0.10 * (1 - fold)) * drape \
-            * (1 + 0.10 * rng.standard_normal(4096).astype(np.float32)[jj % 4096])
-        return g
+        own = np.random.default_rng(3).standard_normal((2, 4096)).astype(np.float32)
+        lit = []
+        # a satin's floats are seven long, each starting three threads on from its neighbour's: the ground's over, the time's down
+        for zone, (on, side, count) in enumerate(((((X / p + 3 * (j % 7)) % 7) / 7, Y / p - j, j), (((Y / p + 3 * (i % 7)) % 7) / 7, X / p - i, i))):
+            along, across, each = on * 2 - 1, side * 2 - 1, own[zone][count.astype(int) % 4096]
+            ph = fold + 0.028 * along + 0.020 * each        # a float is bowed: it meets the fold a little before its middle does, or after
+            v = seen(WEAVE.env[zone], ph) * (0.35 + 0.65 * np.sqrt(np.clip(1 - (0.90 * across) ** 2, 0, 1))) * (0.42 + 0.58 * smooth(1.0, 0.70, np.abs(along)))
+            lit.append((ph.astype(np.float32), (v * (1 + 0.07 * each) * still * 1.25).astype(np.float32)))
+        # an edge goes by the fold, with a third of the light's thread by thread difference: with all of it the edge
+        # looked torn, and with none it came off in slivers where one phase meets the next
+        edge = ((fold * 2 + lit[0][0])[SS // 2::SS, SS // 2::SS] / 3 % 1.0 * EDGE_P).astype(int) % EDGE_P
+        return lit, edge
 
-    g = memo(("weave", w), geometry)
-    ii, jj = g["ii"], g["jj"]
-    figure = at(m, g["cx"], g["cy"]) > 0.5
-    # satin: the figure is all warp floats, the ground all weft; a binding point only dips the float
-    bound = np.where(figure, (ii * 2 + jj) % 5 == 0, (ii + jj * 2) % 5 == 0)
-    return down(w, figure.astype(np.int32), np.where(figure, g["warp"], g["weft"]) * (1 - 0.42 * bound))
+    ((pg, vg), (pf, vf)), edge = memo(("weave", w), geometry)
+    figure = m > 0.5
+    cat, lev = WEAVE.settle(w, figure.astype(np.float32), np.where(figure, pf, pg), np.where(figure, vf, vg))
+    out = cat * WEAVE_L + lev
+    # the edges: is a pixel in the numeral with the cloth carried by each of five amounts
+    inside = []
+    for d in (-1, -0.5, 0, 0.5, 1):
+        sx, sy = int(round(d * WEAVE_SWAY * k * WEAVE_WAY[0] * SS)), int(round(d * WEAVE_SWAY * k * WEAVE_WAY[1] * SS))
+        inside.append(np.roll(m, (sy, sx), (0, 1)).reshape(w, SS, w, SS).mean((1, 3)) > 0.5)
+    inside = np.array(inside)
+    count = inside.sum(0)
+    comes = inside[4] & ~inside[0]                          # in when carried forward; the other side goes out
+    goes = inside[0] & ~inside[4]
+    # an edge's class: outside the numeral at rest, then inside; of each, the side that comes and the side that
+    # goes; of each, two reaches; of each, its phase (edge_of, and Wake.mc's edges)
+    reach = np.clip(np.where(comes, 4 - count, count - 1), 0, 3)
+    at_rest = np.where(goes, reach >= 2, reach < 2)
+    half = np.where(goes == at_rest, reach - 2, reach)
+    e = ((at_rest * 2 + goes) * 2 + half) * EDGE_P + edge
+    out = np.where((count > 0) & (count < 5) & (comes | goes), 2 * WEAVE_P * WEAVE_L + e, out)
+    return out // WEAVE_L, (out % WEAVE_L + 0.5) / WEAVE_L
 
 
-# Weave's light: the time's threads and the ground's are each lifted, the time's the more. The first
-# builds were the cloth's light as it fell, and on the owner's wrist "very dim" (2026-12-18): the time a
-# dull tone on a ground near black.
-WEAVE_LIFT = ((1.9, 0.85), (1.55, 0.72))     # the ground's and the time's: a gain, and a power under one that lifts the low
+def weave_still(w):
+    """What standby lights the numerals by: their threads alone, alike everywhere, bound every fifth. By the
+    face's own light the folds took whole strokes of an 8 with them."""
+    p = 3.0 * w / 454.0
+    X, Y = grid(w)
+    i, j = np.floor(X / p), np.floor(Y / p)
+    each = np.random.default_rng(3).standard_normal(4096).astype(np.float32)[i.astype(int) % 4096]
+    v = np.sqrt(np.clip(1 - (2 * (X / p - i) - 1) ** 2, 0, 1)) ** 0.6 * (1 + 0.04 * each) * (1 - 0.42 * ((i * 2 + j) % 5 == 0))
+    return v.reshape(w, SS, w, SS).mean((1, 3))
 
 
 def weave_pal(look, mode, v):
-    out = np.zeros((2, len(v), 3), np.float32)
-    for zone, key in enumerate(("weft", "warp")):
-        gain, power = WEAVE_LIFT[zone]
-        lit = np.minimum(gain * v ** power, 1.12)
-        if mode > 0:                                        # the cloth tilted: the other threads catch the light
-            lit = lit * 0.36 if zone else np.minimum(lit * (2.2 + 0.25 * mode), 1.15)
-        # the sheen: white over the dye only where a thread is lit past most of the way (it was past 0.78,
-        # and once Weave was lifted that whitened the crimson to salmon)
-        out[zone] = rgb(look[key])[None, :] * lit[:, None] + (np.clip(lit - 0.92, 0, 1) * 1.4)[:, None]
-    return out
+    gain = look.get("gain", (1.0, 1.0))
+    sheen = look.get("sheen", 0.0)
+    own = WEAVE.colours([lin(look["weft"]) * gain[0], lin(look["warp"]) * gain[1]], WEAVE_P // 2 if mode else 0, sheen=(sheen, sheen))
+    return np.concatenate([own, np.zeros((EDGES // WEAVE_L, WEAVE_L, 3), np.float32)])      # the edges' follow from these (edges)
 
 
 # --- 4. Guilloché -----------------------------------------------------------
@@ -433,11 +595,26 @@ def guilloche_pal(look, mode, v):
 
 
 # --- 5. Pins ----------------------------------------------------------------
+# A pin art toy's pins, and they go in and come out: on a new minute, and on a press and hold, the time's pins
+# sink home all together and the new ones rise (the owner, 2026-12-21: "I'm wondering, for the pins one during
+# transition, if the pins should retract, and that's how the transition is handled"; then, of all together
+# and a ripple across each digit, "All together").
+#
+# Still one bitmap and a palette a frame. A pixel's class is what it does as its pin goes home: the run of colours
+# it has over PINS_DEPTHS steps from out to home, drawn pin by pin, each smaller, leaning less toward the eye, its
+# highlight and its shadow going with it. Pixels that do alike share a class, and the palette at any moment is
+# every class's run read at that depth (sink_palette, Sink.mc). The classes were learnt once from the drawing of
+# digits at three widths (--learn, into PINS_RUNS, which is kept with the source): learn them again after
+# a change to the drawing or to a colouring, and make the pictures again.
 
-PINS_H = 8
+PINS_DEPTHS = 8                          # steps from out to home; a colouring's palette at each but the first is one of its "lifts"
+PINS_STILL, PINS_MOVING = 30, 210        # classes that hold still, and that go with a pin
+PINS_RUNS = ROOT / "designs" / "texture" / "pins_runs.npz"
 
 
-def pins_ch(w, m):
+def pins_draw(w, m, down, looks):
+    """The face with every pin of the time `down` of the way home (0 out, 1 home): a colour a pixel in each of
+    `looks`, and how far out the pin there stands (-1: the bed)."""
     k = w / 454.0
     p = 9.0 * k
     dy = p * 0.866
@@ -455,9 +632,9 @@ def pins_ch(w, m):
         return items
 
     relief = blur(m, w, 2.6)
-    cat = np.full((n, n), PINS_H, np.int32)                 # the bed
+    high = np.full((n, n), -1.0, np.float32)                # the bed
     lum = np.ones((n, n), np.float32)
-    items = sorted((float(np.clip(smooth(0.18, 0.82, float(at(relief, sx, sy))) + own, 0, 1)), sx, sy)
+    items = sorted((float(np.clip(smooth(0.18, 0.82, float(at(relief, sx, sy))) * (1 - down) + own, 0, 1)), sx, sy)
                    for sx, sy, own in memo(("pins", w), cast))
     for h, sx, sy in items:
         r = p * (0.33 + 0.13 * h)
@@ -479,19 +656,92 @@ def pins_ch(w, m):
         v = np.clip(0.50 + 0.55 * dome * (0.6 - 0.5 * ex - 0.6 * ey), 0, 1.15) \
             + np.exp(-((ex + 0.32) ** 2 + (ey + 0.38) ** 2) / 0.07) * (0.26 + 0.58 * h)
         lum[sl] = lum[sl] * (1 - cover) + v * cover
-        cat[sl] = np.where(cover > 0.5, min(int(h * PINS_H), PINS_H - 1), cat[sl])
-    return down(w, cat, lum)
+        high[sl] = np.where(cover > 0.5, h, high[sl])
+    v = lum.reshape(w, SS, w, SS).mean((1, 3))
+    h = high[SS // 2::SS, SS // 2::SS]
+    # a pin going home shrinks and leans less from the start, and keeps its light until it is nearly there: dimmed
+    # evenly it read as a lamp turned down, not as a thing going away
+    tone = np.maximum(h, 0)
+    if 0 < down < 1:
+        tone = np.where(h > 0.10, np.clip(tone / (1 - down), 0, 1) * (1 - down ** 2.2), tone)
+    out = []
+    for look in looks:
+        pin = ramp(look["pin"], tone) * np.minimum(v, 1.15)[..., None] + np.maximum(v - 1.15, 0)[..., None]
+        out.append(np.clip(np.where((h >= 0)[..., None], pin, rgb(look["bed"]) * v[..., None]), 0, 1).astype(np.float32))
+    return np.array(out), h
+
+
+def pins_run(job):
+    """Every pixel's run at a width with a digit in each place (or none): (w * w, steps, looks, 3), and how far
+    out its pin stands."""
+    w, digits = job
+    m = mask(w, digits) if isinstance(digits, dict) else digits
+    looks = [look for _, look in FACES["pins"]["looks"]]
+    made = [pins_draw(w, m, s / PINS_DEPTHS, looks) for s in range(PINS_DEPTHS + 1)]
+    return np.stack([c for c, _ in made], 1).transpose(2, 3, 1, 0, 4).reshape(w * w, PINS_DEPTHS + 1, len(looks), 3), made[0][1].reshape(-1)
+
+
+def pins_near(runs, b):
+    """The class whose run is nearest each pixel's."""
+    f = (runs.reshape(len(runs), -1) * b["heavy"] - b["mean"]) @ b["axes"].T
+    return cKDTree(b["points"]).query(f)[1].astype(np.int32)
+
+
+def pins_book():
+    return memo("pins_runs", lambda: dict(np.load(PINS_RUNS)))
+
+
+def pins_learn():
+    """PINS_RUNS: the classes' runs (`colours`, 0 to 255: class, step, colouring, channel), how a pixel's is matched
+    to them, and which are the time's: `time` of them from `first`, after as many of the ground's or all of
+    those, and before the rest of the ground's (groups)."""
+    jobs = [(w, {q: d for q in ("ht", "hu", "mt", "mu") if d in DIGITS[q]}) for w in (360, 454) for d in (2, 3, 5, 8, 9)]
+    with Pool(4) as pool:
+        made = pool.map(pins_run, jobs, 1)
+    rng = np.random.default_rng(1)
+    rows, high = [], []
+    for (w, _), (runs, h) in zip(jobs, made):
+        y, x = np.mgrid[0:w, 0:w] + 0.5
+        inside = np.flatnonzero(np.hypot(x - w / 2, y - w / 2).reshape(-1) < w / 2 - 1)
+        goes = np.abs(runs[inside] - runs[inside][:, -1:]).max((1, 2, 3)) > 0.05
+        rows.append((runs[inside][goes], h[inside][goes], runs[inside][~goes][::6], h[inside][~goes][::6]))
+    heavy = np.repeat([2.0] + [1.0] * PINS_DEPTHS, rows[0][0].shape[2] * 3).astype(np.float32)       # the face at rest is looked at longest
+    goes, goes_h = np.concatenate([r[0] for r in rows]), np.concatenate([r[1] for r in rows])
+    holds, holds_h = np.concatenate([r[2] for r in rows]), np.concatenate([r[3] for r in rows])
+    flat = lambda a: a.reshape(len(a), -1) * heavy
+    some = flat(goes[rng.choice(len(goes), 20000, replace=False)])
+    mean = some.mean(0)
+    axes = np.linalg.svd(some - mean, full_matrices=False)[2][:14]
+    points = []
+    for a, count in ((holds, PINS_STILL), (goes, PINS_MOVING)):
+        pick = (flat(a[rng.choice(len(a), min(24000, len(a)), replace=False)]) - mean) @ axes.T
+        points.append(kmeans2(pick, count, iter=30, minit="++", seed=2)[0])
+    points = np.concatenate(points).astype(np.float32)
+    every, every_h = np.concatenate([holds, goes]), np.concatenate([holds_h, goes_h])
+    near = cKDTree(points).query((flat(every) - mean) @ axes.T)[1]
+    n = len(points)
+    many = np.bincount(near, minlength=n).clip(1)
+    colours = np.stack([np.bincount(near, c, n) / many for c in every.reshape(len(every), -1).T], 1).reshape((n,) + every.shape[1:])
+    time = np.bincount(near, every_h > 0.5, n) / many > 0.5
+    time_, ground = np.flatnonzero(time), np.flatnonzero(~time)
+    if min(len(time_), len(ground)) % 2:                    # an even number, for two groups of them: the least of the time's goes with the ground
+        least = time_[np.argmin(colours[time_, 0].sum((1, 2)))]
+        time_, ground = time_[time_ != least], np.append(ground, least)
+    first = min(len(time_), len(ground))
+    assert first % 2 == 0
+    order = np.concatenate([ground[:first], time_, ground[first:]])
+    np.savez_compressed(PINS_RUNS, heavy=heavy, mean=mean.astype(np.float32), axes=axes.astype(np.float32), points=points[order],
+                        colours=np.floor(colours[order] * 255 + 0.5).astype(np.uint8), first=first, time=len(time_))
+    print("pins: learnt", n, "classes,", len(time_), "the time's, from", first)
+
+
+def pins_ch(w, m):
+    near = pins_near(pins_run((w, m))[0], pins_book())
+    return near.reshape(w, w), np.full((w, w), 0.5, np.float32)
 
 
 def pins_pal(look, mode, v):
-    out = np.zeros((PINS_H + 1, len(v), 3), np.float32)
-    for hb in range(PINS_H):
-        h = (hb + 0.5) / PINS_H
-        if mode > 0:                                        # levelled: every pin near the middle, so the time is gone
-            h = 0.5 + (h - 0.5) * 0.12 + 0.07 * (mode - 2)
-        out[hb] = ramp(look["pin"], np.float32(h))[None, :] * np.minimum(v, 1.15)[:, None] + np.maximum(v - 1.15, 0)[:, None]
-    out[PINS_H] = rgb(look["bed"])[None, :] * v[:, None]
-    return out
+    return pins_book()["colours"][:, mode, look["which"]].astype(np.float32)[:, None, :] / 255.0
 
 
 # --- 6. Nap -----------------------------------------------------------------
@@ -564,25 +814,32 @@ FACES = dict(
                     ("Betta", dict(ground=[(0, (20, 8, 62)), (0.4, (62, 20, 132)), (0.7, (20, 72, 172)), (1, (92, 20, 112))],
                                    figure=[(0, (240, 200, 250)), (0.5, (190, 230, 255)), (1, (255, 210, 235))])),
                 ]),
-    sequins=dict(standby_edge=True, looks_lift=0.6, opens="Black and pearl", groups=(6, 18), grouped="Sequins: by a sequin's lot; the cloth is no group's.", name="Sequins", design=85, ch=sequins_ch, pal=sequins_pal, cats=2 * SEQUINS_B + 1, levels=18, most=2.0, lifts=3,
+    sequins=dict(standby_edge=True, looks_lift=0.6, opens="Black and pearl", groups=(SEQUINS_P, SEQUINS_L), wake=1900,
+                 motion=("Motion on a wrist raise", "Each time you raise your wrist, the light goes once round the sequins and they flash as it passes. Off, they stay still."),
+                 grouped="Sequins: by the bearing a sequin takes its light from.",
+                 name="Sequins", design=85, ch=sequins_ch, pal=sequins_pal, cats=2 * SEQUINS_P, levels=SEQUINS_L, most=1.0, lifts=1,
                  says="Two-sided sequins fill the screen, and the time is the sequins flipped to their other face.",
                  looks=[
-                     ("Midnight and gold", dict(cloth=(4, 5, 12), ground=[(0, (10, 16, 44)), (0.5, (16, 26, 66)), (1, (26, 34, 88))],
-                                                figure=[(0, (190, 142, 62)), (0.5, (232, 190, 96)), (1, (250, 224, 150))])),
-                     ("Rose and silver", dict(cloth=(10, 3, 8), ground=[(0, (120, 14, 62)), (0.5, (160, 24, 84)), (1, (196, 44, 110))],
-                                              figure=[(0, (176, 184, 198)), (0.5, (214, 220, 230)), (1, (240, 242, 248))])),
-                     ("Emerald and champagne", dict(cloth=(2, 8, 5), ground=[(0, (6, 60, 40)), (0.5, (10, 92, 60)), (1, (20, 122, 82))],
-                                                    figure=[(0, (200, 170, 120)), (0.5, (236, 210, 160)), (1, (250, 236, 200))])),
-                     ("Black and pearl", dict(cloth=(3, 3, 4), ground=[(0, (18, 18, 22)), (0.5, (30, 30, 36)), (1, (46, 46, 54))],
+                     ("Midnight and gold", dict(gain=(0.62, 1.35), ground=[(0, (18, 26, 92)), (0.5, (24, 44, 140)), (1, (44, 78, 190))],
+                                                figure=[(0, (214, 132, 34)), (0.5, (246, 180, 66)), (1, (255, 214, 120))])),
+                     ("Rose and silver", dict(gain=(0.72, 1.1), ground=[(0, (150, 6, 66)), (0.5, (196, 16, 92)), (1, (232, 50, 124))],
+                                              figure=[(0, (186, 196, 214)), (0.5, (220, 226, 236)), (1, (246, 248, 252))])),
+                     ("Emerald and champagne", dict(gain=(0.62, 1.25), ground=[(0, (0, 88, 52)), (0.5, (0, 126, 76)), (1, (20, 166, 104))],
+                                                    figure=[(0, (216, 170, 108)), (0.5, (244, 208, 150)), (1, (255, 234, 196))])),
+                     # the ground's flashes silver, not white: white, the time stood out 6.2 to 1 where the first build's did 8.4
+                     ("Black and pearl", dict(gain=(0.42, 1.4), sheen=(0.02, 0.22), pearl=True, ground=[(0, (50, 50, 60)), (0.5, (70, 70, 82)), (1, (112, 114, 128))],
                                               figure=[(0, (255, 176, 204)), (0.33, (172, 220, 255)), (0.66, (182, 255, 204)), (1, (255, 240, 172))])),
                  ]),
-    weave=dict(groups=(8, 8), grouped="Weave: by a thread's sheen.", name="Weave", design=86, ch=weave_ch, pal=weave_pal, cats=2, levels=64, most=1.4, lifts=3,
+    weave=dict(groups=(WEAVE_P, WEAVE_L), edges=EDGES, wake=5600, swell=0.050, standby=weave_still,
+               motion=("Motion on a wrist raise", "Each time you raise your wrist, a slow breeze moves the folds and the time with them. Off, the cloth stays still."),
+               grouped="Weave: by where a thread lies across a fold; the numerals' edges follow them (EDGES).",
+               name="Weave", design=86, ch=weave_ch, pal=weave_pal, cats=2 * WEAVE_P + EDGES // WEAVE_L, levels=WEAVE_L, most=1.0, lifts=1,
                says="Damask in one dye fills the screen, and the time is where the weave runs the other way.",
                looks=[
-                   ("Crimson", dict(warp=(232, 44, 62), weft=(168, 22, 44))),
-                   ("Jade", dict(warp=(40, 190, 140), weft=(30, 160, 120))),
-                   ("Indigo", dict(warp=(84, 122, 236), weft=(40, 62, 168))),
-                   ("Gold", dict(warp=(236, 190, 80), weft=(170, 118, 34))),
+                   ("Crimson", dict(sheen=0.02, gain=(1.05, 1.85), warp=(255, 24, 42), weft=(214, 10, 38))),
+                   ("Jade", dict(gain=(1.3, 1.15), warp=(40, 214, 146), weft=(16, 160, 112))),
+                   ("Indigo", dict(sheen=0.02, gain=(1.5, 1.7), warp=(92, 130, 255), weft=(40, 62, 206))),
+                   ("Gold", dict(sheen=0.02, gain=(1.2, 1.15), warp=(255, 192, 66), weft=(196, 128, 30))),
                ]),
     guilloche=dict(groups=(8, 8), grouped="Guilloché: by which way a facet faces, two bearings a group.", name="Guilloché", design=87, ch=guilloche_ch, pal=guilloche_pal, cats=2 * GUILLOCHE_AZ * 4, levels=1, most=1.0, lifts=1,
                    says="An engine-turned dial fills the screen, and the time is where the cut changes.",
@@ -592,13 +849,15 @@ FACES = dict(
                        ("Salmon", dict(metal=[(0, (20, 8, 6)), (0.35, (122, 60, 48)), (0.7, (228, 152, 130)), (1, (255, 238, 228))])),
                        ("Anthracite", dict(metal=[(0, (2, 2, 3)), (0.35, (34, 36, 40)), (0.7, (112, 116, 124)), (1, (238, 240, 244))])),
                    ]),
-    pins=dict(looks_lift=0.42, groups=(4, 26), grouped="Pins: by how far out a pin stands, the upper half the time's; the bed is no group's.", name="Pins", design=88, ch=pins_ch, pal=pins_pal, cats=PINS_H + 1, levels=26, most=2.0, lifts=3,
+    pins=dict(looks_lift=0.42, depths=PINS_DEPTHS, grouped="Pins: as many of the ground's as the time's; its pins go in and out by depth, not by group.",
+              name="Pins", design=88, ch=pins_ch, pal=pins_pal, cats=PINS_STILL + PINS_MOVING, levels=1, most=1.0, lifts=PINS_DEPTHS, flutter_at=0.72, turn_at=780,
+              motion=("Pins sink and rise", "When the minute changes, and when you press and hold for the next colouring, the pins sink into the bed and the new ones rise. Off, the change is there at once."),
               says="A pinscreen fills the screen, and the time is the pins pushed out, shown by their height alone.",
               looks=[
-                  ("Steel", dict(bed=(3, 3, 5), pin=[(0, (44, 48, 58)), (0.5, (120, 128, 142)), (1, (226, 232, 242))])),
-                  ("Anodised", dict(bed=(4, 2, 8), pin=[(0, (58, 22, 96)), (0.45, (40, 70, 190)), (0.8, (40, 190, 220)), (1, (170, 250, 236))])),
-                  ("Brass", dict(bed=(5, 3, 1), pin=[(0, (54, 38, 10)), (0.5, (152, 112, 40)), (1, (250, 222, 142))])),
-                  ("Ember", dict(bed=(5, 2, 1), pin=[(0, (52, 16, 8)), (0.5, (172, 70, 30)), (1, (255, 192, 132))])),
+                  ("Steel", dict(which=0, bed=(3, 3, 5), pin=[(0, (44, 48, 58)), (0.5, (120, 128, 142)), (1, (226, 232, 242))])),
+                  ("Anodised", dict(which=1, bed=(4, 2, 8), pin=[(0, (58, 22, 96)), (0.45, (40, 70, 190)), (0.8, (40, 190, 220)), (1, (170, 250, 236))])),
+                  ("Brass", dict(which=2, bed=(5, 3, 1), pin=[(0, (54, 38, 10)), (0.5, (152, 112, 40)), (1, (250, 222, 142))])),
+                  ("Ember", dict(which=3, bed=(5, 2, 1), pin=[(0, (52, 16, 8)), (0.5, (172, 70, 30)), (1, (255, 192, 132))])),
               ]),
     nap=dict(groups=(6, 20), grouped="Nap: by a tuft's lot.", settle=3, name="Nap", design=89, ch=nap_ch, pal=nap_pal, cats=2 * NAP_TUFTS, levels=20, most=1.25, lifts=3,
              says="Velvet fills the screen, and the time is the pile brushed against the grain.",
@@ -657,6 +916,20 @@ def special(key, which, mode):
     rest = np.array(core_palette(key, 0, 0)[1:], float) @ weights
     now = np.array(core_palette(key, 0, mode)[1:], float) @ weights
     figure = figure_of(key, face["levels"])(np.repeat(np.arange(face["cats"]), face["levels"]))
+    if face.get("depths") and mode:
+        # a pin going home goes from the time's colour to the ground's, as its light goes: home, nothing says where the time was
+        home = (mode / face["depths"]) ** 2.2
+        def one(v, of, colour, span, lift):
+            lo, hi = np.percentile(of, 3), np.percentile(of, 97)
+            t = float(np.clip((v - lo) / (hi - lo + 1e-9), 0, 1.25)) ** lift
+            return np.array(colour, float) * min(span[0] + (span[1] - span[0]) * t, 1.0)
+        out = [(0, 0, 0)]
+        for i, v in enumerate(now):
+            c = one(v, rest[~figure], ground, dark, face.get("looks_lift", 1.0))
+            if figure[i]:
+                c = c * home + one(v, rest[figure], ink, bright, 1.0) * (1 - home)
+            out.append(tuple(int(min(q, 255) + 0.5) for q in c))
+        return out
     out = [(0, 0, 0)]
     for i, v in enumerate(now):
         zone = rest[figure] if figure[i] else rest[~figure]
@@ -683,6 +956,40 @@ def palette(key, look, mode=0):
     return own + more(key, look, mode, own) if more else own
 
 
+def mixed(a, b, k):
+    """Two colours, `k` of 128 of the way from a to b, in the watch's own whole numbers (Wake.mix)."""
+    return tuple((x * (128 - k) + y * k) >> 7 for x, y in zip(a, b))
+
+
+EDGE_LEVEL = (2, 3, 96)                  # an edge is lit as between these two levels, so many 128ths of the way
+
+
+def edged(key, pal, carried=None):
+    """A palette with its edges' colours (a face's EDGES classes after its groups) made from its groups': an
+    edge outside the numeral has the ground's colour for its phase and one inside the time's, or with
+    `carried` (each edge phase's sway, in 256ths) as much of each as it has been carried over. In the watch's
+    own whole numbers (Wake.edges)."""
+    if not FACES[key].get("edges"):
+        return pal
+    g, n = FACES[key]["groups"]
+    pal = list(pal)
+    lo, hi, k = EDGE_LEVEL
+    mid = [[mixed(pal[1 + (z * g + p) * n + lo], pal[1 + (z * g + p) * n + hi], k) for p in range(g)] for z in (0, 1)]
+    fine = [[], []]
+    for q in range(EDGE_P):
+        x = (2 * q + 1) * 64 * g // EDGE_P - 64 + g * 128
+        for z in (0, 1):
+            fine[z].append(mixed(mid[z][(x >> 7) % g], mid[z][((x >> 7) + 1) % g], x & 127))
+    for e in range(EDGES):
+        lot, q = divmod(e, EDGE_P)
+        inside, goes, half = lot >> 2, (lot >> 1) & 1, lot & 1
+        reach = EDGE_REACH[half + (2 if goes == inside else 0)] * 64
+        d = 0 if carried is None else carried[q]
+        cover = min(max(64 + (reach - d if goes else d - reach), 0), 128)
+        pal[1 + 2 * g * n + e] = mixed(fine[0][q], fine[1][q], cover)
+    return pal
+
+
 def classes_of(key):
     """How many classes a face's palettes have: black, the texture's, and any of the face's own after them."""
     face = FACES[key]
@@ -693,7 +1000,7 @@ def core_palette(key, look, mode=0):
     """The texture's own classes' colours (palette)."""
     face = FACES[key]
     if look >= len(face["looks"]):
-        return special(key, look - len(face["looks"]), mode)
+        return edged(key, special(key, look - len(face["looks"]), mode))
     v = (np.arange(face["levels"], dtype=np.float32) + 0.5) / face["levels"] * face["most"]
     if face["levels"] == 1:
         v = np.ones(1, np.float32)
@@ -713,18 +1020,16 @@ def core_palette(key, look, mode=0):
         # a colour that is dark to the eye at full value (a saturated blue) may also pale a little: `pale`
         # of the way to the same lift channel by channel
         cols[figure] = kept * (1 - pale) + (1 - (1 - c) ** lift) * pale
-    return [(0, 0, 0)] + [tuple(int(c * 255 + 0.5) for c in row) for row in cols]
+    return edged(key, [(0, 0, 0)] + [tuple(int(c * 255 + 0.5) for c in row) for row in cols])
 
 
 # The colourings whose time was too dim as first drawn, and how far its classes are lifted (palette). The
 # owner, of Weave on his wrist (2026-12-18): "It's also very dim". A lift is a number, or (a lift, how far
 # toward white it may pale). Measured then as the eye weighs light
-# (0 to 1): Weave's crimson time 0.07, Nap's wine and midnight 0.07, where Scales' are 0.45. Each is lifted
+# (0 to 1): Weave's crimson time 0.07 (it is lit another way since 2026-12-22, and needs no lift), Nap's wine and midnight 0.07, where Scales' are 0.45. Each is lifted
 # in value with its hue kept, as far as its colour allows (a saturated red or blue is dark to the eye at
 # full value); designs/gen_texturepro.py's legible() holds the Pros' readings to what follows.
 LIFTS = {
-    ("weave", "Crimson"): 2.0,            # its value lifted, its hue kept
-    ("weave", "Indigo"): 1.8,
     ("guilloche", "Blue enamel"): 1.4,
     ("guilloche", "Anthracite"): 1.4,
     ("nap", "Teal"): 1.6,
@@ -788,11 +1093,13 @@ def figure_of(key, levels):
     """Which categories are the time's, for standby: a class's category is the time's when it is one."""
     face = FACES[key]
     if key in ("scales", "sequins", "nap", "guilloche"):
-        half = (face["cats"] - (1 if key == "sequins" else 0)) // 2
+        half = face["cats"] // 2
         return lambda cat: (cat >= half) & (cat < 2 * half)
-    if key == "weave":
-        return lambda cat: cat == 1
-    return lambda cat: (cat >= PINS_H // 2) & (cat < PINS_H)   # pins: the upper half of the way out
+    if key == "weave":                                       # and the edges inside the numerals at rest, the second half of them
+        half = 2 * WEAVE_P + EDGES // WEAVE_L // 2
+        return lambda cat: ((cat >= WEAVE_P) & (cat < 2 * WEAVE_P)) | (cat >= half)
+    first, time = int(pins_book()["first"]), int(pins_book()["time"])       # pins: those mostly of a pin more than half way out
+    return lambda cat: (cat >= first) & (cat < first + time)
 
 
 def pictures(key, w, pool=None):
@@ -822,6 +1129,8 @@ def pictures(key, w, pool=None):
             mine = own[p][d]
             near = ndi.gaussian_filter(lum_of[a] * mine, 5.0 * w / 454.0) / (ndi.gaussian_filter(mine.astype(float), 5.0 * w / 454.0) + 1e-6)
             light = lum_of[a] / (near + 0.02) + 1e-4 * np.random.default_rng(d).random(a.shape)    # for its neighbourhood; ties broken, the same each run
+            if face.get("standby"):
+                light = memo(("standby", key, w), lambda: face["standby"](w))[y0:y1, x0:x1] + 1e-4 * np.random.default_rng(d).random(a.shape)
             if not mine.any():
                 standby[p][d] = np.zeros(a.shape, np.uint8)
                 continue
@@ -864,7 +1173,12 @@ def check(key, w, ground, awake):
         whole = classes(key, w, digits).astype(int)
         made = compose(w, ground, awake, digits).astype(int)
         differ = whole != made
-        if not differ.any():
+        if differ.mean() < 1e-4:                            # a dozen pixels where a digit's shadow falls in the next one's box
+            continue
+        if face.get("depths"):
+            rest = np.array(palette(key, 0), int)
+            off = np.abs(rest[whole[differ]] - rest[made[differ]]).max(1)
+            assert differ.mean() < 0.004 and np.percentile(off, 90) < 40, f"{key} at {w}, {hour}:{minute:02d}: the patches do not join"
             continue
         cat_w, cat_m = (whole[differ] - 1) // face["levels"], (made[differ] - 1) // face["levels"]
         step = np.abs(whole[differ] - made[differ])
@@ -883,7 +1197,39 @@ SPREAD, EACH = 65, 35                    # the groups start over this much of it
 TURN = 720                               # ms a changed digit takes (TextureView.TURN)
 
 
+SINK_DOWN, SINK_HOME, SINK_UP = 450, 100, 600          # ms: the pins sink, are home, and rise (Sink.mc)
+
+
+def sink_depth(t):
+    """How far home the pins are `t` ms into a change, in 1024ths (Sink.depth): let go, home, and pushed out quick and settling."""
+    if t <= 0 or t >= SINK_DOWN + SINK_HOME + SINK_UP:
+        return 0
+    if t < SINK_DOWN:
+        x = t / SINK_DOWN
+        return int(1024 * x * x * (3 - 2 * x) + 0.5)
+    if t < SINK_DOWN + SINK_HOME:
+        return 1024
+    x = (t - SINK_DOWN - SINK_HOME) / SINK_UP
+    return int(1024 * (1 - x) * (1 - x) * (1 + 2 * x) + 0.5)
+
+
+def sink_palette(key, old, new, t):
+    """The palette `t` ms into the pins' going home in the colouring `old` and coming out in `new`, as the watch has
+    it: every class's run read at the depth, and the one colouring blended into the other while they are home."""
+    depths = FACES[key]["depths"]
+    if SINK_DOWN <= t < SINK_DOWN + SINK_HOME:
+        a, b, k = palette(key, old, depths), palette(key, new, depths), (t - SINK_DOWN) * 128 // SINK_HOME
+    else:
+        x = sink_depth(t) * depths // 8                     # 128ths of a step
+        i = min(x >> 7, depths - 1)
+        look = old if t < SINK_DOWN else new
+        a, b, k = palette(key, look, i), palette(key, look, i + 1), x - (i << 7)
+    return [mixed(p, q, k) for p, q in zip(a, b)]
+
+
 def flutter_lasts(key):
+    if FACES[key].get("depths"):
+        return SINK_DOWN + SINK_HOME + SINK_UP
     return FLUTTER + (FACES[key].get("settle", 1) - 1) * 270
 
 
@@ -891,6 +1237,8 @@ def flutter_palette(key, old, new, t):
     """The palette `t` ms into a flutter from the colouring `old` to `new`, as the watch has it: each group
     as far over as it is by now, by way of the new colouring's first flutter palette, in the watch's own
     whole numbers (TextureView.drawFlutter and blend)."""
+    if FACES[key].get("depths"):
+        return sink_palette(key, old, new, t)
     g, n = groups(key)
     total = flutter_lasts(key)
     frm, rest, lit = palette(key, old), palette(key, new), palette(key, new, 1)
@@ -926,8 +1274,9 @@ def flutter_palette(key, old, new, t):
             blend(a, b, 1 + grp * n, n, k)
             blend(a, b, 1 + g * n + grp * n, n, k)
         else:
-            blend(a, b, 1 + 2 * g * n, len(work) - 1 - 2 * g * n, k)
-    return work
+            first = 1 + 2 * g * n + FACES[key].get("edges", 0)
+            blend(a, b, first, len(work) - first, k)
+    return edged(key, work)
 
 
 def flutter(key, idx, w, old, new, t, press=PRESS):
@@ -939,6 +1288,8 @@ def turn_palette(key, look, t):
     """The palette a changed digit's box is drawn in `t` ms into its change, and whether the new patch is
     in the bitmap yet: the time's groups turned away one after another (lit on the way, then as the
     ground has them), and back the other way round."""
+    if FACES[key].get("depths"):
+        return sink_palette(key, look, look, t), t >= SINK_DOWN + SINK_HOME // 2
     g, n = groups(key)
     turn, rest, lit = list(palette(key, look)), palette(key, look), palette(key, look, 1)
     figure, ground = 1 + g * n, 1
@@ -958,14 +1309,45 @@ def turn_palette(key, look, t):
                 turn[figure + grp * n:figure + (grp + 1) * n] = lit[figure + grp * n:figure + (grp + 1) * n]
             if j > 0:
                 turn[figure + (grp + 1) * n:figure + (grp + 2) * n] = rest[figure + (grp + 1) * n:figure + (grp + 2) * n]
-    return turn, swapped
+    return edged(key, turn), swapped
+
+
+def wake_palette(key, look, t):
+    """The palette `t` ms into a wake's motion, as the watch has it (Wake.frame): every group in the colours
+    of the group so far before it, once round over the whole of it, so it ends as it began. Sequins: the light
+    goes round, and each sequin flashes as it passes. Weave: the folds go one fold across the cloth, drawn up
+    a little on the way (swell), and the numerals' edges sway with them."""
+    face = FACES[key]
+    rest = palette(key, look)
+    lasts = face["wake"]
+    if t >= lasts:
+        return rest
+    g, n = groups(key)
+    x = t / lasts
+    far = 0.55 * (x - np.sin(2 * np.pi * x) / (2 * np.pi)) + 0.45 * x * x * (3 - 2 * x)      # no start or stop to be seen in it
+    swell = float(smooth(0.0, 0.30, x) * (1 - smooth(0.66, 1.0, x)))
+    up = face.get("swell", 0.0) * swell
+    work = list(rest)
+    for p in range(g):
+        at = p / g - far
+        at = int(np.floor((at + up * np.sin(2 * np.pi * at)) * g * 128 + 0.5)) + 2 * g * 128
+        i, k = (at >> 7) % g, at & 127
+        for z in (0, 1):
+            for c in range(n):
+                work[1 + (z * g + p) * n + c] = mixed(rest[1 + (z * g + i) * n + c], rest[1 + (z * g + (i + 1) % g) * n + c], k)
+    carried = []
+    for q in range(EDGE_P if face.get("edges") else 0):
+        at = (q + 0.5) / EDGE_P - far
+        at = at + up * np.sin(2 * np.pi * (at - 0.5 / g))
+        carried.append(int(np.floor(256 * swell * np.sin(2 * np.pi * at + 0.3) + 0.5)))
+    return edged(key, work, carried)
 
 
 # --- the apps ---------------------------------------------------------------
 
 NOTE = "Generated by designs/gen_texture.py; regenerate, don't edit."
 INSTALLED = "// Installed by designs/gen_texture.py from designs/texture/mc/%s; change it there, never in an app.\n"
-TEMPLATES = ["TextureApp.mc", "TextureDelegate.mc", "TextureView.mc", "Looks.mc", "Rings.mc", "Sample.mc"]
+TEMPLATES = ["TextureApp.mc", "TextureDelegate.mc", "TextureView.mc", "Wake.mc", "Sink.mc", "Looks.mc", "Rings.mc", "Sample.mc"]
 # Lib.Look's looks: (string, the phone list's name, Lib.Look's number), in the order a hold steps through them
 LOOK_NAMES = [("Yours", "Your colouring below", 0), ("Bright", "High visibility, orange", 1), ("BrightBlue", "High visibility, blue", 4),
               ("BrightGreen", "High visibility, green", 5), ("Low", "Low light", 2), ("Daily", "A new colouring each day", 3)]
@@ -975,6 +1357,12 @@ SHOTS = [("sample", "restshot", "12:38 at rest, as set"),
          ("sample-flutter", "fluttershot", "12:38, part way through a flutter from the colouring it opens in to the next"),
          ("sample-alone", "aloneshot", "9:07 on a 12-hour watch, the hour alone, in the third colouring"),
          ("sample-turn", "turnshot", "12:40 in the colouring it opens in, its minutes' digits part way through turning from 12:39's")]
+# A face with a motion at a wake has these too: three moments of it held still, and the motion over and over,
+# for its frames and its log
+WAKE_AT = (0.30, 0.50, 0.70)
+WAKE_SHOTS = [(f"sample-wake{i + 1}", f"wakeshot{i + 1}", f"12:38, {round(x * 100)} hundredths into the motion at a wake") for i, x in enumerate(WAKE_AT)] + [
+              ("sample-motion", "motionshot", "12:38 with the motion at a wake over and over")]
+SINK_SHOTS = [("sample-motion", "motionshot", "a minute that changes every two seconds, 12:38 and 12:39 turn about")]
 PLACE_AT = {p: i for i, p in enumerate(POSITIONS)}
 
 
@@ -999,18 +1387,38 @@ def groups(key):
     classes are the ground's and the second the time's, a group's in the same order in both, so a group
     of the time's can be shown as the ground has it. Checked against which categories are the time's."""
     face = FACES[key]
-    g, n = face["groups"]
+    g, n = face.get("groups") or (2, int(pins_book()["first"]) // 2)
     cats = np.repeat(np.arange(face["cats"]), face["levels"])
     figure = figure_of(free_of(key), face["levels"])(cats)
     assert 2 * g * n <= len(cats) and not figure[:g * n].any() and figure[g * n:2 * g * n].all(), key
     return g, n
 
 
+def shots_of(key):
+    face = FACES[key]
+    return SHOTS + (WAKE_SHOTS if face.get("wake") else SINK_SHOTS if face.get("depths") else []) + list(face.get("shots", []))
+
+
+def wake_pages(key):
+    """Sample.mc's pages of a face's motion at a wake; none for a face that has none."""
+    if FACES[key].get("depths"):
+        return ("// and an eighth: -3, a minute that changes every two seconds, this one and the next turn about\n(:sample, :motionshot)\nmodule Sample {\n"
+                "    const PAGE = [12, 38, false, false, -1, -1, -1, -3] as Array<Number or Boolean>;\n}\n")
+    lasts = FACES[key].get("wake", 0)
+    if not lasts:
+        return ""
+    rows = [(f"wakeshot{i + 1}", round(x * lasts)) for i, x in enumerate(WAKE_AT)] + [("motionshot", -2)]
+    return "// and an eighth: ms into the motion at a wake (-2: over and over, as a wake has it)\n" + "".join(
+        f"(:sample, :{tag})\nmodule Sample {{\n    const PAGE = [12, 38, false, false, -1, -1, -1, {at}] as Array<Number or Boolean>;\n}}\n" for tag, at in rows)
+
+
 def fill(text, key):
     face = FACES[key]
     out = (text.replace("@NAME@", face["name"]).replace("@DESIGN@", str(face["design"])).replace("@SAYS@", face["says"])
-           .replace("@FLUTTER_AT@", str(int(0.55 * flutter_lasts(free_of(key)))))       # past halfway: a frame mid-change read as a glitch
-           .replace("@VIEW@", face.get("view", "TextureView")).replace("@READS@", face.get("reads", ": no readings.")))
+           .replace("@FLUTTER_AT@", str(int(face.get("flutter_at", 0.55) * flutter_lasts(free_of(key)))))       # past halfway: a frame mid-change read as a glitch
+           .replace("@TURN_AT@", str(face.get("turn_at", 560)))
+           .replace("@VIEW@", face.get("view", "TextureView")).replace("@READS@", face.get("reads", ": no readings."))
+           .replace("@WAKE_PAGES@\n", wake_pages(key)))
     assert not re.search(r"@[A-Z_]+@", out), "a place left unfilled"
     return out
 
@@ -1052,6 +1460,13 @@ module Face {{
     const FIGURE = {1 + groups(key)[0] * groups(key)[1]};
     // How long the face's flutter is: each one over 1 makes it 270 ms longer (Nap's ruffle)
     const SETTLE = {face.get('settle', 1)};
+    // The motion at a wake (Wake.mc): how long it takes, ms (0: none); how far a fold is drawn up on its way, in
+    // thousandths of a fold; and the classes after the groups' that are a numeral's edges, which sway (0: none)
+    const WAKE = {face.get('wake', 0)};
+    const SWELL = {round(1000 * face.get('swell', 0))};
+    const EDGES = {face.get('edges', 0)};
+    // The steps from a pin out to a pin home (Sink.mc), each a colouring's palette in lifts; 0 on a face whose changes go by the groups
+    const DEPTHS = {face.get('depths', 0)};
 
     const WIDTHS = {WIDTHS} as Array<Number>;
 
@@ -1130,6 +1545,13 @@ def describe(key):
                         "         colouring: the same choices as Colouring in the phone app's settings (resources/settings)\n"
                         "         and in the menu on the watch (source/Choices.mc). Whichever was changed last is what the\n"
                         "         face shows (Looks).@MORE@ -->\n")
+    if face.get("motion"):
+        # the owner, 2026-12-21, of the motion at a wake: "i think we'd want sequins to be optional, the animation,
+        # probably the same for weave"
+        d["strings"] += [("MotionTitle", face["motion"][0]), ("MotionPrompt", face["motion"][1]), ("MotionOn", "On"), ("MotionOff", "Off")]
+        d["props"] += [("The pins going in and out for a change (Sink.mc): 1 on, 0 off" if face.get("depths") else "The motion as you raise your wrist (Wake.mc): 1 on, 0 off", "Motion", 1)]
+        d["lists"] += [("Motion", "MotionTitle", [(1, "MotionOn"), (0, "MotionOff")], "MotionPrompt")]
+        d["menu"] += [("MotionTitle", "Motion", ["MotionOn", "MotionOff"], [1, 0])]
     if face.get("more"):
         face["more"](d)
     d["editor_note"] = d["editor_note"].replace("@MORE@", "")
@@ -1243,7 +1665,7 @@ def launcher(key):
 
 def jungles(key):
     out = {}
-    shots = SHOTS + list(FACES[key].get("shots", []))
+    shots = shots_of(key)
     tags = [t for _, t, _ in shots]
     lines = "\n".join(f"#   {n}.jungle: {says}" for n, _, says in shots)
     out["monkey.jungle"] = f"""project.manifest = manifest.xml
@@ -1380,6 +1802,9 @@ def write_pictures(key, w, ground, awake, standby, worst):
 
 def main(args=None):
     args = sys.argv[1:] if args is None else args
+    if "--learn" in args:                                   # Pins' classes, after a change to its drawing or a colouring
+        pins_learn()
+        return
     keys = [a for a in args if a in FACES] or list(FACES)
     widths = [int(a[2:]) for a in args if a[:2] == "--" and a[2:].isdigit()] or WIDTHS
     for key in keys:

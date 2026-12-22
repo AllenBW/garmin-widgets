@@ -15,4 +15,8 @@
     <string id="Colour1">Anodised</string>
     <string id="Colour2">Brass</string>
     <string id="Colour3">Ember</string>
+    <string id="MotionTitle">Pins sink and rise</string>
+    <string id="MotionPrompt">When the minute changes, and when you press and hold for the next colouring, the pins sink into the bed and the new ones rise. Off, the change is there at once.</string>
+    <string id="MotionOn">On</string>
+    <string id="MotionOff">Off</string>
 </strings>

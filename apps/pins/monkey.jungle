@@ -15,6 +15,7 @@ base.Lib.annotations = aod;look;watchmenu;timing;motion
 #   sample-flutter.jungle: 12:38, part way through a flutter from the colouring it opens in to the next
 #   sample-alone.jungle: 9:07 on a 12-hour watch, the hour alone, in the third colouring
 #   sample-turn.jungle: 12:40 in the colouring it opens in, its minutes' digits part way through turning from 12:39's
+#   sample-motion.jungle: a minute that changes every two seconds, 12:38 and 12:39 turn about
 #     CIQ_JUNGLE="monkey.jungle;sample.jungle" scripts/build.sh pins <device>
 # Normal builds leave the samples out.
-base.excludeAnnotations = sample;restshot;standbyshot;fluttershot;aloneshot;turnshot
+base.excludeAnnotations = sample;restshot;standbyshot;fluttershot;aloneshot;turnshot;motionshot

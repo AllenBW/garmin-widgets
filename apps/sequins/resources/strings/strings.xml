@@ -15,4 +15,8 @@
     <string id="Colour1">Rose and silver</string>
     <string id="Colour2">Emerald and champagne</string>
     <string id="Colour3">Black and pearl</string>
+    <string id="MotionTitle">Motion on a wrist raise</string>
+    <string id="MotionPrompt">Each time you raise your wrist, the light goes once round the sequins and they flash as it passes. Off, they stay still.</string>
+    <string id="MotionOn">On</string>
+    <string id="MotionOff">Off</string>
 </strings>

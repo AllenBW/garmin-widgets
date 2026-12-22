@@ -3,25 +3,32 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 // Pins's own numbers and pictures (TextureView draws them): the
-// colourings, the palettes' size (black, then 9 categories at 26 levels of
+// colourings, the palettes' size (black, then 240 categories at 1 level of
 // light each), the flutter, and where each place's patch goes at each width.
 module Face {
 
     const LOOKS = 4;                // the colourings
     const OPENS = 0;                // and the one the face opens in
     const PALETTES = 8;             // and after them the looks: high visibility in orange, blue and green, low light (Looks)
-    const CLASSES = 235;
-    const LIFTS = 3;               // a colouring's flutter palettes
+    const CLASSES = 241;
+    const LIFTS = 8;               // a colouring's flutter palettes
 
     // The classes in groups, for whatever moves (TextureView): GROUPS groups of GROUP classes each, once
     // as the ground has them (from GROUND) and once as the time has them (from FIGURE), a group's classes
-    // in the same order in both; what follows is no group's. Pins: by how far out a pin stands, the upper half the time's; the bed is no group's.
-    const GROUPS = 4;
-    const GROUP = 26;
+    // in the same order in both; what follows is no group's. Pins: as many of the ground's as the time's; its pins go in and out by depth, not by group.
+    const GROUPS = 2;
+    const GROUP = 30;
     const GROUND = 1;
-    const FIGURE = 105;
+    const FIGURE = 61;
     // How long the face's flutter is: each one over 1 makes it 270 ms longer (Nap's ruffle)
     const SETTLE = 1;
+    // The motion at a wake (Wake.mc): how long it takes, ms (0: none); how far a fold is drawn up on its way, in
+    // thousandths of a fold; and the classes after the groups' that are a numeral's edges, which sway (0: none)
+    const WAKE = 0;
+    const SWELL = 0;
+    const EDGES = 0;
+    // The steps from a pin out to a pin home (Sink.mc), each a colouring's palette in lifts; 0 on a face whose changes go by the groups
+    const DEPTHS = 8;
 
     const WIDTHS = [360, 390, 416, 454, 466] as Array<Number>;
 

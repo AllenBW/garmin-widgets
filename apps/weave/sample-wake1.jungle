@@ -1,0 +1,3 @@
+# The sample build (12:38, 30 hundredths into the motion at a wake):
+#   CIQ_JUNGLE="monkey.jungle;sample-wake1.jungle" scripts/build.sh weave <device>
+base.excludeAnnotations = live;restshot;standbyshot;fluttershot;aloneshot;turnshot;wakeshot2;wakeshot3;motionshot

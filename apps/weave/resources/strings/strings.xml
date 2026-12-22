@@ -15,4 +15,8 @@
     <string id="Colour1">Jade</string>
     <string id="Colour2">Indigo</string>
     <string id="Colour3">Gold</string>
+    <string id="MotionTitle">Motion on a wrist raise</string>
+    <string id="MotionPrompt">Each time you raise your wrist, a slow breeze moves the folds and the time with them. Off, the cloth stays still.</string>
+    <string id="MotionOn">On</string>
+    <string id="MotionOff">Off</string>
 </strings>

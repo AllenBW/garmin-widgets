@@ -9,7 +9,8 @@ module Choices {
     function entries() as Array<Lib.WatchMenu.Entry> {
         return [
             [load(Rez.Strings.LookTitle), null, strings([Rez.Strings.LookYours, Rez.Strings.LookBright, Rez.Strings.LookBrightBlue, Rez.Strings.LookBrightGreen, Rez.Strings.LookLow, Rez.Strings.LookDaily] as Array<ResourceId>), [0, 1, 4, 5, 2, 3] as Array<Number>],
-            [load(Rez.Strings.ColourTitle), "Colour", strings([Rez.Strings.Colour0, Rez.Strings.Colour1, Rez.Strings.Colour2, Rez.Strings.Colour3] as Array<ResourceId>), [0, 1, 2, 3] as Array<Number>]
+            [load(Rez.Strings.ColourTitle), "Colour", strings([Rez.Strings.Colour0, Rez.Strings.Colour1, Rez.Strings.Colour2, Rez.Strings.Colour3] as Array<ResourceId>), [0, 1, 2, 3] as Array<Number>],
+            [load(Rez.Strings.MotionTitle), "Motion", strings([Rez.Strings.MotionOn, Rez.Strings.MotionOff] as Array<ResourceId>), [1, 0] as Array<Number>]
         ] as Array<Lib.WatchMenu.Entry>;
     }
 
