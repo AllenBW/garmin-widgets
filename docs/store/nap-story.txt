@@ -37,7 +37,7 @@
     It moves the way the texture would
     a hold for the next colouring; a minute turns the numeral over
     Teal, as it comes
-    a hold: a ruffle goes through the pile
+    a hold: the next colouring, in broad bands
     a minute: the new numeral is brushed in
     always-on: the time's brightest points
 6-small
@@ -60,4 +60,4 @@ strip
 settings
     Look; Colouring
 pictures
-    eae4ad2b43d638ae
+    ec55946d5326d03e

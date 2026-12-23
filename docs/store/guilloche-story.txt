@@ -60,4 +60,4 @@ strip
 settings
     Look; Colouring
 pictures
-    fc0eebb18ca20b25
+    7b36a9c8f85720cf
