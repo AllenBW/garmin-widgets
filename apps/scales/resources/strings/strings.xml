@@ -15,4 +15,8 @@
     <string id="Colour1">Koi</string>
     <string id="Colour2">Arowana</string>
     <string id="Colour3">Betta</string>
+    <string id="MotionTitle">Motion on a wrist raise</string>
+    <string id="MotionPrompt">Each time you raise your wrist, a soft band of light runs down the scales. Off, they stay still.</string>
+    <string id="MotionOn">On</string>
+    <string id="MotionOff">Off</string>
 </strings>

@@ -1292,7 +1292,9 @@ The time in fish scales: overlapping scales fill the screen, and the time is the
 
 If you appreciate the art, please consider Scales Pro ($2.49) to support me. It adds four readings set into the scales: https://allenbw.github.io/garmin/texturepro
 
-Press and hold the face and the scales go over to the next colouring a few at a time, by the way they lie, each catching the light as it turns. When a minute passes, the scales of the old numeral turn away and the new numeral's turn in.
+Press and hold the face and the next colouring comes down the fish, scale after scale, each catching the light as it turns. When a minute passes, the scales of the old numeral turn away and the new numeral's turn in.
+
+Each time you raise your wrist, a soft band of light runs down the scales, then lies still. Motion on a wrist raise, in the settings, turns it off.
 
 To change the look, press and hold the face. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
 
@@ -1311,7 +1313,9 @@ The readings are not printed over the texture. Every figure, letter and icon of 
 
 Overlapping scales fill the screen, and the time is the scales turned to the light. Nothing is printed on top: the time and the readings are the texture's own elements. Four colourings: Koi, Mackerel, Arowana and Betta; it opens in Koi.
 
-Press and hold the face away from the readings and the scales go over to the next colouring a few at a time, by the way they lie, each catching the light as it turns. When a minute passes, the scales of the old numeral turn away and the new numeral's turn in.
+Press and hold the face away from the readings and the next colouring comes down the fish, scale after scale, each catching the light as it turns. When a minute passes, the scales of the old numeral turn away and the new numeral's turn in.
+
+Each time you raise your wrist, a soft band of light runs down the scales, then lies still. Motion on a wrist raise, in the settings, turns it off. The readings hold still all the while.
 
 To change the look, press and hold the face away from the readings. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
 
@@ -1326,6 +1330,8 @@ The time in two-sided sequins: sequins fill the screen, and the time is the sequ
 Enjoying the sparkle? Sequins Pro ($2.49) is how to support me, with four readings in the sequins: https://allenbw.github.io/garmin/texturepro
 
 Press and hold the face and the sequins go over to the next colouring in handfuls, each glinting as it flips. When a minute passes, the sequins of the old numeral flip away and the new numeral's flip in.
+
+Each time you raise your wrist, the light goes slowly once round the sequins, each flashing as it comes, then rests. Motion on a wrist raise, in the settings, turns it off.
 
 To change the look, press and hold the face. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
 
@@ -1345,6 +1351,8 @@ The readings are not printed over the texture. Every figure, letter and icon of 
 Sequins fill the screen, and the time is the sequins flipped to their other face. Nothing is printed on top: the time and the readings are the texture's own elements. Four colourings: Black and pearl, Midnight and gold, Rose and silver, and Emerald and champagne; it opens in Black and pearl.
 
 Press and hold the face away from the readings and the sequins go over to the next colouring in handfuls, each glinting as it flips. When a minute passes, the sequins of the old numeral flip away and the new numeral's flip in.
+
+Each time you raise your wrist, the light goes slowly once round the sequins, each flashing as it comes, then rests. Motion on a wrist raise, in the settings, turns it off. The readings hold still all the while.
 
 To change the look, press and hold the face away from the readings. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- Scales: the ground and the time, in its first colouring -->
-  <circle cx="32" cy="32" r="30" fill="#EF541C"/>
-  <rect x="17" y="18" width="12" height="28" rx="3" fill="#C8C6C1"/>
-  <rect x="35" y="18" width="12" height="28" rx="3" fill="#C8C6C1"/>
+  <circle cx="32" cy="32" r="30" fill="#7E2510"/>
+  <rect x="17" y="18" width="12" height="28" rx="3" fill="#CCC8BF"/>
+  <rect x="35" y="18" width="12" height="28" rx="3" fill="#CCC8BF"/>
 </svg>

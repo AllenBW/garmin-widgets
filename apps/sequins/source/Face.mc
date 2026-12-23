@@ -24,9 +24,13 @@ module Face {
     const SETTLE = 1;
     // The motion at a wake (Wake.mc): how long it takes, ms (0: none); how far a fold is drawn up on its way, in
     // thousandths of a fold; and the classes after the groups' that are a numeral's edges, which sway (0: none)
-    const WAKE = 1900;
+    const WAKE = 5600;
     const SWELL = 0;
     const EDGES = 0;
+    // 1 where the light goes round at one speed between a slow start and a slow stop (Wake.steady)
+    const STEADY = 1;
+    // The group the light is brightest at, on a face whose motion is a band of that light going over it (Wake.band); -1 on one whose light turns
+    const BAND = -1;
     // The steps from a pin out to a pin home (Sink.mc), each a colouring's palette in lifts; 0 on a face whose changes go by the groups
     const DEPTHS = 0;
 

@@ -27,6 +27,10 @@ module Face {
     const WAKE = 0;
     const SWELL = 0;
     const EDGES = 0;
+    // 1 where the light goes round at one speed between a slow start and a slow stop (Wake.steady)
+    const STEADY = 0;
+    // The group the light is brightest at, on a face whose motion is a band of that light going over it (Wake.band); -1 on one whose light turns
+    const BAND = -1;
     // The steps from a pin out to a pin home (Sink.mc), each a colouring's palette in lifts; 0 on a face whose changes go by the groups
     const DEPTHS = 8;
 

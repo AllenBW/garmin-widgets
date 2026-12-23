@@ -68,11 +68,11 @@
     Low light: warm and dim, for a dark room
 5-day
     It moves the way the texture would
-    a hold for the next colouring; a minute turns the numeral over
+    as you raise your wrist, and at a hold for the next colouring
     Koi, as it comes
-    a hold: the scales go over, a few at a time
-    a minute: the new numeral's scales turn in
-    always-on: the time's brightest points
+    a hold: the next colouring comes down the fish
+    raise your wrist: a soft light runs down
+    always-on: the lip of every scale
 6-small
     And the rest
     The readings are the texture too, on a patch of it dimmed: never brighter than the time
@@ -91,6 +91,6 @@ hero
 strip
     1-key 5-day 2-yours 4-looks 3-slots
 settings
-    Look; Colouring; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
+    Look; Colouring; Motion on a wrist raise; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
 pictures
-    a0357c037893ba1c
+    4e536e8d734787c9

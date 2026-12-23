@@ -17,7 +17,7 @@ module Sample {
 }
 (:sample, :fluttershot)
 module Sample {
-    const PAGE = [12, 38, false, false, 495, -1] as Array<Number or Boolean>;
+    const PAGE = [12, 38, false, false, 324, -1] as Array<Number or Boolean>;
 }
 (:sample, :aloneshot)
 module Sample {
@@ -30,15 +30,15 @@ module Sample {
 // and an eighth: ms into the motion at a wake (-2: over and over, as a wake has it)
 (:sample, :wakeshot1)
 module Sample {
-    const PAGE = [12, 38, false, false, -1, -1, -1, 570] as Array<Number or Boolean>;
+    const PAGE = [12, 38, false, false, -1, -1, -1, 1680] as Array<Number or Boolean>;
 }
 (:sample, :wakeshot2)
 module Sample {
-    const PAGE = [12, 38, false, false, -1, -1, -1, 950] as Array<Number or Boolean>;
+    const PAGE = [12, 38, false, false, -1, -1, -1, 2800] as Array<Number or Boolean>;
 }
 (:sample, :wakeshot3)
 module Sample {
-    const PAGE = [12, 38, false, false, -1, -1, -1, 1330] as Array<Number or Boolean>;
+    const PAGE = [12, 38, false, false, -1, -1, -1, 3920] as Array<Number or Boolean>;
 }
 (:sample, :motionshot)
 module Sample {

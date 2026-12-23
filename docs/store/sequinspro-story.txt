@@ -68,10 +68,10 @@
     Low light: warm and dim, for a dark room
 5-day
     It moves the way the texture would
-    a hold for the next colouring; a minute turns the numeral over
+    as you raise your wrist, and at a hold for the next colouring
     Black and pearl, as it comes
     a hold: the sequins go over in handfuls
-    a minute: the new numeral's sequins flip in
+    raise your wrist: the light goes round
     always-on: the outline and brightest sequins
 6-small
     And the rest
@@ -91,6 +91,6 @@ hero
 strip
     1-key 5-day 2-yours 4-looks 3-slots
 settings
-    Look; Colouring; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
+    Look; Colouring; Motion on a wrist raise; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
 pictures
-    58981dbd5eb82a0f
+    f151d14068425485

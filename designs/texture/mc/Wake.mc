@@ -3,7 +3,7 @@ import Toybox.Math;
 
 // The motion as you raise your wrist, for the faces that have one
 // (Face.WAKE): Sequins' light goes once round and each sequin flashes as it
-// passes; Weave's folds go one fold across the cloth and the numerals' edges
+// comes to it (STEADY); Weave's folds go one fold across the cloth and the numerals' edges
 // sway with them. (The owner, of the study's clips, 2026-12-22: "the number
 // don't follow the rustle enough, also it goes too fast"; then of two slower
 // speeds, "5.6 seconds".)
@@ -20,6 +20,10 @@ import Toybox.Math;
 // cloth must be carried to bring the edge past it, and the palette gives it
 // the ground's colour or the time's, or some of each as the edge goes over.
 //
+// Scales' is a band of light instead (Face.BAND, band): its groups are how far
+// down the fish a scale lies, the light at rest stays where it is, and the
+// band goes over it, so the time is never dimmer than at rest.
+//
 // designs/gen_texture.py's wake_palette and edged are the same sums in Python:
 // what the design is judged by. Apart from any drawing, so the tests can feed it.
 module Wake {
@@ -29,10 +33,35 @@ module Wake {
     const LEVEL = 2;                     // an edge is lit as between this level and the next, 96 of 128 of the way
     const REACH = 64;                    // the least and the most an edge must be carried, in 256ths of the sway: this and three of it
 
+    const WIDE = 0.08;                   // a band's half width, of the circle
+
     // How far round it is `x` of the way through (0 to 1): from nothing to
     // nothing, so no start or stop is seen in it
     function far(x as Float) as Float {
+        if (Face.STEADY == 1) {
+            return steady(x);
+        }
         return (0.55 * (x - Math.sin(TURN * x) / TURN) + 0.45 * x * x * (3.0 - 2.0 * x)).toFloat();
+    }
+
+    // The same for a light that gathers its speed, goes at one speed and loses
+    // it (Sequins, as in the owner's video: smooth, with no start or stop to
+    // be felt). The speed is a smooth step up over the first UP of it and down
+    // over the last DOWN, so this is that step's sum
+    const UP = 0.18;
+    const DOWN = 0.26;
+
+    function steady(x as Float) as Float {
+        var v = 1.0 / (1.0 - (UP + DOWN) / 2);
+        if (x < UP) {
+            var u = x / UP;
+            return (v * UP * u * u * u * (1.0 - u / 2)).toFloat();
+        }
+        if (x > 1.0 - DOWN) {
+            var u = (1.0 - x) / DOWN;
+            return (1.0 - v * DOWN * u * u * u * (1.0 - u / 2)).toFloat();
+        }
+        return (v * (x - UP / 2)).toFloat();
     }
 
     function smooth(a as Float, b as Float, x as Float) as Float {
@@ -66,6 +95,10 @@ module Wake {
         var g = Face.GROUPS;
         var n = Face.GROUP;
         var x = t.toFloat() / Face.WAKE;
+        if (Face.BAND >= 0) {
+            band(to, rest, x);
+            return;
+        }
         var on = far(x);
         var strong = swell(x);
         var up = Face.SWELL * strong / 1000.0;
@@ -86,6 +119,22 @@ module Wake {
                 carried[q] = (256 * strong * Math.sin(TURN * at + 0.3) + 256.5).toNumber() - 256;
             }
             edges(to, carried);
+        }
+    }
+
+    // The palette `x` of the way through a band's going over (0 to 1): each group
+    // as far toward the brightest one's colours as the band is strong there
+    function band(to as Array<Number>, rest as Array<Number>, x as Float) as Void {
+        var g = Face.GROUPS;
+        var n = Face.GROUP;
+        var on = 0.76 + 1.18 * (0.65 * x + 0.35 * x * x * (3.0 - 2.0 * x));      // from past the top edge to past the foot
+        var strong = smooth(0.0, 0.16, x) * (1.0 - smooth(0.80, 1.0, x));
+        for (var p = 0; p < g; p++) {
+            var d = (p + 0.5) / g - on + 2.5;            // round the circle, the nearer way: never less than 0 here
+            d = (d - d.toNumber() - 0.5) / WIDE;
+            var k = strong * Math.pow(Math.E, -d * d);
+            mix(to, Face.GROUND + p * n, rest, Face.GROUND + p * n, Face.GROUND + Face.BAND * n, n, (k * 92 + 0.5).toNumber());
+            mix(to, Face.FIGURE + p * n, rest, Face.FIGURE + p * n, Face.FIGURE + Face.BAND * n, n, (k * 109 + 0.5).toNumber());
         }
     }
 

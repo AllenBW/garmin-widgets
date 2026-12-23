@@ -3,7 +3,7 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 // Scales's own numbers and pictures (TextureView draws them): the
-// colourings, the palettes' size (black, then 10 categories at 24 levels of
+// colourings, the palettes' size (black, then 30 categories at 8 levels of
 // light each), the flutter, and where each place's patch goes at each width.
 module Face {
 
@@ -11,22 +11,26 @@ module Face {
     const OPENS = 1;                // and the one the face opens in
     const PALETTES = 8;             // and after them the looks: high visibility in orange, blue and green, low light (Looks)
     const CLASSES = 241;
-    const LIFTS = 3;               // a colouring's flutter palettes
+    const LIFTS = 1;               // a colouring's flutter palettes
 
     // The classes in groups, for whatever moves (TextureView): GROUPS groups of GROUP classes each, once
     // as the ground has them (from GROUND) and once as the time has them (from FIGURE), a group's classes
-    // in the same order in both; what follows is no group's. Scales: by how a scale is tilted.
-    const GROUPS = 5;
-    const GROUP = 24;
+    // in the same order in both; what follows is no group's. Scales: by how far down the fish a scale lies.
+    const GROUPS = 15;
+    const GROUP = 8;
     const GROUND = 1;
     const FIGURE = 121;
     // How long the face's flutter is: each one over 1 makes it 270 ms longer (Nap's ruffle)
     const SETTLE = 1;
     // The motion at a wake (Wake.mc): how long it takes, ms (0: none); how far a fold is drawn up on its way, in
     // thousandths of a fold; and the classes after the groups' that are a numeral's edges, which sway (0: none)
-    const WAKE = 0;
+    const WAKE = 3400;
     const SWELL = 0;
     const EDGES = 0;
+    // 1 where the light goes round at one speed between a slow start and a slow stop (Wake.steady)
+    const STEADY = 0;
+    // The group the light is brightest at, on a face whose motion is a band of that light going over it (Wake.band); -1 on one whose light turns
+    const BAND = 4;
     // The steps from a pin out to a pin home (Sink.mc), each a colouring's palette in lifts; 0 on a face whose changes go by the groups
     const DEPTHS = 0;
 

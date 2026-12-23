@@ -190,76 +190,13 @@ def places(hour, minute, twelve=False):
     return dict(ht=hour // 10, hu=hour % 10, mt=minute // 10, mu=minute % 10)
 
 
-# --- 1. Scales --------------------------------------------------------------
-
-SCALES_T = 5
-
-
-def scales_ch(w, m):
-    k = w / 454.0
-    R = 8.7 * k
-    dx, dy = 2 * R * 0.90, R * 0.90
-
-    def geometry():
-        rng = np.random.default_rng(11)
-        n = w * SS
-        X, Y = grid(w)
-        own = np.zeros((n, n), bool)
-        CX = np.zeros((n, n), np.float32)
-        CY = np.zeros((n, n), np.float32)
-        top = np.ceil((Y - R) / dy)
-        for i in range(4):                          # the row above lies over the row below
-            r = top + i
-            off = (r % 2) * 0.5
-            cx = (np.round(X / dx - off) + off) * dx
-            cy = r * dy
-            hit = ~own & ((X - cx) ** 2 + (Y - cy) ** 2 <= R * R)
-            CX[hit], CY[hit] = cx[hit], cy[hit]
-            own |= hit
-        u, v = (X - CX) / R, (Y - CY) / R
-        d = np.hypot(u, v)
-        jit = rng.random((64, 64)).astype(np.float32)
-        j = jit[(np.round(CY / dy).astype(int)) % 64, (np.round(CX / dx * 2).astype(int)) % 64]
-        lie = np.clip(0.5 + 0.30 * noise(rng, w, 55), 0, 1)
-        tilt = at(lie, CX, CY) + (j - 0.5) * 0.30
-        tuck = smooth(-0.15, 0.75, v)                               # dark where it comes from under its neighbours
-        rings = (0.5 + 0.5 * np.cos(d * 2 * np.pi * 3.2)) * smooth(0.25, 0.8, d)
-        fan = (0.5 + 0.5 * np.cos(np.arctan2(u, v + 1.4) * 46)) * smooth(0.5, 0.9, d)
-        band = np.exp(-((v - (0.25 + 0.5 * tilt)) / 0.20) ** 2)     # the stripe of light across one scale
-        rim = smooth(0.74, 0.90, d) * (1 - smooth(0.93, 1.0, d)) * np.clip(0.55 + 0.6 * (0.5 * u + 0.85 * v), 0, 1)
-        edge = 1 - 0.72 * smooth(0.94, 1.0, d)
-        body = np.exp(-((((X - w / 2) * 0.62 + (Y - w / 2) * 0.78) / k + 30) / 120.0) ** 2)
-        lum_g = (0.22 + 0.78 * tuck) * (0.66 + 0.22 * rings + 0.12 * fan)
-        lum_g = (lum_g * (0.58 + 0.36 * body) + 0.36 * band * (0.45 + 0.55 * body) + 0.34 * rim) * edge
-        lum_f = ((0.42 + 0.58 * tuck) * (0.74 + 0.16 * rings + 0.10 * fan) + 0.34 * band + 0.22 * rim) * edge
-        return dict(CX=CX, CY=CY, lum_g=lum_g, lum_f=lum_f, tb=np.clip((tilt * SCALES_T).astype(int), 0, SCALES_T - 1))
-
-    g = memo(("scales", w), geometry)
-    turned = at(blur(m, w, 1.2), g["CX"], g["CY"] + 0.55 * R) > 0.5
-    return down(w, turned * SCALES_T + g["tb"], np.where(turned, g["lum_f"], g["lum_g"]))
-
-
-def scales_pal(look, mode, v):
-    out = np.zeros((2 * SCALES_T, len(v), 3), np.float32)
-    for zone, stops in enumerate((look["ground"], look["figure"])):
-        for tb in range(SCALES_T):
-            t = (tb + 0.5) / SCALES_T
-            lit = v
-            if mode > 0:                                    # lifted: the stripe of light runs on, the colour with it
-                t = t + 0.17 * mode
-                t = 2 - t if t > 1 else t
-                lit = v + (0.34 if zone == 0 else 0.12)
-            out[zone * SCALES_T + tb] = ramp(stops, np.float32(t))[None, :] * lit[:, None]
-    return out
-
-
 # --- the light the realistic faces share ------------------------------------
-# Sequins and Weave (2026-12-22; the owner: "make them more realistic, hyper-realistic, without bloating the
+# Scales, Sequins and Weave (2026-12-22; the owner: "make them more realistic, hyper-realistic, without bloating the
 # size too much", and of Sequins "maybe we can make it really shiny"). What the first builds kept as a class,
 # a kind of thing and how much light it had, is here
 #     zone     the ground's or the time's
 #     phase    for Sequins the bearing a pixel's bit of mirror takes its light from, for Weave where it lies
-#              across a fold of the cloth: one of so many round a circle
+#              across a fold of the cloth, for Scales how far down the fish: one of so many round a circle
 #     level    how much of what comes from there it sends on (its shadow, its edge, how square on it is)
 # so a class's colour is the surroundings' light at its phase, times its level, in the material's tint, through
 # a camera's curve that burns a hot highlight out to white. The phases are the face's groups, and the palette
@@ -338,6 +275,92 @@ class Material:
             hot = np.maximum(x - 0.9, 0)[..., None] * (0.10 + sheen[z])
             out.append(np.roll(expose(c + hot), on, 0))
         return np.concatenate(out).astype(np.float32)
+
+
+# --- 1. Scales --------------------------------------------------------------
+# A wet fish. A scale is a thin curved plate, lit as a gloss that lies across its bulge, over growth rings and a
+# few grooves, with a dark edge and the shadow of the scale above it. The silver under a fish's skin is stacks of
+# crystal, mirrors whose colour goes with the angle; the time is the scales turned so that it shows. A pixel's
+# phase is mostly how far down the flank its scale lies, then how that scale sits and where on its bulge the
+# pixel is: so a band of light that moves through the phases runs down the fish, over each scale as it gets there
+# (the owner, 2026-12-22, of motion for the faces without: "I think not, but maybe scales").
+
+SCALES_P, SCALES_L, SCALES_KEY = 15, 8, 0.30
+SCALES = Material([0.17 + 2.7 * lobe(SCALES_P, SCALES_KEY, 0.085) + 0.24 * lobe(SCALES_P, 0.66, 0.16),
+                   0.50 + 4.2 * lobe(SCALES_P, SCALES_KEY, 0.115) + 0.60 * lobe(SCALES_P, 0.66, 0.16)],
+                  np.concatenate([[0.0], np.geomspace(0.05, 1.3, SCALES_L - 1)]))
+
+
+def scales_ch(w, m):
+    k = w / 454.0
+    R = 8.7 * k
+    dx, dy = 2 * R * 0.90, R * 0.90
+
+    def surface():
+        n = w * SS
+        X, Y = grid(w)
+        own = np.zeros((n, n), bool)
+        CX, CY = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32)
+        above = np.full((n, n), 9.0, np.float32)            # how near the edge of the scale lying over this one
+        top = np.ceil((Y - R) / dy)
+        for i in range(4):                                  # the row above lies over the row below
+            r = top + i
+            off = (r % 2) * 0.5
+            cx = (np.round(X / dx - off) + off) * dx
+            cy = r * dy
+            hit = ~own & (np.hypot(X - cx, Y - cy) / R <= 1)
+            CX[hit], CY[hit] = cx[hit], cy[hit]
+            own |= hit
+        for back in (1, 2):                                 # the edges of the rows above throw their shadow down on it
+            r = np.round(CY / dy) - back
+            off = (r % 2) * 0.5
+            for side in (-0.5, 0.5):
+                cx = (np.floor(X / dx - off) + off + 0.5 + side) * dx
+                above = np.minimum(above, np.hypot(X - cx, Y - r * dy) / R - 1)
+        u, v = (X - CX) / R, (Y - CY) / R
+        d = np.hypot(u, v)
+        jit = np.random.default_rng(11).random((97, 89, 4)).astype(np.float32)
+        lot = jit[np.round(CY / dy).astype(int) % 97, np.round(CX / dy).astype(int) % 89]
+        # the body under them: a flank that turns away above and below, with the muscle's bulges
+        lie = at(noise(np.random.default_rng(23), w, 46), CX, CY)
+        body = 0.62 * ((CY - w / 2) / w + 0.10 + 0.20 * (CX - w / 2) / w) + 0.055 * lie
+        rings = np.sin(d * 2 * np.pi * 3.6 + 0.8 * lot[..., 2] * 6.28) * smooth(0.30, 0.62, d) * (1 - smooth(0.90, 0.97, d))
+        ribs = np.cos(np.arctan2(u, v + 1.5) * 34) * smooth(0.45, 0.85, d)
+        ph = SCALES_KEY + body + (lot[..., 0] - 0.5) * 0.17 + 0.26 * (v - 0.42) + 0.12 * u * (0.6 + lot[..., 1]) + 0.012 * rings
+        shadow = 1 - 0.80 * np.exp(-np.maximum(above, 0) / 0.20) - 0.15 * np.exp(-np.maximum(above, 0) / 0.6)
+        level = (0.80 + 0.14 * rings + 0.10 * ribs) * (0.90 + 0.22 * lot[..., 3]) * shadow
+        lip = smooth(0.84, 0.92, d) * (1 - smooth(0.95, 0.99, d)) * np.clip(0.55 * v + 0.35 - 0.5 * u, 0, 1)
+        edge = 1 - 0.86 * smooth(0.95, 1.0, d)
+        away = np.hypot((X / w - 0.5) * 0.8, Y / w - 0.42)
+        # turned to the light: the silver, its own bearing nearly the same scale to scale
+        turned = SCALES_KEY + 0.02 + (ph - SCALES_KEY - body) * 1.15 + 0.22 * body
+        ground = (seen(SCALES.env[0], ph) * level * 0.95 + lip * 0.42 * shadow) * edge * (1.12 - 1.05 * smooth(0.12, 0.62, away))
+        figure = (seen(SCALES.env[1], turned) * level * 0.92 + lip * 0.55) * edge
+        # each scale's lit lip alone, the same scale to scale wherever on the fish it lies: for standby (scales_still)
+        still = smooth(0.55, 0.86, d) * (1 - smooth(0.90, 1.0, d)) * np.clip(v - 0.10, 0, 1) * (1 + 0.06 * rings) * (0.96 + 0.08 * lot[..., 3])
+        return dict(CX=CX, CY=CY, ph=ph, turned=turned, ground=ground, figure=figure, still=still)
+
+    s = memo(("scales", w), surface)
+    zone = at(blur(m, w, 1.2), s["CX"], s["CY"] + 0.55 * R) > 0.5
+    # the turned scales stand off the rest and shade them
+    drop = blur(np.roll(zone.astype(np.float32), (int(3 * k * SS), int(1.5 * k * SS)), (0, 1)), w, 2.0)
+    cat, lev = SCALES.settle(w, zone.astype(np.float32), np.where(zone, s["turned"], s["ph"]), np.where(zone, s["figure"], s["ground"] * (1 - 0.62 * drop)))
+    return cat, (lev + 0.5) / SCALES_L
+
+
+def scales_still(w):
+    """The light standby keeps the brightest points of: every scale's lip, so a dim numeral is still made of scales. By the
+    gloss at rest it was broken dashes, thick here and thin there as the fish's flank is lit."""
+    scales_ch(w, mask(w, {}))
+    return down(w, np.zeros((w * SS, w * SS), int), memo(("scales", w), dict)["still"])[1]
+
+
+def scales_pal(look, mode, v):
+    x = np.float32(0.5 + 0.5 * np.sin(2 * np.pi * ((np.arange(SCALES_P) + 0.5) / SCALES_P - SCALES_KEY)))
+    tints = [ramp(look[z], x) ** 2.2 * look["gain"][i] for i, z in enumerate(("ground", "figure"))]
+    if mode:                                                # the flutter's: the light half way round, and stronger
+        return SCALES.colours(tints, SCALES_P // 2, 1.6, (0.1, 0.1))
+    return SCALES.colours(tints, sheen=(look["sheen"],) * 2)
 
 
 # --- 2. Sequins -------------------------------------------------------------
@@ -802,20 +825,23 @@ def nap_pal(look, mode, v):
 # flutter also turns the light round the dial
 
 FACES = dict(
-    scales=dict(opens="Koi", groups=(5, 24), grouped="Scales: by how a scale is tilted.", name="Scales", design=84, ch=scales_ch, pal=scales_pal, cats=2 * SCALES_T, levels=24, most=1.6, lifts=3,
+    scales=dict(opens="Koi", groups=(SCALES_P, SCALES_L), wake=3400, band=int(SCALES_KEY * SCALES_P), standby=scales_still, looks_lift=0.7, flutter_at=0.30,
+                motion=("Motion on a wrist raise", "Each time you raise your wrist, a soft band of light runs down the scales. Off, they stay still."),
+                grouped="Scales: by how far down the fish a scale lies.",
+                name="Scales", design=84, ch=scales_ch, pal=scales_pal, cats=2 * SCALES_P, levels=SCALES_L, most=1.0, lifts=1,
                 says="Overlapping fish scales fill the screen, and the time is the scales turned to the light.",
                 looks=[
-                    ("Mackerel", dict(ground=[(0, (6, 26, 50)), (0.35, (8, 68, 86)), (0.65, (18, 108, 100)), (1, (24, 62, 112))],
-                                      figure=[(0, (196, 216, 226)), (0.4, (168, 238, 226)), (0.75, (238, 240, 214)), (1, (250, 222, 206))])),
-                    ("Koi", dict(ground=[(0, (70, 14, 6)), (0.4, (178, 44, 12)), (0.75, (224, 96, 18)), (1, (150, 30, 10))],
-                                 figure=[(0, (252, 244, 232)), (0.5, (255, 232, 190)), (1, (250, 250, 246))])),
-                    ("Arowana", dict(ground=[(0, (40, 24, 6)), (0.4, (112, 72, 14)), (0.75, (170, 122, 30)), (1, (92, 54, 10))],
-                                     figure=[(0, (250, 220, 140)), (0.5, (255, 240, 190)), (1, (242, 202, 120))])),
-                    ("Betta", dict(ground=[(0, (20, 8, 62)), (0.4, (62, 20, 132)), (0.7, (20, 72, 172)), (1, (92, 20, 112))],
-                                   figure=[(0, (240, 200, 250)), (0.5, (190, 230, 255)), (1, (255, 210, 235))])),
+                    ("Mackerel", dict(sheen=0.14, gain=(1.25, 0.95), ground=[(0, (6, 60, 120)), (0.35, (8, 104, 134)), (0.65, (16, 146, 132)), (1, (44, 92, 150))],
+                                      figure=[(0, (186, 208, 236)), (0.4, (190, 236, 232)), (0.7, (244, 240, 220)), (1, (250, 214, 214))])),
+                    ("Koi", dict(sheen=0.16, gain=(1.35, 0.95), ground=[(0, (206, 34, 4)), (0.4, (232, 66, 8)), (0.75, (250, 118, 18)), (1, (214, 46, 8))],
+                                 figure=[(0, (250, 236, 222)), (0.5, (255, 240, 214)), (1, (242, 244, 250))])),
+                    ("Arowana", dict(sheen=0.16, gain=(1.1, 0.95), ground=[(0, (124, 72, 8)), (0.4, (170, 108, 18)), (0.75, (208, 150, 40)), (1, (142, 84, 14))],
+                                     figure=[(0, (250, 208, 116)), (0.5, (255, 232, 170)), (1, (250, 206, 124))])),
+                    ("Betta", dict(sheen=0.12, gain=(1.35, 0.95), ground=[(0, (52, 16, 142)), (0.4, (92, 26, 186)), (0.7, (24, 88, 216)), (1, (140, 28, 160))],
+                                   figure=[(0, (236, 196, 250)), (0.5, (196, 226, 255)), (1, (255, 206, 234))])),
                 ]),
-    sequins=dict(standby_edge=True, looks_lift=0.6, opens="Black and pearl", groups=(SEQUINS_P, SEQUINS_L), wake=1900,
-                 motion=("Motion on a wrist raise", "Each time you raise your wrist, the light goes once round the sequins and they flash as it passes. Off, they stay still."),
+    sequins=dict(standby_edge=True, looks_lift=0.6, opens="Black and pearl", groups=(SEQUINS_P, SEQUINS_L), wake=5600, steady=True, flutter_at=0.36,
+                 motion=("Motion on a wrist raise", "Each time you raise your wrist, the light goes slowly once round the sequins and each flashes as it comes. Off, they stay still."),
                  grouped="Sequins: by the bearing a sequin takes its light from.",
                  name="Sequins", design=85, ch=sequins_ch, pal=sequins_pal, cats=2 * SEQUINS_P, levels=SEQUINS_L, most=1.0, lifts=1,
                  says="Two-sided sequins fill the screen, and the time is the sequins flipped to their other face.",
@@ -1312,11 +1338,33 @@ def turn_palette(key, look, t):
     return edged(key, turn), swapped
 
 
+BAND_FROM, BAND_WAY, BAND_WIDE = 0.76, 1.18, 0.08         # the phase the band comes in at, how far it goes, its half width: past the top edge to past the foot
+BAND_STRONG = (92, 109)                                   # and how far the ground, and the time, go to the brightest group's colours, of 128 (Wake.mc's)
+
+
+STEADY_UP, STEADY_DOWN = 0.18, 0.26                       # the parts of Sequins' round that gather speed, and lose it
+
+
+def steady(x):
+    """How far round a light is that gathers its speed, goes at one speed and loses it, `x` of the way through
+    (Wake.steady). The owner, 2026-12-22, wanted Sequins on the watch as smooth as in the video, where the light
+    goes round without a stop, once in five seconds: this one's speed between its ends is that, within a tenth or so."""
+    v = 1.0 / (1.0 - (STEADY_UP + STEADY_DOWN) / 2)
+    if x < STEADY_UP:
+        u = x / STEADY_UP
+        return v * STEADY_UP * u * u * u * (1.0 - u / 2)
+    if x > 1.0 - STEADY_DOWN:
+        u = (1.0 - x) / STEADY_DOWN
+        return 1.0 - v * STEADY_DOWN * u * u * u * (1.0 - u / 2)
+    return v * (x - STEADY_UP / 2)
+
+
 def wake_palette(key, look, t):
     """The palette `t` ms into a wake's motion, as the watch has it (Wake.frame): every group in the colours
     of the group so far before it, once round over the whole of it, so it ends as it began. Sequins: the light
     goes round, and each sequin flashes as it passes. Weave: the folds go one fold across the cloth, drawn up
-    a little on the way (swell), and the numerals' edges sway with them."""
+    a little on the way (swell), and the numerals' edges sway with them. Scales: the light at rest stays, and
+    a band of it goes down the fish."""
     face = FACES[key]
     rest = palette(key, look)
     lasts = face["wake"]
@@ -1324,7 +1372,22 @@ def wake_palette(key, look, t):
         return rest
     g, n = groups(key)
     x = t / lasts
-    far = 0.55 * (x - np.sin(2 * np.pi * x) / (2 * np.pi)) + 0.45 * x * x * (3 - 2 * x)      # no start or stop to be seen in it
+    if "band" in face:                                      # Scales: the face as it rests, and a band of light over it (Wake.band)
+        def eased(a, b):
+            u = min(max((x - a) / (b - a), 0.0), 1.0)
+            return u * u * (3.0 - 2.0 * u)
+        on = BAND_FROM + BAND_WAY * (0.65 * x + 0.35 * x * x * (3.0 - 2.0 * x))
+        strong = eased(0.0, 0.16) * (1.0 - eased(0.80, 1.0))
+        work = list(rest)
+        for p in range(g):
+            d = (p + 0.5) / g - on
+            d = (d - np.floor(d + 0.5)) / BAND_WIDE
+            k = strong * np.exp(-d * d)
+            for z in (0, 1):
+                for c in range(n):
+                    work[1 + (z * g + p) * n + c] = mixed(rest[1 + (z * g + p) * n + c], rest[1 + (z * g + face["band"]) * n + c], int(k * BAND_STRONG[z] + 0.5))
+        return work
+    far = steady(x) if face.get("steady") else 0.55 * (x - np.sin(2 * np.pi * x) / (2 * np.pi)) + 0.45 * x * x * (3 - 2 * x)      # no start or stop to be seen in it
     swell = float(smooth(0.0, 0.30, x) * (1 - smooth(0.66, 1.0, x)))
     up = face.get("swell", 0.0) * swell
     work = list(rest)
@@ -1466,6 +1529,10 @@ module Face {{
     const WAKE = {face.get('wake', 0)};
     const SWELL = {round(1000 * face.get('swell', 0))};
     const EDGES = {face.get('edges', 0)};
+    // 1 where the light goes round at one speed between a slow start and a slow stop (Wake.steady)
+    const STEADY = {1 if face.get('steady') else 0};
+    // The group the light is brightest at, on a face whose motion is a band of that light going over it (Wake.band); -1 on one whose light turns
+    const BAND = {face.get('band', -1)};
     // The steps from a pin out to a pin home (Sink.mc), each a colouring's palette in lifts; 0 on a face whose changes go by the groups
     const DEPTHS = {face.get('depths', 0)};
 
