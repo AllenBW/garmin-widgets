@@ -1465,11 +1465,11 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 **Nap** (Watch face). Allen here. Velvet, brushed the wrong way where the time is. The rest of the textures: https://allenbw.github.io/garmin/texture
 
-The time in velvet: pile fills the screen, and the time is the pile brushed against the grain, the way a finger leaves a mark. Nothing is drawn on top of it. Yours to choose: four colourings (Teal, Wine, Midnight and Moss; it opens in Teal) and six looks. Free, with no ads, and it asks for no permissions.
+The time in velvet: pile fills the screen in soft folds, and the time is the pile brushed against the grain, the way a finger leaves a mark. Nothing is drawn on top of it. Yours to choose: four colourings (Teal, Wine, Midnight and Moss; it opens in Teal) and six looks. Free, with no ads, and it asks for no permissions.
 
 If the velvet's won you over, Nap Pro ($2.49) supports me and brushes four readings into the pile: https://allenbw.github.io/garmin/texturepro
 
-Press and hold the face and a ruffle goes through the pile, tuft by tuft, leaving the next colouring. When a minute passes, the old numeral's pile is smoothed back and the new numeral is brushed in.
+Press and hold the face and the next colouring comes over the velvet in broad bands, one side of each fold and then the other. When a minute passes, the old numeral's pile is smoothed back and the new numeral is brushed in.
 
 To change the look, press and hold the face. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
 
@@ -1488,7 +1488,7 @@ The readings are not printed over the texture. Every figure, letter and icon of 
 
 Pile fills the screen, and the time is the pile brushed against the grain, the way a finger leaves a mark. Nothing is printed on top: the time and the readings are the texture's own elements. Four colourings: Teal, Wine, Midnight and Moss; it opens in Teal.
 
-Press and hold the face away from the readings and a ruffle goes through the pile, tuft by tuft, leaving the next colouring. When a minute passes, the old numeral's pile is smoothed back and the new numeral is brushed in.
+Press and hold the face away from the readings and the next colouring comes over the velvet in broad bands, one side of each fold and then the other. When a minute passes, the old numeral's pile is smoothed back and the new numeral is brushed in.
 
 To change the look, press and hold the face away from the readings. Each hold moves on: through the four colourings, then high visibility in orange, then blue, then green, low light for a dark room, a new colouring each day, and back to the colouring it opens in. Look and Colouring in the phone app pick one too, and so do the face's settings on the watch and, where the watch has one, the watch face editor (Customize); whichever you changed last is the one shown.
 

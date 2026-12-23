@@ -192,17 +192,19 @@ def places(hour, minute, twelve=False):
 
 # --- the light the realistic faces share ------------------------------------
 # Scales, Sequins and Weave (2026-12-22; the owner: "make them more realistic, hyper-realistic, without bloating the
-# size too much", and of Sequins "maybe we can make it really shiny"). What the first builds kept as a class,
-# a kind of thing and how much light it had, is here
+# size too much", and of Sequins "maybe we can make it really shiny"), then Guilloché and Nap (2026-12-23). What
+# the first builds kept as a class, a kind of thing and how much light it had, is here
 #     zone     the ground's or the time's
-#     phase    for Sequins the bearing a pixel's bit of mirror takes its light from, for Weave where it lies
-#              across a fold of the cloth, for Scales how far down the fish: one of so many round a circle
+#     phase    for Sequins and Guilloché the bearing a pixel's bit of mirror takes its light from, for Weave where
+#              it lies across a fold of the cloth, for Scales how far down the fish, for Nap which flank of a fold
+#              its pile is on: one of so many round a circle
 #     level    how much of what comes from there it sends on (its shadow, its edge, how square on it is)
 # so a class's colour is the surroundings' light at its phase, times its level, in the material's tint, through
 # a camera's curve that burns a hot highlight out to white. The phases are the face's groups, and the palette
 # with every group moved one on is the same picture with the light gone further round, or the folds further
 # across: a wake's motion (wake_palette, Wake.mc) costs a palette and a copy a frame and no byte of picture.
-# The study it came from, with the other four faces drawn so too: designs/texture/real/.
+# Guilloché and Nap have no such motion (FACES: no "wake"): their phases are for a hold's flutter and a minute's
+# digits alone. The study it came from, with Pins drawn so too and left as it was: designs/texture/real/.
 
 def lin(c):
     """A screen colour as light."""
@@ -559,10 +561,20 @@ def weave_pal(look, mode, v):
 
 
 # --- 4. Guilloché -----------------------------------------------------------
+# An engine-turned dial. A cut is a V with two polished faces, and between cuts a hair of the plate is left; a
+# face is a mirror in one bearing, so the light stands on the dial as a pair of opposite fans. Hand-turned cuts
+# differ a little one from the next. The time is clous de Paris, small pyramids, and the two patterns meet at
+# a raised, polished line (a filet), as they do on a real dial. A pixel's phase is the bearing its bit of metal
+# takes its light from. (First it was a facet's bearing and slope with no levels of light, one flat tone where
+# a cut has two polished faces; the study, designs/texture/real/guilloche.py, drew this, and it was built on the
+# owner's word, 2026-12-23. No motion at a wake: of that for this face and Nap, 2026-12-22, "I think not".)
 
-GUILLOCHE_AZ = 16                        # which way a facet faces, 22.5 degrees apart
-GUILLOCHE_SLOPES = [0.0, 0.28, 0.68, 1.25]
-GUILLOCHE_LIGHT = (-0.52, -0.62, 0.59)
+GUILLOCHE_P, GUILLOCHE_L = 16, 7
+GUILLOCHE_KEY = float(np.arctan2(-0.64, -0.54) / (2 * np.pi)) % 1.0      # the light's bearing, up and to the left
+GUILLOCHE = Material([0.050 + 1.05 * lobe(GUILLOCHE_P, GUILLOCHE_KEY, 0.080) + 0.34 * lobe(GUILLOCHE_P, (GUILLOCHE_KEY + 0.5) % 1, 0.095)
+                      + 0.10 * lobe(GUILLOCHE_P, GUILLOCHE_KEY, 0.30),
+                      0.50 + 3.4 * lobe(GUILLOCHE_P, GUILLOCHE_KEY, 0.14) + 0.75 * lobe(GUILLOCHE_P, (GUILLOCHE_KEY + 0.5) % 1, 0.10)],
+                     np.concatenate([[0.0], np.geomspace(0.10, 1.25, GUILLOCHE_L - 1)]))
 
 
 def guilloche_ch(w, m):
@@ -571,50 +583,64 @@ def guilloche_ch(w, m):
     def geometry():
         X, Y = grid(w)
         x, y = (X - w / 2) / k, (Y - w / 2) / k
-        r = np.hypot(x, y)
-        th = np.arctan2(y, x)
-
-        def cut(phase):
-            f = phase - np.floor(phase)
-            return np.where(f < 0.5, f / 0.5, (1 - f) / 0.5)
-
-        wave = 4.2 * np.sin(18 * th) * smooth(14, 110, r)
-        ax, ay = (x + y) * 0.7071, (x - y) * 0.7071
-        return dict(ground=(cut((r + wave) / 5.6) * 1.45).astype(np.float32),
-                    lines=(np.minimum(cut(ax / 4.4), cut(ay / 4.4)) * 1.5).astype(np.float32))       # clous de Paris
+        r, th = np.hypot(x, y), np.arctan2(y, x)
+        own = np.random.default_rng(9).standard_normal((3, 997)).astype(np.float32)     # each cut's own, and each pyramid's
+        # the ground: a wave rosette. A cut's section is the land between cuts, then one face down and the other up
+        f = (r + 4.4 * np.sin(18 * th) * smooth(14, 110, r)) / 5.4
+        gy, gx = np.gradient(f, 1.0 / SS)
+        fr = f - np.floor(f)
+        cut = np.floor(f).astype(int) % 997
+        land = 0.13
+        side = np.where(fr < land, 0, np.where(fr < land + (1 - land) / 2, 1, -1))
+        ph_g = np.where(side == 0, GUILLOCHE_KEY + 0.17, np.arctan2(-gy * side, -gx * side) / (2 * np.pi) + 0.012 * own[0][cut])
+        lv_g = np.where(side == 0, 1.3, 0.94 + 0.10 * own[1][cut])
+        # down in the cut it is darker: the other face stands in its light
+        deep = 1 - np.abs((fr - land) / (1 - land) * 2 - 1)
+        lv_g = lv_g * np.where(side == 0, 1, 1.12 - 0.42 * deep)
+        # the time: clous de Paris, each pyramid's four faces
+        pit = 5.0
+        ax, ay = (x + y) * 0.7071 / pit, (x - y) * 0.7071 / pit
+        fx, fy = ax - np.floor(ax) - 0.5, ay - np.floor(ay) - 0.5
+        which = np.abs(fx) > np.abs(fy)                     # the pyramid's face: which way it slopes
+        nx = np.where(which, np.sign(fx) * 0.7071, np.sign(fy) * 0.7071)
+        ny = np.where(which, np.sign(fx) * 0.7071, -np.sign(fy) * 0.7071)
+        c = (np.floor(ax).astype(int) * 7 + np.floor(ay).astype(int) * 13) % 997
+        ph_f = np.arctan2(ny, nx) / (2 * np.pi) + 0.014 * own[2][c]
+        far = np.maximum(np.abs(fx), np.abs(fy))
+        lv_f = (1.10 - 0.95 * smooth(0.42, 0.50, far)) * (1 + 0.05 * own[1][c]) + 0.5 * smooth(0.10, 0.02, far)
+        glow = 1.10 - 0.75 * smooth(60, 235, np.hypot(x + 50, y + 60))      # the lamp is nearer one side
+        return dict(ph_g=ph_g.astype(np.float32), lv_g=(lv_g * glow).astype(np.float32), ph_f=ph_f.astype(np.float32),
+                    lv_f=(lv_f * (0.55 + 0.45 * glow)).astype(np.float32))
 
     g = memo(("guilloche", w), geometry)
-    figure = blur(m, w, 0.5) > 0.5
-    h = blur(np.where(figure, g["lines"], g["ground"]), w, 0.42)
-    gy, gx = np.gradient(h, 1.0 / (SS * k))                 # heights and lengths both in the watch's pixels at 454
-    gx = gx.reshape(w, SS, w, SS).mean((1, 3))
-    gy = gy.reshape(w, SS, w, SS).mean((1, 3))
-    slope = np.hypot(gx, gy)
-    az = np.round(np.arctan2(-gy, -gx) / (2 * np.pi / GUILLOCHE_AZ)).astype(int) % GUILLOCHE_AZ
-    sl = np.searchsorted(np.array([0.12, 0.45, 0.95]), slope)
-    zone = figure[SS // 2::SS, SS // 2::SS]
-    return zone * (GUILLOCHE_AZ * 4) + az * 4 + sl, np.ones((w, w), np.float32)
+    soft = blur(m, w, 1.1)
+    figure = soft > 0.5
+    ph = np.where(figure, g["ph_f"], g["ph_g"])
+    lum = np.where(figure, seen(GUILLOCHE.env[1], g["ph_f"]) * g["lv_f"], seen(GUILLOCHE.env[0], g["ph_g"]) * g["lv_g"])
+    # the filet: a half round of polished metal along the border, and the numerals' shadow on the cuts outside
+    gy, gx = np.gradient(soft)
+    band = np.exp(-((soft - 0.42) / 0.20) ** 2) * (soft > 0.06)
+    out = np.arctan2(-gy, -gx) / (2 * np.pi)
+    crest = np.where(soft > 0.46, out + 0.5, out)
+    filet = band > 0.45
+    zone = figure | filet
+    lum = np.where(filet, seen(GUILLOCHE.env[1], crest), lum)
+    ph = np.where(filet, crest, ph)
+    drop = blur(np.roll(m, (int(2.6 * k * SS), int(2.0 * k * SS)), (0, 1)), w, 2.6)
+    lum = lum * np.where(zone, 1, 1 - 0.80 * drop)
+    cat, lev = GUILLOCHE.settle(w, zone.astype(np.float32), ph, lum)
+    return cat, (lev + 0.5) / GUILLOCHE_L
 
 
 def guilloche_pal(look, mode, v):
-    out = np.zeros((2 * GUILLOCHE_AZ * 4, len(v), 3), np.float32)
-    L = np.array(GUILLOCHE_LIGHT)
-    L = L / np.linalg.norm(L)
-    H = L + np.array([0, 0, 1.0])
-    H = H / np.linalg.norm(H)
-    for zone in range(2):
-        for a in range(GUILLOCHE_AZ):
-            for s, t in enumerate(GUILLOCHE_SLOPES):
-                ang = a * 2 * np.pi / GUILLOCHE_AZ
-                nrm = np.array([np.cos(ang) * t, np.sin(ang) * t, 1.0])
-                nrm = nrm / np.linalg.norm(nrm)
-                diff = max(0.0, float(nrm @ L))
-                spec = max(0.0, float(nrm @ H)) ** 60
-                lum = (0.30 + 0.62 * diff + 0.60 * spec) if zone else (0.03 + 0.40 * diff + 0.55 * spec)
-                if mode > 0:
-                    lum += 0.20 * (0.3 + spec)
-                out[zone * GUILLOCHE_AZ * 4 + a * 4 + s] = ramp(look["metal"], np.float32(lum))[None, :]
-    return out
+    # the metal's colour goes with the bearing: its own toward the light, a cooler one turned from it
+    t = (np.arange(GUILLOCHE_P) + 0.5) / GUILLOCHE_P
+    toward = (0.5 + 0.5 * np.cos(2 * np.pi * (t - GUILLOCHE_KEY)))[:, None]
+    metal = lin(look["cool"])[None] * (1 - toward) + lin(look["metal"])[None] * toward
+    tints = [metal * look["gain"][0], metal * look["gain"][1]]
+    if mode:                                                # the flutter's: the light half way round, and stronger
+        return GUILLOCHE.colours(tints, GUILLOCHE_P // 2, 1.6, (0.1, 0.1))
+    return GUILLOCHE.colours(tints, sheen=(look["sheen"],) * 2)
 
 
 # --- 5. Pins ----------------------------------------------------------------
@@ -768,9 +794,19 @@ def pins_pal(look, mode, v):
 
 
 # --- 6. Nap -----------------------------------------------------------------
+# Velvet. The pile is short upright fibre: looked down into it is dark, and it lights where it leans away and
+# shows its sides, so velvet is dark in the flat and bright along every bend and wherever a hand has pushed it.
+# The cloth under the pile lies in a few long soft folds, one flank of each to the light and the other to the
+# room behind; the grain is fine and even, and what is large in it is the bruises where it has been leant on.
+# (First the pile was long streaks, which read as fur or as grained wood, on a cloth with no folds; the study,
+# designs/texture/real/nap.py, drew this.) Few phases and many levels: velvet has no mirror in it, only a long
+# soft slope of light. So its light does not go round at a wake (moved on a phase it breaks into patches), and a
+# hold's new colouring goes over it in four broad bands.
 
-NAP_TUFTS = 6
-NAP_TONES = (0.17, 0.52)                 # the pile lying with the grain, and brushed against it
+NAP_P, NAP_L, NAP_KEY = 4, 28, 0.30
+NAP = Material([0.030 + 0.50 * lobe(NAP_P, NAP_KEY, 0.13) + 0.24 * lobe(NAP_P, (NAP_KEY + 0.5) % 1, 0.12),
+                0.55 + 1.25 * lobe(NAP_P, NAP_KEY, 0.20) + 0.25 * lobe(NAP_P, (NAP_KEY + 0.5) % 1, 0.14)],
+               np.concatenate([[0.0], np.geomspace(0.03, 2.2, NAP_L - 1)]))
 
 
 def nap_ch(w, m):
@@ -778,44 +814,49 @@ def nap_ch(w, m):
     n = w * SS
 
     def geometry():
-        rng = np.random.default_rng(21)
         X, Y = grid(w)
         f = SS * k
-        g = dict(wob_x=noise(rng, w, 11) * 0.9 * f, wob_y=noise(rng, w, 11) * 0.9 * f)
-        with_grain = noise(rng, w, (6.0, 0.55))                                 # the pile lying down the cloth
-        against = ndi.rotate(noise(rng, w, (5.0, 0.60)), -24, reshape=False, mode="wrap", order=1)   # and brushed back up it
-        grain = noise(rng, w, 0.45)
-        lie = noise(rng, w, 42)                                                 # where a hand has been before
-        sheen = np.exp(-((((X - w / 2) * 0.5 - (Y - w / 2) * 0.86) / k - 20) / 150.0) ** 2)
-        g["tone_g"] = NAP_TONES[0] * (1 + 0.22 * with_grain + 0.16 * grain) * (1 + 0.22 * lie) * (0.78 + 0.45 * sheen)
-        g["tone_f"] = NAP_TONES[1] * (1 + 0.15 * against + 0.12 * grain) * (1 + 0.10 * lie) * (0.88 + 0.22 * sheen)
-        tuft = noise(rng, w, 4.5)                                               # which way each tuft is thrown in a ruffle
-        rank = np.argsort(np.argsort(tuft, axis=None)).reshape(tuft.shape)
-        g["tuft"] = (rank * NAP_TUFTS // rank.size).astype(np.int32)
-        return g
+        x, y = (X - w / 2) / k, (Y - w / 2) / k
+
+        def value(seed, cell):
+            return noise(np.random.default_rng(seed), w, cell)
+        # the cloth under the pile: a few long soft folds
+        a = value(47, 95) * 14
+        s = x * 0.86 + y * 0.36 + a
+        fold = 25 * np.sin(s / 31.0 + 0.9) + 8 * np.sin((y * 0.9 - x * 0.3 + 0.8 * a) / 60.0) + 2.6 * value(62, 24)
+        gy, gx = np.gradient(blur(fold.astype(np.float32), w, 4), 1.0 / f)
+        # how the pile has been left: a hand's bruises, then tufts
+        lie = 0.7 * value(64, (7, 11)) + 0.7 * value(65, 2.6)
+        return dict(slope=gx * -0.80 + gy * -0.60, lie=lie, grain=0.70 * value(66, 0.50) + 0.55 * value(67, (1.2, 0.7)),
+                    wob_x=value(68, 10) * 0.8 * f, wob_y=value(69, 10) * 0.8 * f,
+                    stroke=ndi.rotate(value(70, (7, 1.3)), 28, reshape=False, mode="wrap", order=1))
 
     g = memo(("nap", w), geometry)
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
-    mm = ndi.map_coordinates(blur(m, w, 2.0), [yy + g["wob_y"], xx + g["wob_x"]], order=1, mode="nearest")   # a finger is not a ruler
-    mm = smooth(0.22, 0.78, mm)
-    tone = g["tone_g"] * (1 - mm) + g["tone_f"] * mm
-    gy, gx = np.gradient(blur(mm, w, 1.3), 1.0 / (SS * k))
-    tone = tone + 0.5 * (gx * 0.5 + gy * 0.86)              # the parting: a lit lip and its shadow
-    return down(w, (mm > 0.5) * NAP_TUFTS + g["tuft"], tone)
+    mm = ndi.map_coordinates(blur(m, w, 1.4), [yy + g["wob_y"], xx + g["wob_x"]], order=1, mode="nearest")   # a finger is not a ruler
+    figure = mm > 0.5
+    wide = blur(smooth(0.25, 0.75, mm), w, 1.7)
+    gy, gx = np.gradient(wide, 1.0 / (SS * k))
+    part = -(gx * -0.55 + gy * -0.83)                       # the parting: the pile leans off the stroke on every side
+    # one flank of a fold faces the light, the other the room behind; the crown and the hollow between are
+    # looked straight down into, and are dark
+    lean = 1.05 * g["slope"] + 0.045 * g["lie"]
+    pg = np.where(lean > 0, NAP_KEY, NAP_KEY + 0.5) + 0.03 * g["lie"]
+    glow = 0.020 + 0.25 * smooth(0.05, 1.05, lean) + 0.11 * smooth(0.10, 1.10, -lean)
+    pf = NAP_KEY + 0.06 - 0.26 * g["slope"] + 0.012 * g["lie"] + 0.016 * g["stroke"]
+    vg = glow * np.clip(1 + 0.26 * g["grain"] + 0.05 * g["lie"], 0.2, 2.4)
+    vf = (0.62 + 1.30 * np.exp(-((pf - NAP_KEY) / 0.17) ** 2)) * np.clip(1 + 0.17 * g["grain"] + 0.06 * g["stroke"], 0.4, 1.8)
+    vg = vg * (1 - 0.85 * np.clip(wide * 1.7, 0, 1)) + np.clip(-part, 0, 1) * 0.35
+    vf = vf * np.clip(1 + 2.6 * part, 0.42, 1.8)
+    cat, lev = NAP.settle(w, figure.astype(np.float32), np.where(figure, NAP_KEY, pg), np.where(figure, vf, vg))
+    return cat, (lev + 0.5) / NAP_L
 
 
 def nap_pal(look, mode, v):
-    out = np.zeros((2 * NAP_TUFTS, len(v), 3), np.float32)
-    for zone in range(2):
-        for b in range(NAP_TUFTS):
-            tone = v
-            if mode > 0:                                    # ruffled: each tuft thrown light or dark, turn about
-                thrown = 0.20 + 0.42 * (0.5 + 0.5 * np.cos(2 * np.pi * (b / NAP_TUFTS + (mode - 1) / 3.0)))
-                tone = thrown * np.clip(v / NAP_TONES[zone], 0.5, 1.6) ** 0.8
-                if zone:
-                    tone = 0.85 * tone + 0.15 * v           # the numeral ruffled out with it, all but
-            out[zone * NAP_TUFTS + b] = ramp(look["pile"], tone)
-    return out
+    tints = [lin(look["pile"][1]) * look["gain"][0], lin(look["pile"][0]) * look["gain"][1]]      # the pile lying, and brushed up
+    if mode:                                                # the flutter's: the light half way round, and stronger
+        return NAP.colours(tints, NAP_P // 2, 1.6, (0.1, 0.1))
+    return NAP.colours(tints, sheen=(look["sheen"],) * 2)
 
 
 # --- the six ----------------------------------------------------------------
@@ -867,13 +908,14 @@ FACES = dict(
                    ("Indigo", dict(sheen=0.02, gain=(1.5, 1.7), warp=(92, 130, 255), weft=(40, 62, 206))),
                    ("Gold", dict(sheen=0.02, gain=(1.2, 1.15), warp=(255, 192, 66), weft=(196, 128, 30))),
                ]),
-    guilloche=dict(groups=(8, 8), grouped="Guilloché: by which way a facet faces, two bearings a group.", name="Guilloché", design=87, ch=guilloche_ch, pal=guilloche_pal, cats=2 * GUILLOCHE_AZ * 4, levels=1, most=1.0, lifts=1,
+    guilloche=dict(groups=(GUILLOCHE_P, GUILLOCHE_L), grouped="Guilloché: by the bearing a cut's face, or a pyramid's, takes its light from.",
+                   name="Guilloché", design=87, ch=guilloche_ch, pal=guilloche_pal, cats=2 * GUILLOCHE_P, levels=GUILLOCHE_L, most=1.0, lifts=1,
                    says="An engine-turned dial fills the screen, and the time is where the cut changes.",
                    looks=[
-                       ("Silver", dict(metal=[(0, (10, 12, 16)), (0.35, (70, 76, 88)), (0.7, (176, 182, 194)), (1, (250, 251, 253))])),
-                       ("Blue enamel", dict(metal=[(0, (1, 4, 22)), (0.35, (6, 34, 108)), (0.7, (40, 120, 220)), (1, (214, 236, 255))])),
-                       ("Salmon", dict(metal=[(0, (20, 8, 6)), (0.35, (122, 60, 48)), (0.7, (228, 152, 130)), (1, (255, 238, 228))])),
-                       ("Anthracite", dict(metal=[(0, (2, 2, 3)), (0.35, (34, 36, 40)), (0.7, (112, 116, 124)), (1, (238, 240, 244))])),
+                       ("Silver", dict(sheen=0.15, gain=(0.85, 1.1), metal=(248, 246, 240), cool=(176, 194, 226))),
+                       ("Blue enamel", dict(sheen=0.22, gain=(1.7, 2.6), metal=(62, 134, 255), cool=(18, 52, 214))),
+                       ("Salmon", dict(sheen=0.15, gain=(0.85, 1.3), metal=(255, 178, 150), cool=(214, 110, 100))),
+                       ("Anthracite", dict(sheen=0.12, gain=(0.42, 0.95), metal=(206, 208, 214), cool=(150, 160, 184))),
                    ]),
     pins=dict(looks_lift=0.42, depths=PINS_DEPTHS, grouped="Pins: as many of the ground's as the time's; its pins go in and out by depth, not by group.",
               name="Pins", design=88, ch=pins_ch, pal=pins_pal, cats=PINS_STILL + PINS_MOVING, levels=1, most=1.0, lifts=PINS_DEPTHS, flutter_at=0.72, turn_at=780,
@@ -885,13 +927,15 @@ FACES = dict(
                   ("Brass", dict(which=2, bed=(5, 3, 1), pin=[(0, (54, 38, 10)), (0.5, (152, 112, 40)), (1, (250, 222, 142))])),
                   ("Ember", dict(which=3, bed=(5, 2, 1), pin=[(0, (52, 16, 8)), (0.5, (172, 70, 30)), (1, (255, 192, 132))])),
               ]),
-    nap=dict(groups=(6, 20), grouped="Nap: by a tuft's lot.", settle=3, name="Nap", design=89, ch=nap_ch, pal=nap_pal, cats=2 * NAP_TUFTS, levels=20, most=1.25, lifts=3,
+    # settle: its flutter is 540 ms longer than the others', as it was when the pile ruffled: four bands going over, not a flick
+    nap=dict(groups=(NAP_P, NAP_L), grouped="Nap: by which flank of a fold the pile is on, and how it was left.", settle=3,
+             name="Nap", design=89, ch=nap_ch, pal=nap_pal, cats=2 * NAP_P, levels=NAP_L, most=1.0, lifts=1,
              says="Velvet fills the screen, and the time is the pile brushed against the grain.",
-             looks=[
-                 ("Teal", dict(pile=[(0, (0, 6, 8)), (0.2, (0, 46, 52)), (0.5, (16, 118, 118)), (0.8, (116, 204, 194)), (1, (220, 248, 240))])),
-                 ("Wine", dict(pile=[(0, (8, 0, 2)), (0.2, (60, 4, 18)), (0.5, (144, 22, 44)), (0.8, (218, 116, 126)), (1, (252, 226, 226))])),
-                 ("Midnight", dict(pile=[(0, (1, 2, 10)), (0.2, (8, 16, 72)), (0.5, (42, 62, 162)), (0.8, (152, 172, 236)), (1, (228, 234, 255))])),
-                 ("Moss", dict(pile=[(0, (3, 6, 0)), (0.2, (30, 46, 8)), (0.5, (92, 118, 30)), (0.8, (190, 206, 120)), (1, (240, 246, 214))])),
+             looks=[        # pile: brushed up (the time's), and lying (the ground's)
+                 ("Teal", dict(sheen=0.0, gain=(1.0, 0.95), pile=((24, 188, 182), (0, 158, 164)))),
+                 ("Wine", dict(sheen=0.0, gain=(1.05, 1.9), pile=((236, 8, 44), (206, 3, 48)))),
+                 ("Midnight", dict(sheen=0.02, gain=(1.4, 1.7), pile=((84, 112, 255), (40, 62, 236)))),
+                 ("Moss", dict(sheen=0.0, gain=(1.0, 0.95), pile=((150, 186, 32), (122, 158, 20)))),
              ]),
 )
 
@@ -1049,20 +1093,15 @@ def core_palette(key, look, mode=0):
     return edged(key, [(0, 0, 0)] + [tuple(int(c * 255 + 0.5) for c in row) for row in cols])
 
 
-# The colourings whose time was too dim as first drawn, and how far its classes are lifted (palette). The
+# The colourings whose time is too dim as drawn, and how far its classes are lifted (palette): none now. The
 # owner, of Weave on his wrist (2026-12-18): "It's also very dim". A lift is a number, or (a lift, how far
-# toward white it may pale). Measured then as the eye weighs light
-# (0 to 1): Weave's crimson time 0.07 (it is lit another way since 2026-12-22, and needs no lift), Nap's wine and midnight 0.07, where Scales' are 0.45. Each is lifted
-# in value with its hue kept, as far as its colour allows (a saturated red or blue is dark to the eye at
-# full value); designs/gen_texturepro.py's legible() holds the Pros' readings to what follows.
-LIFTS = {
-    ("guilloche", "Blue enamel"): 1.4,
-    ("guilloche", "Anthracite"): 1.4,
-    ("nap", "Teal"): 1.6,
-    ("nap", "Wine"): 3.0,                 # 0.07 as first drawn: a deep red can be no brighter than red
-    ("nap", "Midnight"): (3.2, 0.35),     # (the lift, how far it may pale): a saturated blue is dark to the eye
-    ("nap", "Moss"): 1.4,
-}
+# toward white it may pale). Measured then as the eye weighs light (0 to 1): Weave's crimson time 0.07, Nap's
+# wine and midnight 0.07, where Scales' are 0.45, and each was lifted in value with its hue kept, as far as its
+# colour allowed (a saturated red or blue is dark to the eye at full value): Nap's four by 1.4 to 3.2, Guilloché's
+# blue enamel and anthracite by 1.4. Every face is lit another way since (Weave 2026-12-22, Guilloché and Nap
+# 2026-12-23: a colouring's "gain" is its time's light) and needs none. designs/gen_texturepro.py's legible()
+# holds the Pros' readings to what a lift here leaves.
+LIFTS = {}
 
 
 def canon(key):
@@ -1208,9 +1247,9 @@ def check(key, w, ground, awake):
             continue
         cat_w, cat_m = (whole[differ] - 1) // face["levels"], (made[differ] - 1) // face["levels"]
         step = np.abs(whole[differ] - made[differ])
-        same_kind = (cat_w == cat_m) if key != "guilloche" else np.ones(step.shape, bool)
+        same_kind = cat_w == cat_m
         assert differ.mean() < 0.004, f"{key} at {w}, {hour}:{minute:02d}: {differ.mean():.2%} of the screen differs from its patches"
-        assert key == "guilloche" or (same_kind.mean() > 0.9 and np.median(step) <= 1), f"{key} at {w}, {hour}:{minute:02d}: the patches do not join"
+        assert same_kind.mean() > 0.9 and np.median(step) <= 1, f"{key} at {w}, {hour}:{minute:02d}: the patches do not join"
 
 
 # --- the flutter, as the watch draws it --------------------------------------

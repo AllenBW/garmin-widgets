@@ -3,23 +3,23 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 // Nap's own numbers and pictures (TextureView draws them): the
-// colourings, the palettes' size (black, then 12 categories at 20 levels of
+// colourings, the palettes' size (black, then 8 categories at 28 levels of
 // light each), the flutter, and where each place's patch goes at each width.
 module Face {
 
     const LOOKS = 4;                // the colourings
     const OPENS = 0;                // and the one the face opens in
     const PALETTES = 8;             // and after them the looks: high visibility in orange, blue and green, low light (Looks)
-    const CLASSES = 241;
-    const LIFTS = 3;               // a colouring's flutter palettes
+    const CLASSES = 225;
+    const LIFTS = 1;               // a colouring's flutter palettes
 
     // The classes in groups, for whatever moves (TextureView): GROUPS groups of GROUP classes each, once
     // as the ground has them (from GROUND) and once as the time has them (from FIGURE), a group's classes
-    // in the same order in both; what follows is no group's. Nap: by a tuft's lot.
-    const GROUPS = 6;
-    const GROUP = 20;
+    // in the same order in both; what follows is no group's. Nap: by which flank of a fold the pile is on, and how it was left.
+    const GROUPS = 4;
+    const GROUP = 28;
     const GROUND = 1;
-    const FIGURE = 121;
+    const FIGURE = 113;
     // How long the face's flutter is: each one over 1 makes it 270 ms longer (Nap's ruffle)
     const SETTLE = 3;
     // The motion at a wake (Wake.mc): how long it takes, ms (0: none); how far a fold is drawn up on its way, in

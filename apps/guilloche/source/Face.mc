@@ -3,23 +3,23 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 // Guilloché's own numbers and pictures (TextureView draws them): the
-// colourings, the palettes' size (black, then 128 categories at 1 level of
+// colourings, the palettes' size (black, then 32 categories at 7 levels of
 // light each), the flutter, and where each place's patch goes at each width.
 module Face {
 
     const LOOKS = 4;                // the colourings
     const OPENS = 0;                // and the one the face opens in
     const PALETTES = 8;             // and after them the looks: high visibility in orange, blue and green, low light (Looks)
-    const CLASSES = 129;
+    const CLASSES = 225;
     const LIFTS = 1;               // a colouring's flutter palettes
 
     // The classes in groups, for whatever moves (TextureView): GROUPS groups of GROUP classes each, once
     // as the ground has them (from GROUND) and once as the time has them (from FIGURE), a group's classes
-    // in the same order in both; what follows is no group's. Guilloché: by which way a facet faces, two bearings a group.
-    const GROUPS = 8;
-    const GROUP = 8;
+    // in the same order in both; what follows is no group's. Guilloché: by the bearing a cut's face, or a pyramid's, takes its light from.
+    const GROUPS = 16;
+    const GROUP = 7;
     const GROUND = 1;
-    const FIGURE = 65;
+    const FIGURE = 113;
     // How long the face's flutter is: each one over 1 makes it 270 ms longer (Nap's ruffle)
     const SETTLE = 1;
     // The motion at a wake (Wake.mc): how long it takes, ms (0: none); how far a fold is drawn up on its way, in
