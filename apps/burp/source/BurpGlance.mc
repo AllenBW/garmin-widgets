@@ -15,10 +15,17 @@ class BurpGlance extends WatchUi.GlanceView {
 
     private var _bigFont as FontType = Graphics.FONT_MEDIUM;
     // Read once a showing, not on every update; the times are worked out
-    // from them each update
+    // from them each update. The app writes them, never while the glance
+    // shows, and the background service the sheet's news (the other
+    // watch's feed and whose it was), after which the glance reads them
+    // again (reread).
     private var _read as Boolean = false;
     private var _live as Array<Number>? = null;
     private var _last as Array<Number>? = null;
+    private var _who as String = "";
+    private var _pump as Array<Number>? = null;
+    private var _ounces as Boolean = false;
+    var reads as Number = 0;            // how often it read them (the tests)
 
     function initialize() {
         GlanceView.initialize();
@@ -28,12 +35,24 @@ class BurpGlance extends WatchUi.GlanceView {
         _read = false;
     }
 
+    // The background service has been to the sheet while the glance shows
+    // (BurpApp.onBackgroundData): read the store again at the next update
+    function reread() as Void {
+        _read = false;
+    }
+
     function onLayout(dc as Dc) as Void {
         _bigFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (dc.getHeight() * 0.34).toNumber(), Graphics.FONT_MEDIUM);
     }
 
-    // The two lines under the name: [the headline, the small line]
-    static function lines(live as Array<Number>?, last as Array<Number>?, who as String, now as Number) as [String, String] {
+    // Whether a line shows an amount: the other watch's finished bottle
+    static function amount(last as Array<Number>?) as Boolean {
+        return last != null && last.size() >= 8 && last[6] == 1 && last[7] > 0 && last[1] != 0;
+    }
+
+    // The two lines under the name: [the headline, the small line]; ounces
+    // or millilitres for an amount
+    static function lines(live as Array<Number>?, last as Array<Number>?, who as String, ounces as Boolean, now as Number) as [String, String] {
         if (live != null) {
             var stretch = (now > live[2]) ? now - live[2] : 0;
             if (live[0] == PHASE_FEED) {
@@ -48,8 +67,8 @@ class BurpGlance extends WatchUi.GlanceView {
         if (last[6] == 1) {
             // the other watch's feed, as the sheet has it, and its bottle
             var whose = (who.length() > 0) ? who : "Other watch";
-            if (last.size() >= 8 && last[7] > 0 && last[1] != 0) {
-                whose += " · " + BurpText.amount(last[7], BurpText.ounces());
+            if (amount(last)) {
+                whose += " · " + BurpText.amount(last[7], ounces);
             }
             small = whose + ((last[1] == 0) ? " · feeding now" : ((small.length() > 0) ? " · " + small : ""));
         } else if (last[4] > now) {
@@ -64,11 +83,18 @@ class BurpGlance extends WatchUi.GlanceView {
         var now = Time.now().value();
         if (!_read) {
             _live = BurpStore.live(now);
-            _last = BurpStore.last(now);
+            var last = BurpStore.last(now);
+            _last = last;
+            _who = BurpStore.who();
+            _pump = BurpPumps.now();
+            // the unit only where a line shows an amount: on Auto it asks
+            // the watch, 27 ms on the fēnix 8
+            _ounces = amount(last) && BurpText.ounces();
             _read = true;
+            reads++;
         }
-        var text = lines(_live, _last, BurpStore.who(), now);
-        var pump = BurpPumps.now();
+        var text = lines(_live, _last, _who, _ounces, now);
+        var pump = _pump;
         if (pump != null && _live == null) {
             text = ["Pumping " + BurpText.span(now - pump[0]), (pump[1] == BurpPumps.BOTH) ? "Both sides" : ((pump[1] == BurpPumps.LEFT) ? "Left" : "Right")];
         }

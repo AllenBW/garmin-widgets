@@ -12,9 +12,15 @@ module Lib {
     // Today's sunrise and sunset. The watch's own figures come from the
     // sunrise/sunset complications (the app needs the ComplicationSubscriber
     // permission); the Weather module with the last known location is the
-    // fallback. Times are seconds since local midnight, like the complications.
+    // fallback. That location is the weather's point or the activity's,
+    // which the watch gives only an app with the Positioning permission:
+    // without it the fallback finds no place, and a watch with no sunrise
+    // of its own has none here either. Times are seconds since local
+    // midnight, like the complications.
     (:sun)
     module Sun {
+
+        const STALE = 3 * 3600;   // seconds: the weather's point older than this gives way to the activity's
 
         // [sunrise, sunset]; either can be null when the watch has no data.
         function today() as [Number?, Number?] {
@@ -75,16 +81,24 @@ module Lib {
             }
         }
 
+        // The weather's point, unless it is STALE old (the phone away while
+        // the watch travelled) and the activity has a location of its own;
+        // else the activity's location
         function lastLocation() as Position.Location? {
+            var weather = null;
             if (Toybox has :Weather) {
                 var conditions = Weather.getCurrentConditions();
-                var position = (conditions != null) ? conditions.observationLocationPosition : null;
-                if (position != null) {
-                    return position;
+                if (conditions != null) {
+                    weather = conditions.observationLocationPosition;
+                    var seen = conditions.observationTime;
+                    if (weather != null && (seen == null || Time.now().value() - seen.value() < STALE)) {
+                        return weather;
+                    }
                 }
             }
             var info = Activity.getActivityInfo();
-            return (info != null) ? info.currentLocation : null;
+            var here = (info != null) ? info.currentLocation : null;
+            return (here != null) ? here : weather;
         }
 
         function secondsOf(moment as Time.Moment?) as Number? {

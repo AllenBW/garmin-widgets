@@ -173,6 +173,9 @@ class CellsPlot extends Plot {
         _p = null;
         _o = null;
         var all = picture(Plants.visitors(region));
+        if (all == null) {
+            return "the visitors' picture did not load";
+        }
         var v = WatchUi.loadResource(Plants.company(region)) as Array<Array<Array<Number> > >;
         for (var plant = 0; plant < v.size(); plant++) {
             for (var z = 0; z < v[plant].size(); z++) {
@@ -194,6 +197,9 @@ class CellsPlot extends Plot {
             var base = (set + z) * stages;
             for (var n = 0; n < firsts.size(); n++) {
                 var sheet = picture(ids[z * firsts.size() + n]);
+                if (sheet == null) {
+                    return "set " + z + ", sheet " + n + ": the picture did not load";
+                }
                 var last = (n + 1 < firsts.size()) ? firsts[n + 1] : stages;
                 var wide = 0;
                 var tall = 0;
@@ -222,9 +228,64 @@ function testGardenCells(logger as Logger) as Boolean {
     return true;
 }
 
+// A garden whose pictures the graphics pool has no room for
+(:test)
+class ShortPlot extends Plot {
+
+    function initialize() {
+        Plot.initialize();
+    }
+
+    // The pool refused a picture `ago` ms ago
+    function refuse(ago as Number) as Void {
+        _gap = System.getTimer() - ago;
+    }
+
+    function refused() as Boolean {
+        return _gap != null;
+    }
+}
+
+// Where the pool has no room for the pictures (a heavy face or an
+// activity's map before this one), the garden is made and drawn without
+// them, awake and in standby, by day with its visitors and by night with
+// its fireflies, and a minute on it is made again with them
+(:test)
+function testGardenWithoutPictures(logger as Logger) as Boolean {
+    GardenTest.restore();
+    var dc = GardenTest.screen();
+    var bed = new ShortPlot();
+    bed.layout(dc);
+    var nights = [false, true] as Array<Boolean>;
+    for (var i = 0; i < nights.size(); i++) {
+        bed.pin("WED 30", 15600, 10000, i, nights[i]);       // the last stage, with whoever visits it
+        bed.refresh();
+        bed.refuse(0);
+        var frames = 0;
+        while (bed.make() && frames < 20) {
+            bed.draw(dc);
+            frames++;
+        }
+        bed.draw(dc);
+        bed.drawStandby(dc, 0, 0);
+        Test.assertMessage(bed.complete() && bed.refused(), "made without its pictures, and so for a minute");
+        bed.refuse(60000);
+        Test.assertMessage(!bed.complete(), "a minute on, made again");
+        frames = 0;
+        while (bed.make() && frames < 20) {
+            frames++;
+        }
+        Test.assertMessage(bed.complete() && !bed.refused(), "with its pictures");
+        bed.draw(dc);
+        bed.drawStandby(dc, 0, 0);
+    }
+    GardenTest.restore();
+    return true;
+}
+
 // Asleep, and in the frame that lights a wake, the watch is not asked for
 // its settings (after a pause the fēnix 8 takes 170 to 190 ms to answer);
-// the frame after a wake's first asks afresh
+// the frame after a wake's first, a second on, asks afresh
 (:test)
 function testGardenAsksTheWatchLate(logger as Logger) as Boolean {
     GardenTest.restore();
@@ -248,8 +309,11 @@ function testGardenAsksTheWatchLate(logger as Logger) as Boolean {
     view.onExitSleep();
     view.onUpdate(dc);
     Test.assertEqualMessage(Lib.Device.asked, asked, "nor does the frame that lights a wake");
+    Lib.Device._woke = System.getTimer() - Lib.Device.WAKE - 1;        // the wake's next frame, a second on
+    var low = Lib.Device.lowPower();                                     // (the display in low power answers from the held ones)
     view.onUpdate(dc);
-    Test.assertEqualMessage(Lib.Device.asked, asked + 1, "the frame after it asks afresh");
+    Test.assertEqualMessage(Lib.Device.asked, low ? asked : asked + 1, "the frame after it asks afresh");
+    Lib.Device._woke = null;
     GardenTest.restore();
     return true;
 }

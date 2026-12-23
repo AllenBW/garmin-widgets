@@ -444,3 +444,55 @@ function testTextureLooks(logger as Logger) as Boolean {
     Application.Storage.deleteValue(Looks.STYLE_SEEN);
     return true;
 }
+
+// The name a hold shows, every colouring's and every look's. Where words do
+// not grow (the fēnix 8 at its default text size), FONT_XTINY on one line, as
+// the face has always drawn it. Where they grow, set out across the middle
+// within the round screen's width there, on one line or two, in its word font
+// or the fēnix 8's pixels; or where neither fits, FONT_XTINY on one line, as
+// it was
+(:test)
+function testTextureName(logger as Logger) as Boolean {
+    TextureTest.fresh();
+    var dc = TextureTest.screen();
+    var view = new TextureView();
+    view.onLayout(dc);
+    var w = dc.getWidth();
+    var names = Face.names();
+    var all = [] as Array<String>;
+    for (var i = 0; i < names.size(); i++) {
+        all.add(Looks.titleOf(Lib.Look.YOURS, i, names));
+    }
+    for (var i = 1; i < Lib.Look.ORDER.size(); i++) {
+        all.add(Looks.titleOf(Lib.Look.ORDER[i], 0, names));
+    }
+    var grows = Lib.Size.grow(w) > 1.0;
+    var fonts = view.nameFonts();
+    Test.assertEqualMessage(fonts.size(), grows ? 3 : 1, grows ? "the word, the fēnix 8's pixels, the size it had" : "FONT_XTINY alone");
+    var before = Graphics.getFontHeight(Graphics.FONT_XTINY);
+    var floor = Graphics.getFontHeight(fonts[grows ? 1 : 0]);
+    for (var i = 0; i < all.size(); i++) {
+        var lines = view.setOut(dc, all[i]);
+        var font = view.nameFont();
+        var h = Graphics.getFontHeight(font);
+        if (!grows) {
+            Test.assertMessage(lines.size() == 1 && !(font instanceof Graphics.VectorFont) && h == before,
+                               all[i] + ": FONT_XTINY on one line, as it was");
+        } else if (font instanceof Graphics.VectorFont) {
+            Test.assertMessage(lines.size() == 1 || lines.size() == 2, all[i] + ": one line or two");
+            Test.assertMessage(h >= floor, all[i] + ": in one of its fonts, the least of them the fēnix 8's pixels");
+            for (var j = 0; j < lines.size(); j++) {
+                var room = Lib.Size.chord(w, w, (w - lines.size() * h) / 2, 0.0);
+                Test.assertMessage(dc.getTextWidthInPixels(lines[j], font) + h / 2 <= room, all[i] + " within the screen's width");
+            }
+        } else {
+            Test.assertMessage(h == before, all[i] + ": where no grown font fits, the size it had");
+        }
+        logger.debug(all[i] + ": " + lines.size() + " line(s), " + h + " px");
+    }
+    view.press(w / 2, w / 2);
+    view.onUpdate(dc);
+    Test.assertMessage(view.naming() != null, "a hold's name is drawn");
+    TextureTest.fresh();
+    return true;
+}

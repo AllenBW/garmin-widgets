@@ -8,7 +8,8 @@ import Toybox.WatchUi;
 // next look (Looks), wherever on the face it is; a hold on something the face
 // shows besides the time is that thing's (pressed). The phone app's list,
 // the menu on the watch, the watch face editor and the hold all write the
-// same settings, so whichever was used last is what the face shows.
+// same settings, so whichever was used last is what the face shows. In the
+// editor a tap on a reading's place picks its slot (a face with readings).
 class TextureDelegate extends WatchUi.WatchFaceDelegate {
 
     private var _view as TextureView;
@@ -32,6 +33,21 @@ class TextureDelegate extends WatchUi.WatchFaceDelegate {
                                                  :committed as Boolean}) as Void {
         _view.changedInEditor();
         WatchUi.requestUpdate();
+    }
+
+    // In the watch face editor: a tap on a reading's place selects its slot,
+    // found as a hold finds it (slotAt: none on a face without readings). The
+    // watches without the editor have no setSelectedComplication (the Forerunner
+    // 265 and 965, Venu 3, epix 2, MARQ 2 and others: their api.debug.xml), so
+    // it is asked for first.
+    function onTap(clickEvent as ClickEvent) as Boolean {
+        var at = clickEvent.getCoordinates();
+        var slot = _view.slotAt(at[0], at[1]);
+        if (slot == null || !(self has :setSelectedComplication)) {
+            return false;
+        }
+        setSelectedComplication(slot as Number);
+        return true;
     }
 
     // The firmware calls this when onUpdate takes too long in low power mode

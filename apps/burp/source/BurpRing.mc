@@ -97,13 +97,18 @@ module BurpRing {
 
     const CAP = 0.606;      // a capital's height in Roboto Condensed, of the font's whole height (0.711 em of 1.173)
 
+    // How wide clear's band is, from the rim in
+    function band(dc as Dc) as Number {
+        return pen(dc) + (dc.getWidth() * 0.014).toNumber() + 2;
+    }
+
     // A black band over the ring's place and a little inside it, for
     // whatever was drawn out to the edge (the bottle's bar)
     function clear(dc as Dc) as Void {
-        var band = pen(dc) + (dc.getWidth() * 0.014).toNumber() + 2;
+        var b = band(dc);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(band);
-        dc.drawCircle(dc.getWidth() / 2, dc.getHeight() / 2, dc.getWidth() / 2 - band / 2);
+        dc.setPenWidth(b);
+        dc.drawCircle(dc.getWidth() / 2, dc.getHeight() / 2, dc.getWidth() / 2 - b / 2);
         dc.setPenWidth(1);
     }
 

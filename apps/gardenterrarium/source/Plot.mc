@@ -28,8 +28,14 @@ class Plot extends Bed {
         dc.clear();
         var depth = Lib.Garden.resting(_stage);
         var soil = at["soil"] as Array<Number>;
-        dc.drawBitmap(0, soil[0], picture(Plants.ground(_region, depth)));
-        dc.drawBitmap(0, soil[2], picture(Plants.pebbles()));
+        var earth = picture(Plants.ground(_region, depth));          // null where the pool had no room (Bed.picture)
+        if (earth != null) {
+            dc.drawBitmap(0, soil[0], earth);
+        }
+        var pebbles = picture(Plants.pebbles());
+        if (pebbles != null) {
+            dc.drawBitmap(0, soil[2], pebbles);
+        }
         var c = _w / 2;
         for (var i = 0; i < GLASS_AT.size(); i++) {
             dc.setColor(GLASS_INK[i], Graphics.COLOR_TRANSPARENT);

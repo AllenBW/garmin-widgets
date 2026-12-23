@@ -135,12 +135,14 @@ module SaunaHistory {
         return [sessions, heat] as Array<Number>;
     }
 
-    // Local midnight at the start of this week, following the watch's first day of the week
+    // Local midnight at the start of this week, following the watch's first
+    // day of the week (as Lib.Device keeps the watch's settings: the asking
+    // is 27 ms on the fēnix 8)
     function weekStart() as Number {
         var today = Time.today();
         var info = Gregorian.info(today, Time.FORMAT_SHORT);
         var dow = info.day_of_week;
-        var first = System.getDeviceSettings().firstDayOfWeek;
+        var first = Lib.Device.settings().firstDayOfWeek;
         var back = 0;
         if (dow instanceof Number) {
             back = (dow - first + 7) % 7;

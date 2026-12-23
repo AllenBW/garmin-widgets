@@ -1,3 +1,4 @@
+import Toybox.Application.Storage;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -12,9 +13,18 @@ class SoundGlance extends WatchUi.GlanceView {
     private const GRAY = 0x8A8A8A;
 
     private var _bigFont as FontType = Graphics.FONT_MEDIUM;
+    // The last reading, read from Storage once a showing, not on every
+    // update (only the app writes it, never while the glance shows)
+    private var _last as Array<Storage.ValueType>? = null;
+    private var _read as Boolean = false;
+    var reads as Number = 0;            // how often it read it (the tests)
 
     function initialize() {
         GlanceView.initialize();
+    }
+
+    function onShow() as Void {
+        _read = false;
     }
 
     function onLayout(dc as Dc) as Void {
@@ -25,7 +35,12 @@ class SoundGlance extends WatchUi.GlanceView {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var left = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
-        var last = SoundStore.last();
+        if (!_read) {
+            _last = SoundStore.last();
+            _read = true;
+            reads++;
+        }
+        var last = _last;
 
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();

@@ -751,6 +751,14 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
         view.nextScreen();
     }
     Test.assertEqualMessage(view.screen(), SCREEN_LIVE, "round the screens");
+    // the heart rate redraws the idle screen every second: what it shows of
+    // the history and the plan is read once, and again after a change
+    var reads = view.idleReads;
+    view.onUpdate(screen);
+    Test.assertEqualMessage(view.idleReads, reads, "the idle screen keeps the last visit and the week");
+    view.reloadSettings();
+    view.onUpdate(screen);
+    Test.assertEqualMessage(view.idleReads, reads + 1, "and reads them again after a settings change");
     view.previousScreen();
     Test.assertEqualMessage(view.screen(), SCREEN_HISTORY, "and back");
     view.nextScreen();

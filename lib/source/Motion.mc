@@ -54,11 +54,12 @@ module Lib {
         // The frames' clock and timer. Timer.start kills a watch face in low
         // power mode, and the watch shows a face in low power mode too, so the
         // timer runs only once a wake (onExitSleep) or the system's
-        // once-a-second updates have shown the face awake. Motion moves only
-        // by drawn frames: after a wake the watch draws nothing for a moment,
-        // and a move run on the clock alone goes by unseen, so `step` gives
-        // the time since the last drawn frame, at most `most` frames' worth
-        // (a stall skips motion rather than stretching it).
+        // once-a-second updates have shown the face awake, and starts only
+        // with the display in high power, where a watch can say. Motion
+        // moves only by drawn frames: after a wake the watch draws nothing
+        // for a moment, and a move run on the clock alone goes by unseen, so
+        // `step` gives the time since the last drawn frame, at most `most`
+        // frames' worth (a stall skips motion rather than stretching it).
         class Pacer {
             const QUICK = 1500;        // ms: an update this soon after the last is the once-a-second one
             const QUICK_RUN = 2;       // quick gaps in a row that prove high power mode
@@ -132,6 +133,12 @@ module Lib {
                     return;
                 }
                 if (_running || _still || !awake || !_proven) {
+                    return;
+                }
+                // nor while the display is out of high power: the watch draws
+                // a face in low power before onEnterSleep says so, and a
+                // timer started there kills it
+                if ((System has :getDisplayMode) && System.getDisplayMode() != System.DISPLAY_MODE_HIGH_POWER) {
                     return;
                 }
                 var timer = _timer;

@@ -1,5 +1,6 @@
 import Toybox.Activity;
 import Toybox.Application;
+import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -60,15 +61,38 @@ class DaylightView extends WatchUi.WatchFace {
 
     private var _altitude as String = "";
     private var _pressure as String = "";
+    private var _noSeaLevel as Boolean = false;    // the watch has no sea-level pressure complication
     private var _trend as Number = 0;              // -1 falling, 0 steady, 1 rising
     // The trend's four history iterators are read every TREND_EVERY
     // minutes, not each minute and wake
     private var _trendMinute as Number = -TREND_EVERY;   // Unix minutes of the last read
     var trendReads as Number = 0;                        // how often (the tests)
 
+    // The words, as fractions of the screen's height as laid out for the
+    // fēnix 8, grown for the wrist on a smaller screen (Lib.Size: 35 % on
+    // 390 and 360 px, 19 % on 416) to no more than the room each has (_MOST):
+    // the light line and the altitude and pressure (SMALL), the sunrise and
+    // sunset times (TIMES) and the dial's 0 / 6 / 12 / 18 inside the ring
+    // (DIAL, kept clear of the ring's inner edge)
+    private const SMALL = 0.046;
+    private const SMALL_MOST = 0.063;
+    private const TIMES = 0.053;
+    private const TIMES_MOST = 0.072;
+    private const DIAL = 0.044;
+    private const DIAL_MOST = 0.06;
+    private const LIGHT_Y = 0.37;                  // the light line's centre, as laid out for the fēnix 8
+
     private var _smallFont as FontType = Graphics.FONT_XTINY;
     private var _timesFont as FontType = Graphics.FONT_XTINY;
     private var _labelFont as FontType = Graphics.FONT_XTINY;
+    // How much the light line and the times grew, for the sun beside each,
+    // which is set to their digits' height, and for the pressure's trend
+    // triangle (that line is in the light line's font); and the light
+    // line's centre, raised by as much as it grew so that it keeps clear
+    // of the time
+    private var _smallGrow as Float = 1.0;
+    private var _timesGrow as Float = 1.0;
+    private var _lightY as Number = 0;
     private var _ticks as Array<Number> = [] as Array<Number>;   // x1, y1, x2, y2 per hour, from onLayout
 
     // How quickly the face lights, for the watch's log
@@ -99,9 +123,19 @@ class DaylightView extends WatchUi.WatchFace {
 
     function onLayout(dc as Dc) as Void {
         var h = dc.getHeight();
-        _smallFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.046).toNumber(), Graphics.FONT_XTINY);
-        _timesFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.053).toNumber(), Graphics.FONT_XTINY);
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.044).toNumber(), Graphics.FONT_XTINY);
+        _smallFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, SMALL, SMALL_MOST, Graphics.FONT_XTINY);
+        _timesFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, TIMES, TIMES_MOST, Graphics.FONT_XTINY);
+        _labelFont = Lib.Fmt.wordFont("RobotoCondensedBold", h, DIAL, DIAL_MOST, Graphics.FONT_XTINY);
+        // The light line keeps its foot where it was, just over the time's
+        // digits, and grows upwards: none of it on the fēnix 8, where the
+        // grown and the plain sizes are the same
+        var g = Lib.Size.grow(h);
+        var small = Lib.Size.wordSize(h, SMALL, SMALL_MOST, g);
+        var plain = (h * SMALL).toNumber();
+        _smallGrow = (plain > 0) ? small.toFloat() / plain : 1.0;
+        _lightY = (h * LIGHT_Y).toNumber() - (small - plain + 1) / 2;
+        plain = (h * TIMES).toNumber();
+        _timesGrow = (plain > 0) ? Lib.Size.wordSize(h, TIMES, TIMES_MOST, g).toFloat() / plain : 1.0;
         // The hour ticks never move: their ends are worked out once
         var w = dc.getWidth();
         Lib.Icons.setWidth(w);                   // the sun icon's line weights
@@ -152,6 +186,7 @@ class DaylightView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();     // the wake's first frame takes the elevation unit as held
         _awake = true;
         _log.wake();
         _minute = -1;   // fresh altitude and pressure on the wrist turn
@@ -305,9 +340,15 @@ class DaylightView extends WatchUi.WatchFace {
         } else {
             _altitude = "";
         }
-        var pressure = (info != null) ? info.meanSeaLevelPressure : null;
-        if (pressure == null && info != null) {
-            pressure = info.ambientPressure;
+        // the vívoactive 6 has no barometer, and its Activity.Info neither
+        // field: read without `has` there they stopped the face (2026-12-19).
+        // Sea-level pressure only: the local (ambient) pressure is another
+        // reading, some 160 hPa lower at 1,500 m, and under the same hPa it
+        // would jump when the sea-level one came back; where Activity has
+        // none, the watch's own sea-level reading, else none at all
+        var pressure = (info != null && info has :meanSeaLevelPressure) ? info.meanSeaLevelPressure : null;
+        if (pressure == null) {
+            pressure = seaLevel();
         }
         _pressure = (pressure != null) ? (pressure / 100.0 + 0.5).toNumber().toString() + " hPa" : "";
         if (_minute - _trendMinute >= TREND_EVERY || _minute < _trendMinute) {
@@ -315,6 +356,24 @@ class DaylightView extends WatchUi.WatchFace {
             _trend = pressureTrend();
             trendReads++;
         }
+    }
+
+    // The watch's sea-level pressure complication in pascals, or null; one
+    // the watch doesn't have is not asked again (_noSeaLevel)
+    private function seaLevel() as Float? {
+        if (_noSeaLevel || !(Toybox has :Complications)) {
+            return null;
+        }
+        try {
+            var v = Complications.getComplication(new Complications.Id(Complications.COMPLICATION_TYPE_SEA_LEVEL_PRESSURE)).value;
+            if (v instanceof Number || v instanceof Float) {
+                return (v > 2000) ? v.toFloat() : v * 100.0;   // pascals (the SDK); under 2000 it can only be hPa
+            }
+        } catch (e instanceof Complications.ComplicationNotFoundException) {
+            _noSeaLevel = true;
+        } catch (e) {
+        }
+        return null;
     }
 
     // The barometer over the last few hours: newest against oldest sample.
@@ -418,9 +477,9 @@ class DaylightView extends WatchUi.WatchFace {
         // of the light left
         dc.setColor(c[Skies.DAY], Graphics.COLOR_TRANSPARENT);
         if (Lib.Look.shown()) {
-            dc.drawText(cx, (h * 0.37).toNumber(), _smallFont, Skies.title(_look), center);
+            dc.drawText(cx, _lightY, _smallFont, Skies.title(_look), center);
         } else if (_sunKnown) {
-            drawLight(dc, cx, (h * 0.37).toNumber(), h,
+            drawLight(dc, cx, _lightY, h,
                       DaylightText.light(nowSecs, _rise, _set, _tomorrowRise, _dayStart, _located, _polarDay));
         }
         dc.setColor(c[Skies.TIME], Graphics.COLOR_TRANSPARENT);
@@ -439,7 +498,7 @@ class DaylightView extends WatchUi.WatchFace {
             dc.drawText(cx, y, _smallFont, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
-        var s = h * SUN_LIGHT;
+        var s = h * SUN_LIGHT * _smallGrow;     // grown with the line's digits
         var iconW = s * 1.04;                    // Lib.Icons.sun's horizon, end to end
         var gap = h * 0.014;
         var x = cx - (iconW + gap + dc.getTextWidthInPixels(text, _smallFont)) / 2.0;
@@ -467,7 +526,7 @@ class DaylightView extends WatchUi.WatchFace {
         if (rise == null && set == null) {
             return;
         }
-        var s = dc.getHeight() * SUN_TIMES;
+        var s = dc.getHeight() * SUN_TIMES * _timesGrow;   // grown with the times
         var gap = (w * 0.015).toNumber();
         var between = (w * 0.06).toNumber();
         var riseText = (rise != null) ? Lib.Fmt.clock(rise) : "--";
@@ -509,7 +568,7 @@ class DaylightView extends WatchUi.WatchFace {
             return;
         }
         var text = (parts.size() == 2) ? parts[0] + "   " + parts[1] : parts[0];
-        var tri = (_trend != 0 && _pressure.length() > 0) ? (w * 0.02).toNumber() : 0;
+        var tri = (_trend != 0 && _pressure.length() > 0) ? (w * 0.02 * _smallGrow).toNumber() : 0;   // grown with the line
         var gap = (tri > 0) ? (w * 0.012).toNumber() : 0;
         var textW = dc.getTextWidthInPixels(text, _smallFont);
         var x = cx - (textW + gap + tri) / 2;

@@ -148,10 +148,28 @@ module TallyLog {
         return (v instanceof Array) ? v as Array : [] as Array;
     }
 
-    // The sheet has applied the first `k` changes
-    function confirmEdits(k as Number) as Void {
+    // The sheet has applied these changes, [number, time, name, ...] as
+    // they were sent: each leaves the queue where it is still there as it
+    // went. Not the queue's first few by count: while they were on their
+    // way, a later change to the same entry took its earlier one's place at
+    // the end, and that one waits for the next send, as does every change
+    // that did not go.
+    function confirmEdits(done as Array) as Void {
         var queue = edits();
-        Storage.setValue(EDITS, queue.slice(k * 3 < queue.size() ? k * 3 : queue.size(), null) as Array<Storage.ValueType>);
+        var left = [] as Array;
+        for (var k = 0; k + 2 < queue.size(); k += 3) {
+            var went = false;
+            for (var j = 0; j + 2 < done.size() && !went; j += 3) {
+                went = (queue[k] as Number) == (done[j] as Number) && (queue[k + 1] as Number) == (done[j + 1] as Number)
+                       && (queue[k + 2] as String).equals(done[j + 2] as String);
+            }
+            if (!went) {
+                left.addAll(queue.slice(k, k + 3));
+            }
+        }
+        if (left.size() != queue.size()) {
+            Storage.setValue(EDITS, left as Array<Storage.ValueType>);
+        }
     }
 
     // Up to `max` entries still on the watch, newest first, deleted ones

@@ -44,6 +44,7 @@ class Bed {
     protected var _digits as Float = 0.150;
     protected var _dateY as Float = 0.135;
     protected var _dateEm as Float = 0.058;
+    protected var _dateMargin as Float = 0.020;      // the date's room: the round screen's width at its line, less this a side
     protected var _bold as Boolean = false;          // the time in Bionic Bold, else Medium
     protected var _keeps as Boolean = true;          // the garden kept in one bitmap
     protected var _spots as Number = 6;              // places a plant stands in (the line-up again past its six)
@@ -73,6 +74,9 @@ class Bed {
 
     protected var _sceneRef as Graphics.BufferedBitmapReference?;
     protected var _scene as Graphics.BufferedBitmap?;
+    protected var _noPool as Number? = null;         // when the pool last refused the bitmap
+    protected var _gap as Number? = null;            // and a picture: what is made goes without it (picture())
+    private const RETRY = 60000;
     // Standby's outlines, held: each one's sheet, where it goes (x, y) and its cell there (x, y, width, height)
     protected var _lines as Array<WatchUi.BitmapResource?> = [null, null, null, null, null, null, null, null] as Array<WatchUi.BitmapResource?>;
     protected var _linesAt as Array<Number> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>;
@@ -83,6 +87,9 @@ class Bed {
     protected var _timeFont as Graphics.FontType = Graphics.FONT_NUMBER_MEDIUM;
     protected var _timeTop as Float = 0.0;
     protected var _dateFont as Graphics.FontType = Graphics.FONT_XTINY;
+    protected var _dateFloor as Graphics.FontType? = null;     // the fēnix 8's pixels, where the grown date is larger
+    protected var _dateUse as Graphics.FontType = Graphics.FONT_XTINY;     // the one the words shown were fitted to
+    protected var _dated as String? = null;                    // and those words
     protected var _dateTop as Float = 0.0;
 
     protected var _clock as String = "";
@@ -111,10 +118,42 @@ class Bed {
         var em = Lib.Ink.em(_face, _digits * w);
         _timeFont = Lib.Ink.font(_face, em, Graphics.FONT_NUMBER_MEDIUM);
         _timeTop = Lib.Ink.top(_face, _timeFont, _timeY * w, em);
+        // The date's words sized for the wrist (Lib.Size): the fēnix 8's em
+        // of the width, grown on a smaller screen and for a wearer's larger
+        // text, to at most twice it, which keeps it clear of the time in
+        // every layout; and, where that grew it past the fēnix 8's pixels,
+        // those, for words too long for their line (fitDate)
         var small = Lib.Ink.resolve(Lib.Ink.CONDENSED_BOLD);
-        _dateFont = Lib.Ink.font(small, _dateEm * w, Graphics.FONT_XTINY);
+        var h = dc.getHeight();
+        var words = _dateEm * w;
+        _dateFont = Lib.Ink.wordFont(small, h, words, 2 * words, Graphics.FONT_XTINY);
+        _dateFloor = (Lib.Size.grow(h) > ((h < 454) ? 454.0 / h : 1.0)) ? Lib.Ink.wordFloor(small, h, words, 2 * words, Graphics.FONT_XTINY) : null;
+        _dateUse = _dateFont;
         _dateTop = _dateY * w - Graphics.getFontHeight(_dateFont) / 2.0;
+        _dated = null;
         reloadSettings();
+    }
+
+    // The date's font for these words, and where it goes: grown, or the
+    // fēnix 8's pixels where they would run past the room their line has
+    // (the round screen's width at its edge nearer the rim, less
+    // _dateMargin a side). Only when the words change: a day, a look's name.
+    protected function fitDate(dc as Dc, words as String) as Void {
+        _dated = words;
+        var font = _dateFont;
+        var floor = _dateFloor;
+        if (floor != null) {
+            var tall = Graphics.getFontHeight(font);
+            var edge = (_dateY * _w - tall / 2.0).toNumber();
+            if (_dateY > 0.5) {
+                edge += tall;
+            }
+            if (dc.getTextWidthInPixels(words, font) > Lib.Size.chord(_w, _w, edge, _dateMargin)) {
+                font = floor;
+            }
+        }
+        _dateUse = font;
+        _dateTop = _dateY * _w - Graphics.getFontHeight(font) / 2.0;
     }
 
     function reloadSettings() as Void {
@@ -294,20 +333,46 @@ class Bed {
 
     // Whether what is made is the garden as it is now, and standby's lines are held
     function complete() as Boolean {
-        if (_step < full() || (_keeps && _scene == null)) {
+        if (_step < full() || (_keeps && _scene == null) || again()) {
             return false;
         }
         return _made == key();
     }
 
+    // Whether what is made went without a picture the pool refused RETRY
+    // ago or more: then it is all made again (make())
+    protected function again() as Boolean {
+        var gap = _gap;
+        return gap != null && System.getTimer() - gap >= RETRY;
+    }
+
     // ------------------------------------------------------------ the pictures
 
-    protected function picture(id as ResourceId) as WatchUi.BitmapResource {
-        var r = WatchUi.loadResource(id);
-        if (r instanceof Graphics.BitmapReference) {
-            r = (r as Graphics.BitmapReference).get();
+    // A picture, or null where the graphics pool has no room for it: get()
+    // decodes it into the pool, which is shared with whatever ran before (a
+    // heavy face, an activity's map), and answers null or throws when the
+    // pool is short. A refusal is held (_gap): nothing more is asked of the
+    // pool for what is being made, which goes without its pictures from
+    // there (every caller leaves a null out), and it is made again RETRY
+    // after. The time and the date are drawn all the while.
+    protected function picture(id as ResourceId) as WatchUi.BitmapResource? {
+        if (_gap != null) {
+            return null;
         }
-        return r as WatchUi.BitmapResource;
+        var got = null;
+        try {
+            got = WatchUi.loadResource(id);
+            if (got instanceof Graphics.BitmapReference) {
+                got = (got as Graphics.BitmapReference).get();
+            }
+        } catch (e) {
+            got = null;
+        }
+        if (got instanceof WatchUi.BitmapResource) {
+            return got as WatchUi.BitmapResource;
+        }
+        _gap = System.getTimer();
+        return null;
     }
 
     // This region's places at this width, loaded once a region
@@ -343,8 +408,13 @@ class Bed {
     }
 
     // One more part of the garden; true while there is more to make.
-    // Begins again when what it shows has changed.
+    // Begins again when what it shows has changed, or RETRY after the pool
+    // refused one of its pictures.
     function make() as Boolean {
+        if (again()) {
+            _gap = null;
+            _made = -1;
+        }
         var now = key();
         if (_made != now) {
             _made = now;
@@ -354,9 +424,30 @@ class Bed {
             _line = Lib.Garden.lineup(Plants.COUNT[_region], _day);
         }
         if (_keeps && (_scene == null || _sceneRef == null)) {
-            var ref = Graphics.createBufferedBitmap({:width => _w, :height => _w, :colorDepth => 16});
-            _sceneRef = ref;
-            _scene = ref.get() as Graphics.BufferedBitmap;
+            var at = _noPool;
+            if (at != null && System.getTimer() - at < RETRY) {
+                return false;                // no room in the pool lately: the time alone for now
+            }
+            var scene = null;
+            try {
+                var ref = Graphics.createBufferedBitmap({:width => _w, :height => _w, :colorDepth => 16});
+                var made = ref.get();
+                if (made instanceof Graphics.BufferedBitmap) {
+                    _sceneRef = ref;
+                    scene = made;
+                }
+            } catch (e) {
+            }
+            _scene = scene;
+            if (scene == null) {
+                // the pool has no room for the garden (a heavy face or a
+                // map before this one): the time and the date stand alone,
+                // and the minute's frame after RETRY asks again
+                _sceneRef = null;
+                _noPool = System.getTimer();
+                return false;
+            }
+            _noPool = null;
             _step = 0;
         }
         part(places(), _step);
@@ -453,7 +544,10 @@ class Bed {
         var n = sheetOf(Plants.SHEETS, _stage);
         var base = (s[3] * Plants.SIZES + s[2]) * Lib.Garden.STAGES;
         var c = cell(cells(), base + Plants.SHEETS[n], base + _stage);
-        stamp(dc, s[0] + c[3], s[1] + c[4], picture(Plants.pictures(_region, s[3])[s[2] * Plants.SHEETS.size() + n]), c[0], 0, c[1], c[2]);
+        var sheet = picture(Plants.pictures(_region, s[3])[s[2] * Plants.SHEETS.size() + n]);
+        if (sheet != null) {
+            stamp(dc, s[0] + c[3], s[1] + c[4], sheet, c[0], 0, c[1], c[2]);
+        }
     }
 
     // Whoever visits the plants in their last stage: by day themselves,
@@ -510,6 +604,9 @@ class Bed {
             } else {
                 if (sheet == null) {
                     sheet = picture(Plants.visitors(_region));
+                    if (sheet == null) {
+                        return;              // no room in the pool for them
+                    }
                 }
                 stamp(dc, g[0], g[1], sheet, g[2], g[3], g[4], g[5]);
             }
@@ -559,6 +656,11 @@ class Bed {
         return false;
     }
 
+    // The editor's reading slot at (x, y), or null: none in a face with no readings
+    function slotAt(x as Number, y as Number) as Number? {
+        return null;
+    }
+
     // The watch face editor changed a setting, or the phone app or the menu
     // on the watch did: a face with settings of its own keeps their record here
     function editorChanged() as Void {
@@ -577,7 +679,11 @@ class Bed {
         dc.setColor(Lib.Garden.dateInk(_look, _time, day), Graphics.COLOR_TRANSPARENT);
         // a hold's look name stands in the date's place for a moment
         var words = Lib.Look.shown() ? Lib.Look.title(_look, Choices.DAILY) : _date;
-        dc.drawText(_w / 2, _dateTop, _dateFont, words, Graphics.TEXT_JUSTIFY_CENTER);
+        var dated = _dated;
+        if (dated == null || !dated.equals(words)) {
+            fitDate(dc, words);
+        }
+        dc.drawText(_w / 2, _dateTop, _dateUse, words, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     // Standby's earth under the outlines: the layout's

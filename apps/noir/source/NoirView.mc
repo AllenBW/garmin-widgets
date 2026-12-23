@@ -89,6 +89,7 @@ class NoirView extends WatchUi.WatchFace {
     private var _letters as Array<Graphics.BitmapType?> = [null, null] as Array<Graphics.BitmapType?>;
     private var _haloCell as Array<Number> = [1, 1, 0] as Array<Number>;
     private var _coreCell as Array<Number> = [1, 1, 0] as Array<Number>;
+    private var _textH as Float = 0.0;         // the lettering's height in px: grown on a smaller screen, as its pictures are
     private var _loaded as Boolean = false;
     private var _late as Boolean = true;       // a start's first frame: the hands and the marks, straight to the screen
 
@@ -201,6 +202,7 @@ class NoirView extends WatchUi.WatchFace {
     function onLayout(dc as Dc) as Void {
         _w = dc.getWidth().toFloat();
         _c = _w / 2.0;
+        _textH = Layout.textH(dc.getWidth()) * _w;
         _face = null;
         _faceRef = null;
         _dirty = true;
@@ -266,6 +268,7 @@ class NoirView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();      // the wake's first frame draws with the settings held, asking nothing
         _awake = true;
         _waking = true;
         _log.wake();
@@ -587,7 +590,9 @@ class NoirView extends WatchUi.WatchFace {
                 return null;
             }
             if (_face == null) {
-                _faceRef = null;   // reclaimed by the pool; try again next time
+                _faceRef = null;   // refused: drawn straight to the screen, as when it throws, not asked again each frame
+                _failed = true;
+                return null;
             }
             _dirty = true;
         }
@@ -622,7 +627,7 @@ class NoirView extends WatchUi.WatchFace {
         var cw = cell[0];
         var ch = cell[1];
         var m = cell[2];
-        var h = Layout.TEXT_H * _w;
+        var h = _textH;
         var chars = text.toCharArray();
         var digits = Layout.DIGITS.length();
         var at = new [chars.size()] as Array<Number>;

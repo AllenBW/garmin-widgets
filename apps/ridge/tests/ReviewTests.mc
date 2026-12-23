@@ -24,7 +24,8 @@ function testRidgeProReadsOnceAMinute(logger as Logger) as Boolean {
     }
     var took = System.getTimer() - started;
     Test.assertEqualMessage(Lib.Readings.reads(), reads, "not again in the same minute");
-    Test.assertMessage(Lib.Readings.forms[0] == Lib.Readings.FULL && Lib.Readings.forms[1] == Lib.Readings.FULL && Lib.Readings.forms[2] == Lib.Readings.FULL,
+    var w = dc.getWidth();
+    Test.assertMessage(RidgeProTest.whole(Lib.Readings.forms[0], w) && RidgeProTest.whole(Lib.Readings.forms[1], w) && RidgeProTest.whole(Lib.Readings.forms[2], w),
                        "still drawn every update");
     Lib.Readings.changed(new Complications.Id(Complications.COMPLICATION_TYPE_HEART_RATE));
     view.onUpdate(dc);

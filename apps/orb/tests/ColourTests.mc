@@ -6,7 +6,9 @@ import Toybox.Test;
 
 // Orb's colours: the palette and the time and date colour, chosen on the
 // phone, in the face's menu on the watch or in the watch face editor,
-// whichever was changed last (Choices, Lib.Config, Lib.WatchMenu)
+// whichever was changed last (Choices, Lib.Config, Lib.WatchMenu). Test
+// code like the rest: unannotated, it would be built into the face
+(:test)
 module OrbColours {
 
     const KEYS = ["Style", "DataColor", "MutedWeeks", "Motion"] as Array<String>;
@@ -17,7 +19,9 @@ module OrbColours {
                 as Graphics.BufferedBitmap).getDc();
     }
 
-    // The settings and the source as they were, to put back
+    // The settings, the source and the look as they were, to put back: the
+    // look on, the phone's setting and the one last taken up, all three of
+    // which a choice in the menu moves
     function save() as Array {
         var was = [] as Array;
         for (var k = 0; k < KEYS.size(); k++) {
@@ -25,6 +29,8 @@ module OrbColours {
         }
         was.add(Application.Storage.getValue(Lib.Config.SOURCE));
         was.add(Application.Storage.getValue(Lib.Look.KEY));
+        was.add(Application.Properties.getValue(Lib.Look.KEY));
+        was.add(Application.Storage.getValue(Lib.Look.SEEN));
         return was;
     }
 
@@ -46,6 +52,16 @@ module OrbColours {
             Application.Storage.setValue(Lib.Look.KEY, look as Number);
         } else {
             Application.Storage.deleteValue(Lib.Look.KEY);
+        }
+        var phone = was[KEYS.size() + 2];
+        if (phone != null) {
+            Application.Properties.setValue(Lib.Look.KEY, phone as Number);
+        }
+        var seen = was[KEYS.size() + 3];
+        if (seen != null) {
+            Application.Storage.setValue(Lib.Look.SEEN, seen as Number);
+        } else {
+            Application.Storage.deleteValue(Lib.Look.SEEN);
         }
     }
 
@@ -171,6 +187,8 @@ function testOrbMenu(logger as Logger) as Boolean {
     Test.assertEqualMessage(Application.Properties.getValue("MutedWeeks"), true, "On writes true");
     Lib.WatchMenu.choose(entries[0], 4);              // the fifth look in the order: low light
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the look chosen as a hold chooses it");
+    Test.assertEqualMessage(Application.Properties.getValue(Lib.Look.KEY), Lib.Look.LOW, "and the phone's setting with it");
+    Test.assertMessage(Lib.Look.LOW.equals(Application.Storage.getValue(Lib.Look.SEEN)), "taken as seen");
     OrbColours.restore(was);
     return true;
 }

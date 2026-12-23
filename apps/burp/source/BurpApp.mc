@@ -14,6 +14,7 @@ import Toybox.WatchUi;
 class BurpApp extends Application.AppBase {
 
     private var _view as BurpView?;
+    private var _glance as BurpGlance?;         // the glance row, when this is the glance
     private var _act as Object? = ACT_OPEN;    // what a notification's button asked for: [what, the feed's start]
     private var _listening as Boolean = false;
 
@@ -40,7 +41,9 @@ class BurpApp extends Application.AppBase {
     // opens an app with a glance on its glance; sample.jungle)
     (:glanceview, :typecheck(disableBackgroundCheck))
     function getGlanceView() as [GlanceView] or [GlanceView, GlanceViewDelegate] or Null {
-        return [new BurpGlance()];
+        var glance = new BurpGlance();
+        _glance = glance;
+        return [glance];
     }
 
     function getGlanceTheme() as AppBase.GlanceTheme {
@@ -107,8 +110,15 @@ class BurpApp extends Application.AppBase {
         WatchUi.requestUpdate();
     }
 
-    // The service has been to the sheet: the other watch may have fed her
+    // The service has been to the sheet: the other watch may have fed her.
+    // A glance on screen reads the store again, as it reads it only once a
+    // showing.
+    (:typecheck(disableBackgroundCheck))
     function onBackgroundData(data as PersistableType) as Void {
+        var glance = _glance;
+        if (glance != null) {
+            glance.reread();
+        }
         WatchUi.requestUpdate();
     }
 

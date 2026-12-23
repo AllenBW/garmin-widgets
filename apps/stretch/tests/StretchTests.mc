@@ -221,6 +221,23 @@ function testPlan(logger as Logger) as Boolean {
     return true;
 }
 
+// The walk of the watch's activities is kept WALK_KEEP seconds, so the idle
+// screen, shown again after every menu, walks once; then it walks again, as
+// it does when the clock has gone back. (A sport no walk gives marks the
+// kept answer.)
+(:test)
+function testWalkKept(logger as Logger) as Boolean {
+    var rows = [] as Array<Array<Number> >;
+    var walked = StretchPlan.latest(rows, 1);
+    walked[1] = 12345;
+    Test.assertEqualMessage(StretchPlan.latest(rows, StretchPlan.WALK_KEEP)[1], 12345, "kept within the minute");
+    var again = StretchPlan.latest(rows, 1 + StretchPlan.WALK_KEEP);
+    Test.assertMessage(again[1] != 12345, "walked again after it");
+    again[1] = 12345;
+    Test.assertMessage(StretchPlan.latest(rows, 30)[1] != 12345, "and when the clock has gone back");
+    return true;
+}
+
 // Days in a row and the week
 (:test)
 function testStreak(logger as Logger) as Boolean {

@@ -59,9 +59,29 @@ class RingsView extends WatchUi.WatchFace {
     private var _white as Number = WHITE;   // the column's text and icons
     private var _stepCount as Boolean = false;   // the outer ring's number: steps, not distance
 
+    // Words sized for the wrist (Lib.Fmt.wordFont): the column's rows and
+    // the rings' numbers, a fraction of the screen as laid out for the
+    // fēnix 8, grown on a smaller screen to at most MOST, where a row's
+    // capitals still leave a quarter of the rows' pitch (0.075 h) between
+    // them, and the rings' numbers a quarter of the rings' (0.08 w)
+    private const ROW = 0.088;
+    private const RING = 0.085;
+    private const MOST = 0.11;
+    private const SMALL = 0.055;
+    private const SMALL_MOST = 0.075;
+
     private var _timeFont as FontType = Graphics.FONT_NUMBER_MILD;
     private var _rowFont as FontType = Graphics.FONT_TINY;
+    private var _rowFloor as FontType = Graphics.FONT_TINY;
+    private var _rowPlain as FontType = Graphics.FONT_TINY;   // the rows as laid out for the fēnix 8, ungrown: a fit's last resort
+    private var _dateFont as FontType = Graphics.FONT_TINY;   // the date's row, fitted to its room
+    private var _dateText as String = "";                     // the words it was fitted to
+    private var _dateRoom as Number = 0;                      // from the inner ring to the column's edge
     private var _ringFont as Graphics.VectorFont? = null;   // the numbers along the rings
+    private var _ringPlain as Graphics.VectorFont? = null;  // the same, ungrown (null where nothing grew)
+    private var _bodyFont as Graphics.VectorFont? = null;   // the inner ring's number, fitted with the temperature
+    private var _tempFont as FontType = Graphics.FONT_TINY; // the temperature's row, fitted beside it
+    private var _corner as Array<String> = ["", ""] as Array<String>;   // [Body Battery, temperature] they were fitted to
     private var _smallFont as FontType = Graphics.FONT_XTINY;
 
     // Read when the minute changes; the heart rate is live
@@ -133,11 +153,86 @@ class RingsView extends WatchUi.WatchFace {
 
     function onLayout(dc as Dc) as Void {
         var w = dc.getWidth();
+        var h = dc.getHeight();
         _timeFont = Lib.Fmt.vectorFont("BionicBold", (w * 0.3).toNumber(), Graphics.FONT_NUMBER_MEDIUM);
-        _rowFont = Lib.Fmt.vectorFont("BionicBold", (w * 0.088).toNumber(), Graphics.FONT_TINY);
-        _smallFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (w * 0.055).toNumber(), Graphics.FONT_XTINY);
-        var ring = Lib.Fmt.vectorFont("BionicBold", (w * 0.085).toNumber(), Graphics.FONT_TINY);
+        _rowFont = Lib.Fmt.wordFont("BionicBold", h, ROW, MOST, Graphics.FONT_TINY);
+        _smallFont = Lib.Fmt.wordFont("RobotoCondensedBold", h, SMALL, SMALL_MOST, Graphics.FONT_XTINY);
+        var ring = Lib.Fmt.wordFont("BionicBold", h, RING, MOST, Graphics.FONT_TINY);
         _ringFont = (ring instanceof Graphics.VectorFont) ? ring : null;
+        _bodyFont = _ringFont;
+        _tempFont = _rowFont;
+        _corner = ["", ""] as Array<String>;
+
+        // Where words grew, the least each row may be, and the rows and the
+        // rings' numbers as laid out for the fēnix 8 (their size before
+        // words grew), for where even the least would collide: the date
+        // with the inner ring, the temperature with the Body Battery's
+        // number. Where nothing grew there is nothing to fit.
+        _rowFloor = _rowFont;
+        _rowPlain = _rowFont;
+        _ringPlain = null;
+        if (Lib.Size.grow(h) > 1.0) {
+            _rowFloor = Lib.Fmt.wordFloor("BionicBold", h, ROW, MOST, Graphics.FONT_TINY);
+            _rowPlain = Lib.Fmt.wordFont("BionicBold", h, ROW, ROW, Graphics.FONT_TINY);
+            var plain = Lib.Fmt.wordFont("BionicBold", h, RING, RING, Graphics.FONT_TINY);
+            _ringPlain = (plain instanceof Graphics.VectorFont && _ringFont != null) ? plain : null;
+        }
+
+        // The date's row runs left towards the inner ring, inside it, and is
+        // nearest the ring's inner edge at the row's top: its room is from
+        // there, less a gap, to the column's edge
+        _dateFont = _rowFont;
+        _dateText = "";
+        var dy = h / 2 - ((h * ROWS[2]).toNumber() - dc.getFontHeight(_rowFont) / 2);
+        var inner = w * (RADII[2] - RING_WIDTH / 2);
+        var edge = w / 2 - ((dy < inner) ? Math.sqrt(inner * inner - dy * dy) : 0.0);
+        _dateRoom = ((w * VALUE_X).toNumber() - edge - w * 0.03).toNumber();
+    }
+
+    // The temperature's row and the Body Battery's number, which runs along
+    // the inner ring's circle from six o'clock up into the row's corner on
+    // a smaller watch (by its width and size): the temperature in the
+    // largest of the rows' fonts that clears it, else the number as laid
+    // out for the fēnix 8 too. Measured when either changes, not every frame.
+    private function fitCorner(dc as Dc, w as Number, h as Number, body as String, temp as String, row as Number) as Void {
+        if (body.equals(_corner[0]) && temp.equals(_corner[1])) {
+            return;
+        }
+        _corner = [body, temp] as Array<String>;
+        _bodyFont = _ringFont;
+        _tempFont = _rowFont;
+        var plain = _ringPlain;
+        if (plain == null) {   // nothing grew: as laid out
+            return;
+        }
+        var fonts = [_rowFont, _rowFloor, _rowPlain] as Array<FontType>;
+        var base = row - dc.getFontHeight(_rowFont) / 2 + Graphics.getFontAscent(_rowFont);   // the row's foot, at its largest
+        var right = (w * VALUE_X).toNumber() - (w * 0.015).toNumber();
+        var room = right - reach(dc, w, h, _ringFont as Graphics.VectorFont, body, base);
+        _tempFont = Lib.Fmt.fitFont(dc, temp, fonts, room);
+        if (dc.getTextWidthInPixels(temp, _tempFont) > room) {
+            _bodyFont = plain;
+            _tempFont = Lib.Fmt.fitFont(dc, temp, fonts, right - reach(dc, w, h, plain, body, base));
+        }
+    }
+
+    // How far right the inner ring's number in `font` reaches at or above
+    // `base` (a row's foot below the middle): it is centred on the ring's
+    // circle, its feet outward, starting w * 0.045 past six o'clock
+    // (drawRingLabel) and rising towards three. 0 where it stays below.
+    private function reach(dc as Dc, w as Number, h as Number, font as Graphics.VectorFont, text as String, base as Number) as Number {
+        var r = w * RADII[2];
+        var fh = dc.getFontHeight(font);
+        var feet = r - fh / 2.0 + Graphics.getFontAscent(font);
+        var tops = feet - fh * 0.5;   // Bionic's digits are half its height
+        var a = (w * 0.045 + dc.getTextWidthInPixels(text, font)) / r;   // its end, radians past six o'clock
+        var below = (base - h / 2).toFloat();
+        var c = Math.cos(a);
+        if (a < Math.PI / 2 && tops * c > below) {
+            return 0;
+        }
+        var rho = (a < Math.PI / 2 && feet * c > below) ? below / c : feet;
+        return (w / 2 + rho * Math.sin(a)).toNumber();
     }
 
     function refresh() as Void {
@@ -216,6 +311,7 @@ class RingsView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();     // the wake's first frame takes the alarm count as held
         _awake = true;
         _log.wake();
         _minute = -1;
@@ -289,19 +385,21 @@ class RingsView extends WatchUi.WatchFace {
         drawRing(dc, cx, cy, w, 0, Goals.fraction(_steps, _stepGoal), width);
         drawSegments(dc, cx, cy, w, 1, _floors, _floorGoal, width);
         drawRing(dc, cx, cy, w, 2, Goals.fraction(_body, 100), width);
+        var rows = [] as Array<Number>;
+        for (var i = 0; i < ROWS.size(); i++) {
+            rows.add((h * ROWS[i]).toNumber());
+        }
+        var body = (_body != null) ? (_body as Number).toString() : "--";
+        fitCorner(dc, w, h, body, _temperature, rows[5]);
         var goalMet = _steps != null && _stepGoal != null && (_stepGoal as Number) > 0 && (_steps as Number) >= (_stepGoal as Number);
-        drawRingLabel(dc, cx, cy, w, 0, outerLabel(), goalMet ? :star : :feet);
-        drawRingLabel(dc, cx, cy, w, 1, (_floors != null) ? (_floors as Number).toString() : "--", :stairs);
-        drawRingLabel(dc, cx, cy, w, 2, (_body != null) ? (_body as Number).toString() : "--", :bolt);
+        drawRingLabel(dc, cx, cy, w, 0, outerLabel(), goalMet ? :star : :feet, _ringFont);
+        drawRingLabel(dc, cx, cy, w, 1, (_floors != null) ? (_floors as Number).toString() : "--", :stairs, _ringFont);
+        drawRingLabel(dc, cx, cy, w, 2, body, :bolt, _bodyFont);
 
         // The right column
         var valueX = (w * VALUE_X).toNumber();
         var iconX = (w * ICON_X).toNumber();
         var icon = (w * 0.052).toNumber();
-        var rows = [] as Array<Number>;
-        for (var i = 0; i < ROWS.size(); i++) {
-            rows.add((h * ROWS[i]).toNumber());
-        }
 
         Lib.Moon.draw(dc, iconX, rows[0], (w * 0.032).toNumber(), _phase, _white, DIM);
 
@@ -311,7 +409,12 @@ class RingsView extends WatchUi.WatchFace {
         targets.add([Complications.COMPLICATION_TYPE_HEART_RATE as Number, valueX - (w * 0.06).toNumber(), rows[1], (w * 0.14).toNumber(), (h * 0.035).toNumber()]);
 
         dc.setColor(_white, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(valueX, rows[2], _rowFont, Lib.Look.shown() ? Lib.Look.title(_look, Themes.NAMES) : _date, right);
+        var date = Lib.Look.shown() ? Lib.Look.title(_look, Themes.NAMES) : _date;
+        if (!date.equals(_dateText)) {   // fitted when the words change, not every frame
+            _dateText = date;
+            _dateFont = Lib.Fmt.fitFont(dc, date, [_rowFont, _rowFloor, _rowPlain] as Array<FontType>, _dateRoom);
+        }
+        dc.drawText(valueX, rows[2], _dateFont, date, right);
         if (_alarms > 0) {
             drawAlarm(dc, iconX, rows[2], icon, _alarms, _white);
         }
@@ -333,7 +436,7 @@ class RingsView extends WatchUi.WatchFace {
         }
 
         dc.setColor(_white, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(valueX, rows[5], _rowFont, _temperature, right);
+        dc.drawText(valueX, rows[5], _tempFont, _temperature, right);
         drawThermometer(dc, iconX, rows[5], icon, _white);
         targets.add([Complications.COMPLICATION_TYPE_CURRENT_TEMPERATURE as Number, valueX - (w * 0.06).toNumber(), rows[5], (w * 0.14).toNumber(), (h * 0.035).toNumber()]);
 
@@ -397,7 +500,8 @@ class RingsView extends WatchUi.WatchFace {
 
     // Ring i's number: an icon straight below the centre on the ring's
     // circle, then the text along the circle towards three o'clock
-    private function drawRingLabel(dc as Dc, cx as Number, cy as Number, w as Number, i as Number, text as String, icon as Symbol) as Void {
+    private function drawRingLabel(dc as Dc, cx as Number, cy as Number, w as Number, i as Number, text as String, icon as Symbol,
+                                   font as Graphics.VectorFont?) as Void {
         var r = w * RADII[i];
         var color = _theme[i];
         var size = (w * 0.052).toNumber();
@@ -406,7 +510,6 @@ class RingsView extends WatchUi.WatchFace {
 
         // The text starts this far round from the icon
         var startDeg = 180.0 - Math.toDegrees((w * 0.045) / r).toFloat();
-        var font = _ringFont;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         if (font != null && (dc has :drawRadialText)) {
             dc.drawRadialText(cx, cy, font, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER,

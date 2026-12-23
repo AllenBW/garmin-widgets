@@ -54,18 +54,24 @@ class TallyView extends WatchUi.View {
     private var _shown as Array<TallyButton> = [] as Array<TallyButton>;
     private var _days as TallyDays?;
     const PICKED = "picked";                    // the name the pattern pages show (stored)
-    private var _undoUntil as Number = 0;
+    private var _undoAt as Number? = null;     // System.getTimer at the tap whose undo window is open, or null
     private var _timer as Timer.Timer?;
     private var _flash as Number = -1;          // the wedge just tapped
     private var _sender as TallySender?;
 
     private var _w as Number = 454;
     private var _cx as Number = 227;
-    private var _names as Array<FontType> = [] as Array<FontType>;
     private var _big as FontType = Graphics.FONT_MEDIUM;
-    private var _mid as FontType = Graphics.FONT_SMALL;
-    private var _small as FontType = Graphics.FONT_XTINY;
     private var _tiny as FontType = Graphics.FONT_XTINY;
+    // The fonts a line of words may take, largest first (onLayout), and the
+    // one each text took in its room (fit)
+    private var _lists as Array<Array<FontType>> = [] as Array<Array<FontType>>;
+    private var _fits as Dictionary<String, FontType> = {} as Dictionary<String, FontType>;
+    const NAMES = 0;                // a wedge's name
+    const MID = 1;                  // a name in the middle, a pattern's row
+    const SMALL = 2;                // a name under a number
+    const HEAD = 3;                 // the name at a page's top
+    const TINY = 4;                 // the smallest words
 
     function initialize() {
         View.initialize();
@@ -79,19 +85,92 @@ class TallyView extends WatchUi.View {
         _cx = _w / 2;
         // The smallest is the watch's own smallest (FONT_XTINY, 37 px tall
         // on the 454 px screens); the first builds' 22 px was unreadable
-        // on the wrist. Condensed, so the words still fit.
-        _names = [font("RobotoCondensedBold", 0.090), font("RobotoCondensedBold", 0.078),
-                  font("RobotoCondensedBold", 0.068), font("RobotoCondensedBold", 0.060)] as Array<FontType>;
-        _big = font("RobotoCondensedBold", 0.130);
-        _mid = font("RobotoCondensedBold", 0.090);
-        _small = font("RobotoCondensedBold", 0.078);
-        _tiny = font("RobotoCondensedRegular", 0.068);
+        // on the wrist. Condensed, so the words still fit. Words are sized
+        // for the wrist (tier): grown on a smaller screen to no more than
+        // their pitch, the smallest 0.09 of the width (two of its lines are
+        // 0.07 apart on the before page), the names 0.119 (a wedge's count
+        // under its name) and 0.123 (a name between two small lines). MID,
+        // a before row and the name being undone, takes 0.113: the row's
+        // "3/5" reaches below its line, 0.08 of the width above its USUALLY
+        // line (3 px clear at 0.123 on the 390 px watches, 7 at 0.113, 9 on
+        // the fēnix 8).
+        var bold = "RobotoCondensedBold";
+        var mid = tier(bold, 0.090, 0.123);
+        var small = tier(bold, 0.078, 0.123);
+        var tiny = tier("RobotoCondensedRegular", 0.068, 0.09);
+        _lists = [
+            fonts([tier(bold, 0.090, 0.119), tier(bold, 0.078, 0.119), tier(bold, 0.068, 0.119), tier(bold, 0.060, 0.119)] as Array<Array<Array>>),
+            fonts([tier(bold, 0.090, 0.113), tier(bold, 0.078, 0.113), tiny] as Array<Array<Array>>),
+            fonts([small, tiny] as Array<Array<Array>>),
+            fonts([mid, small] as Array<Array<Array>>),
+            fonts([tiny] as Array<Array<Array>>)
+        ] as Array<Array<FontType>>;
+        _tiny = tiny[0][1] as FontType;
+        // the time and the count, sized by their room as before, with a
+        // numeral's fallback (FONT_MEDIUM)
+        _big = Lib.Fmt.vectorFont(bold, (_w * 0.130 * 1.17).toNumber(), Graphics.FONT_MEDIUM);
+        _fits = {} as Dictionary<String, FontType>;
     }
 
-    // A font whose capitals' em is `em` of the width (a vector font's size
-    // is its full height, about 1.17 em)
-    private function font(face as String, em as Float) as FontType {
-        return Lib.Fmt.vectorFont(face, (_w * em * 1.17).toNumber(), Graphics.FONT_SMALL);
+    // A size of words whose capitals' em is `em` of the width (a vector
+    // font's size is its full height, about 1.17 em), as [size, font] pairs,
+    // each size made once: grown for the wrist (Lib.Fmt.wordFont, to no more
+    // than `most` of the width), the fēnix 8's pixels (wordFloor), and the
+    // share of the width it always had, as a smaller watch's rooms are
+    // smaller by the same share and a long name may still need it. On the
+    // fēnix 8 at its default text size the three are one, as before.
+    private function tier(face as String, em as Float, most as Float) as Array<Array> {
+        var frac = em * 1.17;
+        var g = Lib.Size.grow(_w);
+        var word = Lib.Size.wordSize(_w, frac, most, g);
+        var least = Lib.Size.floorSize(_w, frac);
+        var plain = Lib.Size.wordSize(_w, frac, frac, g);
+        var out = [[word, Lib.Fmt.wordFont(face, _w, frac, most, Graphics.FONT_SMALL)]] as Array<Array>;
+        if (least < word) {
+            out.add([least, Lib.Fmt.wordFloor(face, _w, frac, most, Graphics.FONT_SMALL)]);
+        }
+        if (plain < word && plain < least) {
+            out.add([plain, Lib.Fmt.wordFont(face, _w, frac, frac, Graphics.FONT_SMALL)]);
+        }
+        return out;
+    }
+
+    // The fonts of these tiers, largest first, one of each size (the
+    // first tier's where two share it: the bolder face)
+    private function fonts(tiers as Array<Array<Array>>) as Array<FontType> {
+        var sizes = [] as Array<Number>;
+        var out = [] as Array<FontType>;
+        for (var t = 0; t < tiers.size(); t++) {
+            for (var i = 0; i < tiers[t].size(); i++) {
+                var size = tiers[t][i][0] as Number;
+                var k = 0;
+                while (k < sizes.size() && sizes[k] > size) {
+                    k++;
+                }
+                if (k < sizes.size() && sizes[k] == size) {
+                    continue;
+                }
+                sizes = sizes.slice(0, k).addAll([size]).addAll(sizes.slice(k, null)) as Array<Number>;
+                out = out.slice(0, k).addAll([tiers[t][i][1] as FontType]).addAll(out.slice(k, null)) as Array<FontType>;
+            }
+        }
+        return out;
+    }
+
+    // The first font of list `which` (NAMES .. TINY) that `s` fits within
+    // `room` pixels, else its last: measured once for each text and room,
+    // not every frame (the undo ring redraws four times a second)
+    private function fit(dc as Dc, s as String, which as Number, room as Number) as FontType {
+        var key = which + " " + room + " " + s;
+        var f = _fits[key];
+        if (f == null) {
+            if (_fits.size() > 60) {
+                _fits = {} as Dictionary<String, FontType>;
+            }
+            f = Lib.Fmt.fitFont(dc, s, _lists[which], room);
+            _fits[key] = f;
+        }
+        return f;
     }
 
     function onShow() as Void {
@@ -146,7 +225,7 @@ class TallyView extends WatchUi.View {
 
     function log(name as String) as Void {
         TallyLog.add(Time.now().value(), name);
-        _undoUntil = Time.now().value() + UNDO;
+        _undoAt = System.getTimer();
         reload();
         if (Attention has :vibrate) {
             Attention.vibrate([new Attention.VibeProfile(60, 70)] as Array<Attention.VibeProfile>);
@@ -157,11 +236,28 @@ class TallyView extends WatchUi.View {
     }
 
     function undoing() as Boolean {
-        return Time.now().value() < _undoUntil;
+        return undoLeft(_undoAt, System.getTimer()) > 0.0;
+    }
+
+    // The undo window's time left, of the whole: 1 at the tap, 0 once it
+    // has closed or with none open. Measured from the tap (`at`) by the
+    // watch's millisecond timer, which counts smoothly where the clock's
+    // whole seconds can't say how far into a second the tap was (the ring
+    // jumped back once a second); the difference of two readings stays
+    // right when the timer rolls over, as both wrap alike.
+    static function undoLeft(at as Number?, now as Number) as Float {
+        if (at == null) {
+            return 0.0;
+        }
+        var gone = now - at;
+        if (gone < 0 || gone >= UNDO * 1000) {
+            return 0.0;
+        }
+        return (UNDO * 1000 - gone).toFloat() / (UNDO * 1000);
     }
 
     function undo() as Void {
-        _undoUntil = 0;
+        _undoAt = null;
         _flash = -1;
         if (TallyLog.undo()) {
             reload();
@@ -226,18 +322,19 @@ class TallyView extends WatchUi.View {
         if (!undoing()) {
             stopTimer();
             _flash = -1;
+            _undoAt = null;
             sync();
         }
         WatchUi.requestUpdate();
     }
 
     // Send what the sheet hasn't confirmed, once the undo window has
-    // closed (onTick calls this the moment it does)
+    // closed (onTick calls this the moment it does): then everything logged
+    // before now, as after a window long closed
     function sync() as Void {
-        var before = TallySender.cutoff(Time.now().value(), _undoUntil);
-        if (_sender == null && before != null) {
+        if (_sender == null && !undoing()) {
             var sender = new TallySender(method(:onSynced));
-            if (sender.send(before)) {
+            if (sender.send(TallySender.cutoff(Time.now().value(), 0) as Number)) {
                 _sender = sender;
             }
         }
@@ -390,11 +487,10 @@ class TallyView extends WatchUi.View {
             if (across < room) {
                 room = across;
             }
-            var f = Lib.Fmt.fitFont(dc, label, _names, room.toNumber());
             var today = todayCount(b.name);
-            text(dc, x, (today > 0) ? y - _w * 0.030 : y, f, label, b.colour);
+            fitted(dc, x, (today > 0) ? y - _w * 0.030 : y, NAMES, label, b.colour, room.toNumber());
             if (today > 0) {
-                text(dc, x, y + _w * 0.048, _tiny, today + " TODAY", scale(b.colour, 0.75));
+                fitted(dc, x, y + _w * 0.048, TINY, today + " TODAY", scale(b.colour, 0.75), room.toNumber());
             }
         }
         drawCentre(dc);
@@ -415,8 +511,8 @@ class TallyView extends WatchUi.View {
         var c = _cx;
         var r = _w * (R_IN - 0.015);
         if (_buttons.size() == 0) {
-            text(dc, c, c - _w * 0.045, _tiny, "ADD BUTTONS", GRAY);
-            text(dc, c, c + _w * 0.045, _tiny, "ON THE PHONE", GRAY);
+            fitted(dc, c, c - _w * 0.045, TINY, "ADD BUTTONS", GRAY, chord(r, 0.045 + 0.03));
+            fitted(dc, c, c + _w * 0.045, TINY, "ON THE PHONE", GRAY, chord(r, 0.045 + 0.03));
             return;
         }
         var d = _days as TallyDays;
@@ -424,11 +520,11 @@ class TallyView extends WatchUi.View {
         if (undoing() && n > 0) {
             var name = d.names[d.which[n - 1]];
             var colour = TallyButtons.colourOf(name, _buttons);
-            text(dc, c, c - _w * 0.085, _tiny, "LOGGED", GRAY);
-            fitted(dc, c, c, [_mid, _small, _tiny] as Array<FontType>, name.toUpper(), colour, chord(r, 0.0));
-            text(dc, c, c + _w * 0.085, _tiny, "TAP: UNDO", GRAY);
+            fitted(dc, c, c - _w * 0.085, TINY, "LOGGED", GRAY, chord(r, 0.085 + 0.03));
+            fitted(dc, c, c, MID, name.toUpper(), colour, chord(r, 0.0));
+            fitted(dc, c, c + _w * 0.085, TINY, "TAP: UNDO", GRAY, chord(r, 0.085 + 0.03));
             // the time left to undo, as a shrinking ring
-            var left = (_undoUntil * 1000 - (Time.now().value() * 1000 + System.getTimer() % 1000)).toFloat() / (UNDO * 1000);
+            var left = undoLeft(_undoAt, System.getTimer());
             if (left > 0) {
                 dc.setPenWidth(px(0.010));
                 dc.setColor(scale(colour, 0.6), Graphics.COLOR_TRANSPARENT);
@@ -437,17 +533,17 @@ class TallyView extends WatchUi.View {
             return;
         }
         if (n == 0) {
-            text(dc, c, c - _w * 0.045, _tiny, "TAP A BUTTON", GRAY);
-            text(dc, c, c + _w * 0.045, _tiny, "TO LOG IT", GRAY);
+            fitted(dc, c, c - _w * 0.045, TINY, "TAP A BUTTON", GRAY, chord(r, 0.045 + 0.03));
+            fitted(dc, c, c + _w * 0.045, TINY, "TO LOG IT", GRAY, chord(r, 0.045 + 0.03));
             return;
         }
         var name = d.names[d.which[n - 1]];
         var colour = TallyButtons.colourOf(name, _buttons);
         var label = (d.day[n - 1] == 0) ? ago(Lib.Fmt.localSeconds(Time.now().value()) - d.sec[n - 1])
                   : (d.day[n - 1] == 1) ? "YESTERDAY" : weekday(d.day[n - 1]);
-        fitted(dc, c, c - _w * 0.115, [_tiny] as Array<FontType>, label, GRAY, chord(r, 0.115 + 0.03));
+        fitted(dc, c, c - _w * 0.115, TINY, label, GRAY, chord(r, 0.115 + 0.03));
         text(dc, c, c - _w * 0.005, _big, Lib.Fmt.clock(d.sec[n - 1]), colour);
-        fitted(dc, c, c + _w * 0.110, [_small, _tiny] as Array<FontType>, name.toUpper(), scale(colour, 0.85), chord(r, 0.110 + 0.035));
+        fitted(dc, c, c + _w * 0.110, SMALL, name.toUpper(), scale(colour, 0.85), chord(r, 0.110 + 0.035));
     }
 
     // The width of a circle of radius r at `offset` (a fraction of the
@@ -457,9 +553,9 @@ class TallyView extends WatchUi.View {
         return (o >= r) ? 0 : (2 * Math.sqrt(r * r - o * o)).toNumber();
     }
 
-    // Text in the first font that fits `room`
-    private function fitted(dc as Dc, x as Numeric, y as Numeric, fonts as Array<FontType>, s as String, c as Number, room as Number) as Void {
-        text(dc, x, y, Lib.Fmt.fitFont(dc, s, fonts, room), s, c);
+    // Text in the first font of list `which` that fits `room` (fit)
+    private function fitted(dc as Dc, x as Numeric, y as Numeric, which as Number, s as String, c as Number, room as Number) as Void {
+        text(dc, x, y, fit(dc, s, which, room), s, c);
     }
 
     // "2H 10M AGO", "JUST NOW"
@@ -490,8 +586,8 @@ class TallyView extends WatchUi.View {
         drawDialMarks(dc);
         var name = pickedName();
         if (name == null) {
-            text(dc, c, c - _w * 0.045, _tiny, "NOTHING", GRAY);
-            text(dc, c, c + _w * 0.045, _tiny, "LOGGED YET", GRAY);
+            fitted(dc, c, c - _w * 0.045, TINY, "NOTHING", GRAY, chord(r0, 0.045 + 0.03));
+            fitted(dc, c, c + _w * 0.045, TINY, "LOGGED YET", GRAY, chord(r0, 0.045 + 0.03));
             return;
         }
         var colour = TallyButtons.colourOf(name, _buttons);
@@ -510,14 +606,14 @@ class TallyView extends WatchUi.View {
             dc.fillCircle(p[0], p[1], _w * 0.0085);
         }
         var r = _w * (RING_IN - 0.012);
-        fitted(dc, c, c - _w * 0.110, [_small, _tiny] as Array<FontType>, name.toUpper(), colour, chord(r, 0.110 + 0.03));
+        fitted(dc, c, c - _w * 0.110, SMALL, name.toUpper(), colour, chord(r, 0.110 + 0.03));
         if (usual != null && usual[1] >= 3) {
             text(dc, c, c, _big, Lib.Fmt.clock(usual[0]), colour);
             var within = TallyStats.daysWithin(mine[0], mine[1], usual[2], TallyStats.WINDOW);
-            fitted(dc, c, c + _w * 0.110, [_tiny] as Array<FontType>, within + "/" + DAYS + " DAYS", GRAY, chord(r, 0.110 + 0.03));
+            fitted(dc, c, c + _w * 0.110, TINY, within + "/" + DAYS + " DAYS", GRAY, chord(r, 0.110 + 0.03));
         } else {
             text(dc, c, c, _big, mine[0].size().toString(), colour);
-            fitted(dc, c, c + _w * 0.110, [_tiny] as Array<FontType>, "IN " + DAYS + " DAYS", GRAY, chord(r, 0.110 + 0.03));
+            fitted(dc, c, c + _w * 0.110, TINY, "IN " + DAYS + " DAYS", GRAY, chord(r, 0.110 + 0.03));
         }
     }
 
@@ -530,17 +626,21 @@ class TallyView extends WatchUi.View {
             var q = dial(r + _w * ((h % 6 == 0) ? 0.022 : 0.012), h * 3600);
             dc.drawLine(p[0], p[1], q[0], q[1]);
         }
+        // at the top and bottom as wide as the screen at their outer edge,
+        // at the sides twice their way to its edge
         var labels = ["MIDNIGHT", hourLabel(6), "NOON", hourLabel(18)] as Array<String>;
+        var rooms = [chord(_w * 0.49, DIAL_LABEL + 0.03), px(2 * (0.5 - DIAL_LABEL))] as Array<Number>;
         for (var k = 0; k < 4; k++) {
             var p = dial(_w * DIAL_LABEL, k * 6 * 3600);
-            text(dc, p[0], p[1], _tiny, labels[k], GRAY);
+            fitted(dc, p[0], p[1], TINY, labels[k], GRAY, rooms[k % 2]);
         }
     }
 
-    // "6 AM" or "06", following the 12/24 h setting
+    // "6 AM" or "06", following the 12/24 h setting (as Lib.Device keeps
+    // it: asking the watch is 27 ms on the fēnix 8, and this is every frame)
     private function hourLabel(h as Number) as String {
         h = h % 24;
-        if (System.getDeviceSettings().is24Hour) {
+        if (Lib.Device.settings().is24Hour) {
             return h.format("%02d");
         }
         var t = h % 12;
@@ -551,8 +651,8 @@ class TallyView extends WatchUi.View {
         var c = _cx;
         var name = pickedName();
         if (name == null) {
-            text(dc, c, c - _w * 0.045, _tiny, "NOTHING", GRAY);
-            text(dc, c, c + _w * 0.045, _tiny, "LOGGED YET", GRAY);
+            fitted(dc, c, c - _w * 0.045, TINY, "NOTHING", GRAY, chord(_w * 0.49, 0.045 + 0.03));
+            fitted(dc, c, c + _w * 0.045, TINY, "LOGGED YET", GRAY, chord(_w * 0.49, 0.045 + 0.03));
             return;
         }
         var d = _days as TallyDays;
@@ -567,8 +667,8 @@ class TallyView extends WatchUi.View {
         var y0 = _w * STRIP_Y0;
         var y1 = _w * STRIP_Y1;
 
-        fitted(dc, c, _w * 0.130, [_mid, _small] as Array<FontType>, name.toUpper(), colour, px(0.56));
-        fitted(dc, c, _w * 0.215, [_tiny] as Array<FontType>, "AND WHAT CAME BEFORE", GRAY, px(0.80));
+        fitted(dc, c, _w * 0.130, HEAD, name.toUpper(), colour, px(0.56));
+        fitted(dc, c, _w * 0.215, TINY, "AND WHAT CAME BEFORE", GRAY, chord(_w * 0.49, 0.5 - 0.215 + 0.03));
 
         dc.setPenWidth(1);
         dc.setColor(0x1A1A1A, Graphics.COLOR_TRANSPARENT);
@@ -620,27 +720,28 @@ class TallyView extends WatchUi.View {
     private function drawBefore(dc as Dc) as Void {
         var c = _cx;
         var name = pickedName();
+        var middle = chord(_w * 0.49, 0.045 + 0.03);
         if (name == null) {
-            text(dc, c, c - _w * 0.045, _tiny, "NOTHING", GRAY);
-            text(dc, c, c + _w * 0.045, _tiny, "LOGGED YET", GRAY);
+            fitted(dc, c, c - _w * 0.045, TINY, "NOTHING", GRAY, middle);
+            fitted(dc, c, c + _w * 0.045, TINY, "LOGGED YET", GRAY, middle);
             return;
         }
         var d = _days as TallyDays;
         var colour = TallyButtons.colourOf(name, _buttons);
-        text(dc, c, _w * 0.105, _tiny, "BEFORE", GRAY);
-        fitted(dc, c, _w * 0.185, [_mid, _small] as Array<FontType>, name.toUpper(), colour, px(0.60));
+        fitted(dc, c, _w * 0.105, TINY, "BEFORE", GRAY, chord(_w * 0.49, 0.5 - 0.105 + 0.03));
+        fitted(dc, c, _w * 0.185, HEAD, name.toUpper(), colour, px(0.60));
         var rows = beforeRows(name);
         if (rows.size() == 0) {
             var mine = d.of(name)[0].size();
-            text(dc, c, c - _w * 0.045, _tiny, (mine < 3) ? "LOG IT A FEW" : "NOTHING CAME", GRAY);
-            text(dc, c, c + _w * 0.045, _tiny, (mine < 3) ? "MORE TIMES" : "BEFORE IT OFTEN", GRAY);
+            fitted(dc, c, c - _w * 0.045, TINY, (mine < 3) ? "LOG IT A FEW" : "NOTHING CAME", GRAY, middle);
+            fitted(dc, c, c + _w * 0.045, TINY, (mine < 3) ? "MORE TIMES" : "BEFORE IT OFTEN", GRAY, middle);
         }
         for (var k = 0; k < rows.size(); k++) {
             var r = rows[k];
             var y = _w * (0.345 + 0.275 * k);
             var label = (r[0] as String).toUpper();
             var count = "  " + (r[1] as Number) + "/" + (r[2] as Number);
-            var f = Lib.Fmt.fitFont(dc, label + count, [_mid, _small, _tiny] as Array<FontType>, px(0.80));
+            var f = fit(dc, label + count, MID, px(0.80));
             var wl = dc.getTextWidthInPixels(label, f);
             var wc = dc.getTextWidthInPixels(count, f);
             var x = c - (wl + wc) / 2;
@@ -649,9 +750,10 @@ class TallyView extends WatchUi.View {
             dc.drawText(x, y, f, label, left);
             dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x + wl, y, f, count, left);
-            text(dc, c, y + _w * 0.080, _tiny, "USUALLY " + gap(r[3] as Number) + " BEFORE", GRAY);
+            fitted(dc, c, y + _w * 0.080, TINY, "USUALLY " + gap(r[3] as Number) + " BEFORE", GRAY,
+                   chord(_w * 0.49, (0.345 + 0.275 * k + 0.080 - 0.5).abs() + 0.03));
             if ((r[5] as Number) >= 2) {
-                fitted(dc, c, y + _w * 0.150, [_tiny] as Array<FontType>, (r[4] as Number) + "/" + (r[5] as Number) + " DAYS WITHOUT IT",
+                fitted(dc, c, y + _w * 0.150, TINY, (r[4] as Number) + "/" + (r[5] as Number) + " DAYS WITHOUT IT",
                        scale(GRAY, 0.8), chord(_w * 0.49, 0.345 + 0.275 * k + 0.150 - 0.5 + 0.03));
             }
         }
@@ -721,13 +823,15 @@ class TallyView extends WatchUi.View {
         }
         var dotGap = _w * 0.026;
         var space = _w * 0.040;
+        // the words' size: the largest in which the first name has its room
+        var f = (top.size() > 0) ? fit(dc, d.names[top[0]].toUpper(), TINY, (_w * 0.62 - dotGap).toNumber()) : _tiny;
         var total = 0;
         for (var k = 0; k < top.size(); k++) {
-            total += dotGap + dc.getTextWidthInPixels(d.names[top[k]].toUpper(), _tiny) + ((k > 0) ? space : 0);
+            total += dotGap + dc.getTextWidthInPixels(d.names[top[k]].toUpper(), f) + ((k > 0) ? space : 0);
         }
         while (total > _w * 0.62 && top.size() > 1) {
             var last = d.names[top[top.size() - 1]].toUpper();
-            total -= dotGap + dc.getTextWidthInPixels(last, _tiny) + space;
+            total -= dotGap + dc.getTextWidthInPixels(last, f) + space;
             top = top.slice(0, top.size() - 1);
         }
         var x = _cx - total / 2;
@@ -738,15 +842,16 @@ class TallyView extends WatchUi.View {
             dc.setColor(col, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(x + _w * 0.008, y, _w * 0.009);
             dc.setColor(scale(col, 0.85), Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x + dotGap, y, _tiny, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-            x += dotGap + dc.getTextWidthInPixels(label, _tiny) + space;
+            dc.drawText(x + dotGap, y, f, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            x += dotGap + dc.getTextWidthInPixels(label, f) + space;
         }
     }
 
-    // "3P" or "15", for the strip's hour marks
+    // "3P" or "15", for the strip's hour marks (the setting as Lib.Device
+    // keeps it, as hourLabel)
     private function shortHour(h as Number) as String {
         h = h % 24;
-        if (System.getDeviceSettings().is24Hour) {
+        if (Lib.Device.settings().is24Hour) {
             return h.format("%02d");
         }
         var t = h % 12;

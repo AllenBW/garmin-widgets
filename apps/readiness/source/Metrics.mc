@@ -20,8 +20,9 @@ class Readings {
 // Where each number comes from. Body Battery and stress are the newest
 // SensorHistory samples (stress falls back to the activity monitor), sleep
 // score, recovery time and training status are complications, and the
-// resting heart rate is in the user profile. HRV status and Training
-// Readiness are not exposed to Connect IQ.
+// resting heart rate is the user profile's average, worked out by the watch
+// (its own figure, which the wearer may have typed, where there is none).
+// HRV status and Training Readiness are not exposed to Connect IQ.
 module Metrics {
 
     function read() as Readings {
@@ -35,7 +36,7 @@ module Metrics {
         var sleep = sleepType();
         r.sleepScore = (sleep != null) ? complicationNumber(sleep) : null;
         r.recoveryMinutes = recoveryMinutes();
-        r.restingHr = UserProfile.getProfile().restingHeartRate;
+        r.restingHr = restingHeartRate();
         r.trainingStatus = complicationString(Complications.COMPLICATION_TYPE_TRAINING_STATUS);
         return sample(r);
     }
@@ -56,6 +57,16 @@ module Metrics {
         r.restingHr = 52;
         r.trainingStatus = "Productive";
         return r;
+    }
+
+    // The resting heart rate the watch measured (averageRestingHeartRate,
+    // from its history; null until it has enough), else the profile's
+    // restingHeartRate, which the SDK calls "as configured by the user": a
+    // figure typed once, or none
+    function restingHeartRate() as Number? {
+        var profile = UserProfile.getProfile();
+        var measured = (profile has :averageRestingHeartRate) ? profile.averageRestingHeartRate : null;
+        return (measured != null) ? measured : profile.restingHeartRate;
     }
 
     // The sleep score complication, or null on the API 5 watches (Venu 3,

@@ -155,7 +155,10 @@ module Lib {
             out[SUN_TIME] = (next != null) ? Lib.Fmt.clock24(next[1]) : "--:--";
             out[COUNTDOWN] = (next != null) ? countdown(now, next[1]) : "--:--";
             out[TEMP] = Lib.Slots.temperature()[0];
-            var conditions = (Toybox has :Weather) ? Weather.getCurrentConditions() : null;
+            // the day's high and low from the same weather as the
+            // temperature, and dashes with it once that is hours old: the
+            // watch keeps the last the phone sent for as long as it is away
+            var conditions = Lib.Slots.conditions();
             out[HIGH] = temperature((conditions != null) ? conditions.highTemperature : null);
             out[LOW] = temperature((conditions != null) ? conditions.lowTemperature : null);
             out[HEART] = Lib.Daily.heartRate();

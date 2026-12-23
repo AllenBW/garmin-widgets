@@ -120,6 +120,41 @@ module Lib {
             return fallback;
         }
 
+        // A font for words in a full-screen view `h` pixels tall: `em` is the
+        // em as laid out for the fēnix 8 and taken at this screen (a fraction
+        // of its width, as font() takes it), grown on a smaller AMOLED
+        // screen and for a wearer who asked for larger text (Lib.Size.grow),
+        // to no more than `most`, the room's em in the same pixels. Fit a
+        // line that could run out of room with Lib.Fmt.fitFont and
+        // wordFloor last; the always-on view takes standbyFont. Link `size`.
+        (:size)
+        function wordFont(face as Number, h as Number, em as Float, most as Float, fallback as FontType) as FontType {
+            var e = em * Lib.Size.grow(h);
+            return font(face, (e > most) ? most : e, fallback);
+        }
+
+        // The least that word may be, the last font a fitted line falls
+        // back to: its em in the fēnix 8's pixels (`em` taken at this
+        // screen, as wordFont), but never more than wordFont's own em (a
+        // wearer who chose smaller text, a room smaller than the floor)
+        (:size)
+        function wordFloor(face as Number, h as Number, em as Float, most as Float, fallback as FontType) as FontType {
+            var word = em * Lib.Size.grow(h);
+            if (word > most) {
+                word = most;
+            }
+            var least = (h < 454) ? em * 454.0 / h : em;
+            return font(face, (least < word) ? least : word, fallback);
+        }
+
+        // A word's font in the always-on view: `em` as it is, ungrown, so
+        // the standby picture keeps the share of lit pixels its preview
+        // counted (at most 10 %)
+        (:size)
+        function standbyFont(face as Number, em as Float, fallback as FontType) as FontType {
+            return font(face, em, fallback);
+        }
+
         // From the pen to the ink's left edge of `s`
         function left(face as Number, s as String, em as Float) as Float {
             var d = digit(s, 0);

@@ -2,7 +2,7 @@
 """Render the Overlap face (design #18) with sample readings: what
 OverlapView draws, from the same layout fractions.
 
-    python3 -I designs/preview_overlap.py out.png [day|night|aod|bedside] [454|416] [style=0-2 accent=0-7|0xRRGGBB data=0-4 slots=a,b hours=14 minutes=38 alarm=0/1]
+    python3 -I designs/preview_overlap.py out.png [day|night|aod|bedside] [454|416|390|360] [style=0-2 accent=0-7|0xRRGGBB data=0-4 slots=a,b hours=14 minutes=38 alarm=0/1]
 
 Slots name a reading kind each (preview_faces.KINDS): the first and the
 second reading. The hours always show two digits (hours=9 draws "09").
@@ -12,6 +12,13 @@ fleck cut off by the bezel.
 Prints the share of the round screen lit (always-on must stay under
 10 %). Approximate to a pixel or two: check the real face with
 scripts/sim.sh.
+
+On a screen under 454 px the words awake are grown for the wrist as
+OverlapView grows them (at the default text size): the date takes the
+first of its sizes that keeps within the readings' room (grown, the fēnix
+8's pixels, the plain share it had before), and the readings try the same
+wordings in the same order as ever, each at those sizes, so a reading or a
+unit is left out only where it always was. Standby keeps the plain share.
 """
 import sys
 from pathlib import Path
@@ -53,6 +60,32 @@ CORNER = [[(0, 0), (0, 0), (92, 295)], [(0, 0), (0, 0), (0, 0)], [(0, 0), (0, 0)
 DEFAULTS = dict(style=0, accent=0, data=0, slots=("sun", "temp"), alarm=0)
 SAMPLES = {"day": dict(hours="14", minutes="38", date="SAT 31", night=False),
            "night": dict(hours="21", minutes="05", date="SAT 31", night=True)}
+# Words sized for the wrist, as OverlapView sizes them
+EM_HEIGHT = 1.173                     # Roboto Condensed's height per em: the watch sizes a font by it
+LINE_MOST = 0.070                     # the most the date's and the readings' ems grow to, or their own where larger
+
+
+def tiers(em, size):
+    """A word's sizes in the order OverlapView tries them on a `size` px
+    screen, as (tier, em): grown for the wrist (Lib.Size.screenGrow) to no
+    more than LINE_MOST, the fēnix 8's pixels, the plain share; each only
+    where its pixel height is under the one before (the first always), so
+    one on 454 px and over. `at(em, size)[tier]` is a tier's em whatever."""
+    if size >= 454:
+        return [(0, em)]
+    out, last = [], None
+    for t, e in enumerate(at(em, size)):
+        px = int(size * e * EM_HEIGHT)
+        if last is None or px < last:
+            out.append((t, e))
+            last = px
+    return out
+
+
+def at(em, size):
+    g = 1.0 if size >= 454 else min((454 / size) ** 2, 1.35)
+    grown = min(em * g, max(em, LINE_MOST))
+    return [grown, min(em * max(size, 454) / size, grown), em]
 
 
 def mix(a, fa, b, fb):
@@ -107,12 +140,19 @@ def render(path, mode="day", size=454, st=None):
     mm = glyph_mask(face, mf, sm["minutes"], mx, mbase)
     paint(face, outline_of(mm, SS * 1.5) if thin else mm, minutes_c)
 
-    # The date, the alarm bell left of it
+    # The date, the alarm bell left of it; awake, the first of its sizes
+    # whose line keeps within the readings' room
     left = face.px(L["left"])
+    room = min(face.px(L["reading_right"]), mbox[0] - face.px(L["reading_clear"])) - left
     if mode != "bedside":
         date_c = scale(accent, (0.6 if thin else 1.0) * dim)
-        spaced(face, left, face.px(L["date_y"]), font("RobotoCondensedBold", L["date_em"], size), sm["date"], date_c,
-               face.px(L["track"]), "l")
+        track = face.px(L["track"])
+        sizes = [L["date_em"]] if thin else [e for _, e in tiers(L["date_em"], size)]
+        for e in sizes:
+            df = font("RobotoCondensedBold", e, size)
+            if sum(face.width(df, ch) for ch in sm["date"]) + track * (len(sm["date"]) - 1) <= room:
+                break
+        spaced(face, left, face.px(L["date_y"]), df, sm["date"], date_c, track, "l")
     if st["alarm"] and mode == "bedside":     # no date: the bell just outside the minutes' top-left corner
         b = face.px(L["bell"])
         bell(face, mbox[0] - b * 0.75, mbox[1] - b * 0.75, b, BEDSIDE)
@@ -127,14 +167,27 @@ def render(path, mode="day", size=454, st=None):
     # their icons (or another app's label): they are the only cue.
     s = face.px(L["icon"])
     gap = face.px(L["icon_gap"])
-    room = min(face.px(L["reading_right"]), mbox[0] - face.px(L["reading_clear"])) - face.px(L["left"])
     def label_font(kind, em):
         return font("RobotoCondensedBold", em * (0.75 if len(LABELS[kind]) <= 3 else 0.62), size)
 
-    for kinds, units, em in ((st["slots"][:2], True, L["reading_em"]), (st["slots"][:2], False, L["reading_em"]),
-                             (st["slots"][:2], False, L["small_em"]), (st["slots"][:1], False, L["small_em"])):
+    # The wordings in their order, each at its sizes, largest first (one
+    # on 454 px): all with units at the reading's; all without at the
+    # reading's or the smaller one's, by size; the first alone at the
+    # smaller one's. A unit is at the reading's em, at its value's tier.
+    both, first = st["slots"][:2], st["slots"][:1]
+    full, small = tiers(L["reading_em"], size), tiers(L["small_em"], size)
+    unit_at = [e * 0.70 for e in at(L["reading_em"], size)] if size < 454 else [L["reading_em"] * 0.70]
+    rows = [(both, True, e, unit_at[t]) for t, e in full]
+    last = None
+    for t, e in sorted(full + small, key=lambda te: -int(size * te[1] * EM_HEIGHT)):   # stable: the reading's first
+        px = int(size * e * EM_HEIGHT)
+        if last is None or px < last:
+            rows.append((both, False, e, unit_at[t]))
+            last = px
+    rows += [(first, False, e, unit_at[t]) for t, e in small]
+    for kinds, units, em, uem in rows:
         tf = font("RobotoCondensedBold", em, size)
-        uf = font("RobotoCondensedBold", L["reading_em"] * 0.70, size)
+        uf = font("RobotoCondensedBold", uem, size)
 
         def width(kind):
             value, unit, _ = reading(kind, night)

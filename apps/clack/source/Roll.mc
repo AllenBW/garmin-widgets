@@ -11,7 +11,7 @@ import Toybox.Math;
 // slip. A wake rolls every missed minute up to four, else straight to now.
 module Roll {
 
-    const FPS = 20;                              // frames a second, what the simulator holds (pitfalls.md)
+    const FPS = 20;                              // frames a second, the most a face held in the simulator
     const CREEP_LO = 0.6;                        // the push, seconds
     const CREEP_HI = 1.4;
     const CATCHUP_LO = 0.1;                      // a catch-up push: the leaf is already off its stop

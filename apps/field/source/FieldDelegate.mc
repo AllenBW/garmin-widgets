@@ -53,8 +53,10 @@ class FieldDelegate extends WatchUi.WatchFaceDelegate {
         WatchUi.requestUpdate();
     }
 
-    // The firmware calls this when onUpdate takes too long in low power mode.
-    // The simulator shows it in the console; on the watch the face is blanked.
+    // The SDK calls this only when a partial update (onPartialUpdate) goes
+    // over the power budget, on MIP watches: this face has none and its
+    // watches offer none, so it is never called. The always-on frame is
+    // timed by the face's own log (Lib.Timing), not here.
     function onPowerBudgetExceeded(powerInfo as WatchFacePowerInfo) as Void {
         Lib.Timing.say("Field: power budget exceeded");
     }

@@ -37,7 +37,10 @@ class BlocksView extends WatchUi.WatchFace {
     private const MIDDLE = 0.500;
     private const TIME = 0.300;           // the hours' and minutes' digit height
     private const CLEAR = 0.006;          // from the time's corner to the bezel
-    private const TITLE = 0.050;          // the look's name, for a moment
+    private const TITLE = 0.050;          // the look's name, for a moment: its em on the fēnix 8
+    private const TITLE_Y = 0.13;         // its middle
+    private const TITLE_MOST = 0.095;     // the most its font grows to for the wrist (Lib.Size): the date's
+                                          // room, from its middle to the hours' top less a gap, twice
 
     private var _values as Array<String> = [] as Array<String>;
     private var _colors as Lib.Numbers.Colors = Lib.Numbers.colors(Lib.Look.YOURS);
@@ -55,10 +58,14 @@ class BlocksView extends WatchUi.WatchFace {
     private var _thinPieces as Array<Lib.Numbers.Piece> = [] as Array<Lib.Numbers.Piece>;
     private var _targets as Array<Lib.Numbers.Target> = [] as Array<Lib.Numbers.Target>;
     private var _failed as Boolean = false;   // no room in the graphics pool: drawn straight to the screen
+    private var _noPool as Number? = null;    // when the pool last gave no bitmap (System.getTimer)
+    private const RETRY = 60000;              // ms: and it is asked again after this, not every frame
     private var _faceRef as Graphics.BufferedBitmapReference? = null;
     private var _face as Graphics.BufferedBitmap? = null;   // the awake numbers, drawn once
     private var _drawn as Boolean = false;    // the bitmap holds them as they are
-    private var _titleFont as FontType? = null;
+    private var _titleFont as FontType? = null;   // the look's name's, fitted to it
+    private var _titleFonts as Array<FontType>? = null;   // grown for the wrist, and at the fēnix 8's pixels
+    private var _titleText as String = "";     // the name it was fitted to
     var composed as Number = 0;               // for the tests: how often the numbers were drawn into the bitmap
     private var _log as Lib.Timing.Log;        // how quickly it lights
 
@@ -191,6 +198,7 @@ class BlocksView extends WatchUi.WatchFace {
     // The bitmap keeps the numbers as they were last drawn awake; a minute
     // that turned in standby has already marked them to be drawn again
     function onExitSleep() as Void {
+        Lib.Device.woke();
         _log.wake();
         _awake = true;
         WatchUi.requestUpdate();
@@ -238,14 +246,35 @@ class BlocksView extends WatchUi.WatchFace {
             drawAwake(dc);
         }
         if (titled) {
-            if (_titleFont == null) {
-                _titleFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (dc.getWidth() * TITLE * 1.173).toNumber(), Graphics.FONT_XTINY);
-            }
+            var title = Lib.Look.title(_look, Lib.Numbers.names());
             dc.setColor(_colors.neutral, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(dc.getWidth() / 2, dc.getHeight() * 0.13, _titleFont as FontType,
-                        Lib.Look.title(_look, Lib.Numbers.names()), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(dc.getWidth() / 2, dc.getHeight() * TITLE_Y, titleFont(dc, title),
+                        title, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         _log.frame(started, settled());
+    }
+
+    // The look's name's font: grown for the wrist (Lib.Size) where the name
+    // fits the screen's width at the line's top, else the fēnix 8's pixels.
+    // Made at the name's first frame and kept; fitted again only when the
+    // name changes (a hold)
+    private function titleFont(dc as Dc, title as String) as FontType {
+        var font = _titleFont;
+        if (font != null && title.equals(_titleText)) {
+            return font;
+        }
+        var h = dc.getHeight();
+        var fonts = _titleFonts;
+        if (fonts == null) {
+            fonts = [Lib.Fmt.wordFont("RobotoCondensedBold", h, TITLE * 1.173, TITLE_MOST, Graphics.FONT_XTINY),
+                     Lib.Fmt.wordFloor("RobotoCondensedBold", h, TITLE * 1.173, TITLE_MOST, Graphics.FONT_XTINY)] as Array<FontType>;
+            _titleFonts = fonts;
+        }
+        var top = (h * TITLE_Y - Graphics.getFontHeight(fonts[0]) / 2.0).toNumber();
+        font = Lib.Fmt.fitFont(dc, title, fonts, Lib.Size.chord(dc.getWidth(), h, top, MARGIN));
+        _titleFont = font;
+        _titleText = title;
+        return font;
     }
 
     // The awake numbers: laid out and drawn straight to the screen when
@@ -287,6 +316,10 @@ class BlocksView extends WatchUi.WatchFace {
             return null;
         }
         if (_face == null) {
+            var at = _noPool;
+            if (at != null && System.getTimer() - at < RETRY) {
+                return null;
+            }
             try {
                 _faceRef = Graphics.createBufferedBitmap({:width => dc.getWidth(), :height => dc.getHeight()});
                 _face = (_faceRef as Graphics.BufferedBitmapReference).get() as Graphics.BufferedBitmap?;
@@ -295,7 +328,8 @@ class BlocksView extends WatchUi.WatchFace {
                 return null;
             }
             if (_face == null) {
-                _faceRef = null;      // reclaimed by the pool; make it again next time
+                _faceRef = null;      // no room in the pool: made again RETRY ms on
+                _noPool = System.getTimer();
                 return null;
             }
             _drawn = false;

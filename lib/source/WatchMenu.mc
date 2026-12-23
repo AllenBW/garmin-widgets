@@ -62,13 +62,15 @@ module Lib {
             return entry[2][current(entry)];
         }
 
-        // Take the choice at `index`: the look as a hold takes it, any other
-        // setting as the phone app writes it; then the app takes it up
+        // Take the choice at `index`: the look as a hold takes it (the
+        // phone's setting moved to it too, so the phone shows it and
+        // choosing the old one there again is a change), any other setting
+        // as the phone app writes it; then the app takes it up
         function choose(entry as Entry, index as Number) as Void {
             var key = entry[1];
             var value = entry[3][index];
             if (key == null) {
-                Application.Storage.setValue(Look.KEY, value);
+                Look.take(value as Number);
             } else {
                 Application.Properties.setValue(key, value);
             }

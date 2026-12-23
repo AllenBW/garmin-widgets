@@ -266,6 +266,7 @@ class SignView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();        // the wake's first frame draws with the settings held, asking nothing
         _awake = true;
         _waking = true;
         _met = false;
@@ -720,8 +721,12 @@ class SignView extends WatchUi.WatchFace {
     // 12 or 24 hours. A wake's frames take it as the watch last said until
     // nothing moves, and then it is asked afresh: asked as it woke, the
     // fēnix 8 took 40 to 250 ms to answer (27 awake), in the frame that
-    // lights the face.
+    // lights the face. A start's first frame takes it as kept from the
+    // last run, and the frame after asks.
     private function is24Hour() as Boolean {
+        if (_late) {
+            return Lib.Device.flag(Lib.Device.IS24);     // a start's first frame: as the last run kept it, asked afresh in a frame after
+        }
         if (!_awake) {
             return Lib.Device.last().is24Hour;    // standby asks nothing: a wake asks afresh once it is over
         }

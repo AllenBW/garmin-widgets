@@ -100,10 +100,19 @@ module Lib {
             return [(steps != null) ? steps : 0, goal];
         }
 
-        // The same, read now
+        // The same, read now. In wheelchair mode the steps and their goal
+        // are zeroes and the pushes hold the day's count and goal instead
+        // (the SDK), and the garden grows with them; only the watches with
+        // that mode (the Venu 3 and 4, the vívoactive 6) have the pushes
         function read(source as Number, target as Number) as [Number, Number] {
             var info = ActivityMonitor.getInfo();
             var clock = System.getClockTime();
+            var steps = info.steps;
+            var stepGoal = info.stepGoal;
+            if ((info has :pushes) && (info has :pushGoal) && wheeled(steps, stepGoal, info.pushes, info.pushGoal)) {
+                steps = info.pushes;
+                stepGoal = info.pushGoal;
+            }
             var floors = (info has :floorsClimbed) ? info.floorsClimbed : null;
             var floorGoal = (info has :floorsClimbedGoal) ? info.floorsClimbedGoal : null;
             var minutes = null;
@@ -113,8 +122,17 @@ module Lib {
                 minutes = (active != null) ? active.total : null;
                 weekGoal = info.activeMinutesWeekGoal;
             }
-            return measure(source, target, info.steps, info.stepGoal, floors, floorGoal, minutes, weekGoal,
+            return measure(source, target, steps, stepGoal, floors, floorGoal, minutes, weekGoal,
                            clock.hour * 60 + clock.min);
+        }
+
+        // Whether the day's count is the pushes (wheelchair mode): the steps
+        // and their goal zeroes, and the pushes or their goal counted. The
+        // same test as Lib.Slots.wheeled, here too because a garden with no
+        // readings links no slots
+        function wheeled(steps as Number?, goal as Number?, pushes as Number?, pushGoal as Number?) as Boolean {
+            return (steps == null || steps == 0) && (goal == null || goal == 0)
+                && ((pushes != null && pushes > 0) || (pushGoal != null && pushGoal > 0));
         }
 
         // The two settings: [what it grows with, the steps' goal]

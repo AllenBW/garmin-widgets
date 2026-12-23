@@ -25,8 +25,8 @@ The layers awake are classes of pixel (an aspect and a strength), and a set
 or a light is the classes' colours, as the watch hands a palette to the
 bitmaps. title= puts a look's name at the map's foot, as after a hold.
 
-The words are sized by the em as Lib.Ink.font sizes it (pitfalls: vector
-font sizes are heights) and centred on their capitals' ink.
+The words are sized by the em as Lib.Ink.font sizes it (a vector
+font's size is its height) and centred on their capitals' ink.
 """
 import math
 import re

@@ -19,6 +19,11 @@ module Lib {
     // A face makes a Host (what the readings need to know of it) and calls
     // layout, draw and line from its view, reload from its layout and its
     // settings changes, onHold and slotAt from its delegate.
+    //
+    // Words sized for the wrist (Lib.Size): the ems below are the fēnix 8's,
+    // and on a smaller screen, or for a wearer who asked for larger text,
+    // they grow to no more than their room (the *_MOST), so a face that
+    // links `readings` links `size` too.
     (:readings)
     module Readings {
 
@@ -28,6 +33,12 @@ module Lib {
         const LINE_Y = 0.922;        // the bottom line's
         const EM = 0.058;            // the row's em: a step under the line's 0.064
         const EM_SMALL = 0.050;      // for a reading too wide for its room
+        const LINE_EM = 0.064;       // the line's em on the fēnix 8, as every Terrain face makes its font
+        const ALONE_MOST = 0.080;    // the row's em at most, grown, with nothing on the line under it
+        const ROW_MOST = 0.066;      // and with a reading there, ROW_Y and LINE_Y apart: the row's commas (0.18 em under
+        const LINE_MOST = 0.072;     // its digits) keep 2 px over the line's capitals on 360 px (at 0.071 and 0.074 they
+                                     // all but touched); the line's em at most (the face makes its font: wordFont with it)
+        const LINE_MARGIN = 0.012;   // the line's room kept this far inside the round screen at its foot, each side
         const PAIR = 0.085;          // between the row's two readings, side by side, the pair centred
         const ROOM = 0.295;          // the widest a reading in the row may be beside the other
         const ROOM_ONE = 0.56;       // and alone, the other None
@@ -113,10 +124,22 @@ module Lib {
         var _rowY as Float = 0.0;
         var _lineY as Float = 0.0;
         var _face as Number = Ink.CONDENSED_BOLD;
-        var _font as FontType = Graphics.FONT_XTINY;
+        var _font as FontType = Graphics.FONT_XTINY;    // the row's, with nothing on the line under it
+        var _em as Float = 26.0;
+        var _tight as FontType = Graphics.FONT_XTINY;   // and with a reading there
+        var _tightEm as Float = 26.0;
         var _small as FontType = Graphics.FONT_XTINY;
+        var _smallEm as Float = 22.0;
+        var _floor as FontType = Graphics.FONT_XTINY;   // the small size at the fēnix 8's pixels, where that is less
+        var _floorEm as Float = 22.0;
+        // the sizes the readings had before words were sized for the wrist
+        // (size, sized): the row's, the line's and the small one, each made
+        // the first time a reading is set in it
+        var _before as Array<FontType?> = [null, null, null] as Array<FontType?>;
+        var _least as Float = 22.0;                     // the least a reading is set in, px: bare there, it has no smaller size
         var _lineFont as FontType = Graphics.FONT_XTINY;
         var _lineEm as Float = 29.0;
+        var _lineRoom as Float = 190.0;                 // the bottom line's room, px
         var _fixed as Array<Slots.Reading>? = null;   // the tests' readings
 
         // The readings are read at most once a minute while awake, and at
@@ -139,7 +162,8 @@ module Lib {
 
         // ------------------------------------------------------------ the face's calls
 
-        // From the view's onLayout: the face, its line's font and em; the
+        // From the view's onLayout: the face, its line's font and em (made
+        // with Ink.wordFont and wordEm, to no more than LINE_MOST); the
         // line's centre (LINE_Y of the width), for the face's own line
         function layout(host as Host, w as Number, face as Number, lineFont as FontType, lineEm as Float) as Float {
             _host = host;
@@ -147,10 +171,32 @@ module Lib {
             _rowY = ROW_Y * w;
             _lineY = LINE_Y * w;
             _face = face;
-            _font = Ink.font(face, EM * w, Graphics.FONT_XTINY);
-            _small = Ink.font(face, EM_SMALL * w, Graphics.FONT_XTINY);
+            // EM and EM_SMALL of the width on the fēnix 8, as they were;
+            // grown on a smaller screen, the row less where the line under
+            // it holds a reading, and a floor at the fēnix 8's pixels after
+            // the small size, then the sizes they had before (fit). The
+            // second row font, the small one and the floor are made only
+            // where they differ.
+            _em = wordEm(w, EM * w, ALONE_MOST * w);
+            _font = Ink.wordFont(face, w, EM * w, ALONE_MOST * w, Graphics.FONT_XTINY);
+            _tightEm = wordEm(w, EM * w, ROW_MOST * w);
+            _tight = (_tightEm < _em) ? Ink.wordFont(face, w, EM * w, ROW_MOST * w, Graphics.FONT_XTINY) : _font;
+            _smallEm = wordEm(w, EM_SMALL * w, ROW_MOST * w);
+            _small = (_smallEm < _tightEm) ? Ink.wordFont(face, w, EM_SMALL * w, ROW_MOST * w, Graphics.FONT_XTINY) : _tight;   // the same on 390 and 360 px
+            var small = EM_SMALL * w;
+            var least = (w < 454) ? small * 454.0 / w : small;   // as Ink.wordFloor works it out
+            _floorEm = (least < _smallEm) ? least : _smallEm;
+            _floor = (_floorEm < _smallEm) ? Ink.wordFloor(face, w, EM_SMALL * w, ROW_MOST * w, Graphics.FONT_XTINY) : _small;
+            for (var k = 0; k < 3; k++) {
+                _before[k] = null;
+            }
+            _least = (small < _floorEm) ? small : _floorEm;
             _lineFont = lineFont;
             _lineEm = lineEm;
+            // the line's room: ROOM_LINE of the width, or where the line's
+            // grown foot comes nearer the rim, the round screen's width there
+            var room = Size.chord(w, w, (_lineY + Ink.height(face, lineEm) / 2.0).toNumber(), LINE_MARGIN).toFloat();
+            _lineRoom = (room < ROOM_LINE * w) ? room : ROOM_LINE * w;
             _sunHalf = -1;
             _own = null;
             _rowNow = _rowY;
@@ -201,15 +247,63 @@ module Lib {
             if (shown == 0) {
                 return;
             }
+            var font = free ? _font : _tight;  // a reading on the line under it: the row within their pitch
+            var em = free ? _em : _tightEm;
             if (shown == 2 && (_placed[0] == null || _placed[1] == null)) {
                 // side by side, PAIR apart, the pair centred: each set out to
                 // find its width, then at its place
                 // (set out once each and moved there: setting one out is its
                 // fitting and its widths, four calls to the watch's fonts)
-                var pa = place(dc, 0, 0.5, y, ROOM * _w, _font, EM * _w);
-                var pb = place(dc, 1, 0.5, y, ROOM * _w, _font, EM * _w);
+                var room = ROOM * _w;
+                var pa = place(dc, 0, 0.5, y, room, room, font, em);
+                var pb = place(dc, 1, 0.5, y, room, room, font, em);
                 var a = pa[7] as Number;
                 var b = pb[7] as Number;
+                // Grown, the pair may run past the round screen at the foot
+                // of the larger of the two (across): that one (at one size,
+                // the bare one, whose word is gone already; else the wider)
+                // is set out a step smaller until the two fit. At the sizes
+                // they had before words were sized for the wrist there is no
+                // limit but each one's own room, as there was none then, so
+                // a word is dropped only where it was then. Where one is
+                // bare, the other is then set out again in the rest of the
+                // room. Seven steps each at most: five sizes with the word,
+                // three without.
+                var stepped = false;
+                for (var n = 0; n < 14; n++) {
+                    var ea = pa[13] as Float;
+                    var eb = pb[13] as Float;
+                    if (a + b <= across(y, (ea > eb) ? ea : eb) - PAIR * _w) {
+                        break;
+                    }
+                    var ca = smaller(pa);
+                    var cb = smaller(pb);
+                    if (!ca && !cb) {
+                        break;
+                    }
+                    var bareA = pa[1] == BARE;
+                    if (ca && (!cb || ea > eb || (ea == eb && ((bareA != (pb[1] == BARE)) ? bareA : a >= b)))) {
+                        pa = place(dc, 0, 0.5, y, under(a, room), under(a, room), font, em);
+                        a = pa[7] as Number;
+                    } else {
+                        pb = place(dc, 1, 0.5, y, under(b, room), under(b, room), font, em);
+                        b = pb[7] as Number;
+                    }
+                    stepped = true;
+                }
+                if (stepped) {
+                    // the rest within the round screen at the foot of the
+                    // row's own size, the narrowest it can be; never less
+                    // than the other has
+                    var most = across(y, em) - PAIR * _w;
+                    if (pb[1] == BARE && pa[1] != BARE) {
+                        pa = place(dc, 0, 0.5, y, rest(most - b, a, room), room, font, em);
+                        a = pa[7] as Number;
+                    } else if (pa[1] == BARE && pb[1] != BARE) {
+                        pb = place(dc, 1, 0.5, y, rest(most - a, b, room), room, font, em);
+                        b = pb[7] as Number;
+                    }
+                }
                 var x = _w / 2.0 - (a + PAIR * _w + b) / 2.0;
                 _placed[0] = moved(pa, (x + a / 2.0) / _w);
                 _placed[1] = moved(pb, (x + a + PAIR * _w + b / 2.0) / _w);
@@ -218,12 +312,44 @@ module Lib {
                 if (ids[i] != null) {
                     var p = _placed[i];
                     if (p == null) {
-                        p = place(dc, i, 0.5, y, ROOM_ONE * _w, _font, EM * _w);
+                        var wide = across(y, em);
+                        p = place(dc, i, 0.5, y, (wide < ROOM_ONE * _w) ? wide : ROOM_ONE * _w, ROOM_ONE * _w, font, em);
                         _placed[i] = p;
                     }
                     set(dc, i, p);
                 }
             }
+        }
+
+        // The room across the row at `y` in em `em`, px: grown (a smaller
+        // screen, a larger text size), the round screen's width at its foot
+        // less LINE_MARGIN each side, for the row's words grow where the
+        // screen narrows; as laid out for the fēnix 8, its readings' own
+        // rooms alone, as they always were (more than the screen)
+        function across(y as Float, em as Float) as Float {
+            if (em <= EM * _w) {
+                return 2.0 * _w;
+            }
+            return Size.chord(_w, _w, (y + Ink.height(_face, em) / 2.0).toNumber(), LINE_MARGIN).toFloat();
+        }
+
+        // Whether a reading as set out by place has a smaller size to be
+        // set in: with its word, the next size or bare; bare, a smaller one
+        function smaller(p as Array) as Boolean {
+            return (p[1] as Number) != BARE || (p[13] as Float) > _least;
+        }
+
+        // The room a step under a reading `width` px wide, within `room`
+        function under(width as Number, room as Float) as Float {
+            var r = (width - 1).toFloat();
+            return (r < room) ? r : room;
+        }
+
+        // The room `left` over for a reading `width` px wide, within `room`:
+        // never less than its width
+        function rest(left as Float, width as Number, room as Float) as Float {
+            var r = (left < room) ? left : room;
+            return (r > width) ? r : width.toFloat();
         }
 
         // From a face that draws its own Sun somewhere other than the line
@@ -266,7 +392,7 @@ module Lib {
             fresh();
             var p = _placed[LINE];
             if (p == null) {
-                p = place(dc, LINE, 0.5, _lineY, ROOM_LINE * _w, _lineFont, _lineEm);
+                p = place(dc, LINE, 0.5, _lineY, _lineRoom, ROOM_LINE * _w, _lineFont, _lineEm);
                 _placed[LINE] = p;
             }
             set(dc, LINE, p);
@@ -369,28 +495,31 @@ module Lib {
         }
 
         // Reading `i` set out centred at `centre` (of the width) on the line
-        // `y`, in `font` (of em `em` px) if it fits `room`, else smaller,
-        // else bare: [font, Form, first, second, x, top, where the second
-        // starts, the width, whether the value is first, the small sun's
-        // centre x or -1, whether it rises, its centre y, its size]
-        function place(dc as Dc, i as Number, centre as Float, y as Float, room as Float,
+        // `y`, in `font` (of em `em` px) if it fits `room`, else smaller (as
+        // fit tries them; `was` the room it had before words were sized for
+        // the wrist), else bare: [font, Form, first, second, x, top, where
+        // the second starts, the width, whether the value is first, the
+        // small sun's centre x or -1, whether it rises, its centre y, its
+        // size, the em it is set in]
+        function place(dc as Dc, i as Number, centre as Float, y as Float, room as Float, was as Float,
                        font as FontType, em as Float) as Array {
             var r = _readings[i];
             var r0 = (r != null) ? r : ["--", "", null, null, 0] as Slots.Reading;
             var parts = words(kinds[i], r0);
-            var fitted = fit(dc, parts, room, font, em);
+            var sun = kinds[i] == Slots.SUN && r0[4] != 0;   // a sunrise or a sunset: its icon before the value
+            var fitted = fit(dc, parts, room, was, font, em, i == LINE, sun);
             var f = fitted[0] as FontType;
-            var e = ((fitted[1] == FULL) ? em : EM_SMALL * _w).toFloat();
+            var e = fitted[6] as Float;
             var a = fitted[2] as String;
             var b = fitted[3] as String;
-            var sun = kinds[i] == Slots.SUN && r0[4] != 0;   // a sunrise or a sunset: its icon before the value
+            sun = sun && fitted[1] != BARE;                   // the icon is the Sun's word: bare, the value alone
             var icon = sun ? Math.round(ICON * e).toNumber() : 0;
             var gap = (b.length() > 0 && (a.length() > 0 || sun)) ? (GAP * e).toNumber() : 0;
             var wa = (a.length() > 0) ? fitted[4] as Number : icon;
             var total = wa + gap + ((b.length() > 0) ? fitted[5] as Number : 0);
             var x = (centre * _w - total / 2.0).toNumber();
             return [f, fitted[1], a, b, x, Ink.top(_face, f, y, e), x + wa + gap, total, parts[2],
-                    sun ? x + icon / 2.0 : -1.0, r0[4] > 0, y - ICON_LIFT * e, icon];
+                    sun ? x + icon / 2.0 : -1.0, r0[4] > 0, y - ICON_LIFT * e, icon, e];
         }
 
         // A reading as set out by place, centred at `centre` instead: its
@@ -559,30 +688,107 @@ module Lib {
             return (n != null && n >= 1000 && n.toString().equals(s)) ? Fmt.thousands(n) : s;
         }
 
-        // [font, Form, first, second]: the reading in `font` (em px) if it
-        // fits its room, else at EM_SMALL, else at EM_SMALL without its word
-        // and the two's widths in it, as measured here (place sets them out
-        // with these: each width is a call, 0.26 ms on the watch)
-        function fit(dc as Dc, parts as Array, room as Float, font as FontType, em as Float) as Array {
+        // [font, Form, first, second, the two's widths, the em]: the reading
+        // at the first of its sizes that fits. With its word: in `room`, in
+        // `font` (em `em` px), then at EM_SMALL grown as the row is, then
+        // at the floor, EM_SMALL at the fēnix 8's pixels (less on a smaller
+        // screen); then in `was`, the room it had before words were sized
+        // for the wrist, at the sizes it had then, its own (the line's if
+        // `line`, else the row's) and EM_SMALL of this screen. Else the
+        // value alone, at EM_SMALL grown, then the floor, in `room`, else at
+        // EM_SMALL of this screen, as it was then. So a word is dropped only
+        // where it was then. A size no smaller than the last tried is not
+        // tried, but for a size before where `was` is more than `room` (a
+        // reading held to the round screen at its grown foot): on the
+        // fēnix 8 at the default text size the sizes before are the same,
+        // in the same room, and it is as it was. The widths as measured here
+        // (place sets them out with these: each width is a call, 0.26 ms on
+        // the watch). `sun`: the Sun's small icon stands before the value,
+        // in place of a word, and takes its room.
+        function fit(dc as Dc, parts as Array, room as Float, was as Float, font as FontType, em as Float,
+                     line as Boolean, sun as Boolean) as Array {
             var a = parts[0] as String;
             var b = parts[1] as String;
-            var fonts = [font, _small] as Array<FontType>;
-            var ems = [em, EM_SMALL * _w] as Array<Float>;
-            for (var k = 0; k < 2; k++) {
-                var wa = dc.getTextWidthInPixels(a, fonts[k]);
-                var wb = 0;
-                var total = wa;
-                if (b.length() > 0) {
-                    wb = dc.getTextWidthInPixels(b, fonts[k]);
-                    total += (GAP * ems[k]).toNumber() + wb;
+            var last = em;
+            for (var k = 0; k < 5; k++) {
+                var e = (k == 0) ? em : size(k, line);
+                if (k > 0 && e >= last && (k < 3 || was <= room)) {
+                    continue;
                 }
-                if (total <= room) {
-                    return [fonts[k], (k == 0) ? FULL : SMALL, a, b, wa, wb];
+                last = e;
+                var f = (k == 0) ? font : sized(k, line);
+                var wa = dc.getTextWidthInPixels(a, f);
+                var wb = 0;
+                var total = (sun && a.length() == 0) ? Math.round(ICON * e).toNumber() : wa;
+                if (b.length() > 0) {
+                    wb = dc.getTextWidthInPixels(b, f);
+                    total += (GAP * e).toNumber() + wb;
+                }
+                if (total <= ((k < 3) ? room : was)) {
+                    return [f, (k == 0) ? FULL : SMALL, a, b, wa, wb, e];
                 }
             }
-            var valueFirst = parts[2] as Boolean;
-            var bare = valueFirst ? a : b;
-            return [_small, BARE, bare, "", dc.getTextWidthInPixels(bare, _small), 0];
+            var bare = (parts[2] as Boolean) ? a : b;
+            var bf = _small;
+            var be = _smallEm;
+            var bw = 0;
+            for (var k = 1; k < 5; k++) {         // the small sizes: 1, 2 and 4
+                var e = size(k, line);
+                if (k == 3 || (k > 1 && e >= be)) {
+                    continue;
+                }
+                be = e;
+                bf = sized(k, line);
+                bw = dc.getTextWidthInPixels(bare, bf);
+                if (bw <= ((k < 3) ? room : was)) {
+                    break;
+                }
+            }
+            return [bf, BARE, bare, "", bw, 0, be];
+        }
+
+        // The em, px, of a reading's size `k` after its first (fit): 1
+        // EM_SMALL grown, 2 the floor, then as before words were sized for
+        // the wrist, 3 its own (the line's or the row's) and 4 EM_SMALL
+        function size(k as Number, line as Boolean) as Float {
+            if (k == 1) {
+                return _smallEm;
+            }
+            if (k == 2) {
+                return _floorEm;
+            }
+            return ((k == 4) ? EM_SMALL : (line ? LINE_EM : EM)) * _w;
+        }
+
+        // Its font; one of the sizes before made the first time it is asked
+        // for: the word's floor held to the room that size had (fit tries
+        // one only where words are not made smaller, a wearer's smaller
+        // text, so it is that size)
+        function sized(k as Number, line as Boolean) as FontType {
+            if (k == 1) {
+                return _small;
+            }
+            if (k == 2) {
+                return _floor;
+            }
+            var j = (k == 4) ? 2 : (line ? 1 : 0);
+            var f = _before[j];
+            if (f == null) {
+                var e = size(k, line);
+                var made = Ink.wordFloor(_face, _w, e, e, Graphics.FONT_XTINY);
+                _before[j] = made;
+                return made;
+            }
+            return f;
+        }
+
+        // The em, px, Ink.wordFont makes a word's font at: `em` (the fēnix
+        // 8's, taken at this screen) grown for this screen and the wearer's
+        // text size (Lib.Size.grow), to no more than `most`. A Terrain face
+        // places its words by it, beside the font from Ink.wordFont.
+        function wordEm(w as Number, em as Float, most as Float) as Float {
+            var e = em * Size.grow(w);
+            return (e > most) ? most : e;
         }
     }
 }

@@ -67,9 +67,11 @@ module TallyAll {
         return (n > 0) ? n + " today" : null;
     }
 
-    // An hour on the clock: "07" or "7 am"; 24 is the midnight at the day's end
+    // An hour on the clock: "07" or "7 am"; 24 is the midnight at the day's
+    // end. The 12/24 h setting as Lib.Device keeps it: the pickers make a
+    // column of 24 hours, and the asking is 27 ms on the fēnix 8.
     function hour(h as Number) as String {
-        if (System.getDeviceSettings().is24Hour) {
+        if (Lib.Device.settings().is24Hour) {
             return h.format("%02d");
         }
         return ((h % 12 == 0) ? 12 : h % 12) + ((h % 24 < 12) ? " am" : " pm");

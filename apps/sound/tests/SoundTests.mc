@@ -377,14 +377,19 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
     Test.assertMessage(SoundStore.last() == null, "nothing stored");
     var glance = new SoundGlance();
     glance.onLayout(glanceDc);
+    glance.onShow();
     glance.onUpdate(glanceDc);
+    glance.onUpdate(glanceDc);
+    Test.assertEqualMessage(glance.reads, 1, "the glance reads Storage once a showing, not each update");
     SoundStore.save(72, Time.now().value() - 240, "Busy traffic");
     var last = SoundStore.last() as Array;
     Test.assertEqualMessage(last[SoundStore.DB] as Number, 72, "stored");
     Test.assertEqualMessage(SoundStore.ago(Time.now().value() - 240), "4 min ago", "ago");
     Test.assertEqualMessage(SoundStore.ago(Time.now().value() - 10), "just now", "just now");
     Test.assertEqualMessage(SoundStore.ago(Time.now().value() - 7200), "2 h ago", "hours");
+    glance.onShow();
     glance.onUpdate(glanceDc);
+    Test.assertEqualMessage(glance.reads, 2, "and again when shown again");
 
     var view = new SoundView();
     view.onLayout(screen);

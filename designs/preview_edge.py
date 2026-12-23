@@ -27,6 +27,7 @@ the thin tubes alone. Every colour is a tube from the dictionary
 
 Prints the share of the round screen lit. Pillow only.
 """
+import math
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -59,6 +60,12 @@ GLOW, DATE_GLOW = 0.9, 0.7
 DITHER = 14                  # the halo's grain, in 255ths of its strength
 PAD = 0.105                  # the halo kept round a numeral (it fades to nothing over the outer third)
 DATE_PAD = 0.050
+# The date's lettering, tube, halo and all, grows on a smaller screen as words
+# do (preview_sign.wrist), as far as every line its place shows (any date, and
+# for a moment after a hold any look's name: DOWNTOWN is the widest) keeps
+# LETTER_ROOM of the width from the numerals' cores at every time and from the
+# rim; never under the fenix 8's pixels (letter_height)
+LETTER_ROOM = 0.020
 
 LOOKS = {"red": "BRIGHT", "blue": "BRIGHT_BLUE", "green": "BRIGHT_GREEN", "low": "LOW"}
 TITLES = {"yours": "YOUR LOOK", "red": "HI-VIS RED", "blue": "HI-VIS BLUE", "green": "HI-VIS GREEN", "low": "LOW LIGHT"}
@@ -198,19 +205,94 @@ def four(mask):
     return mask.point(lambda v: (v + 42) // 85 * 85)
 
 
-def metrics(w):
-    """The face's whole pixels on a `w` px screen: what Layout.mc holds."""
+def numeral_metrics(w):
+    """The numerals' whole pixels on a `w` px screen."""
     em = er.EM * w
     adv, _, _ = er.metrics()
     h = round(er.height() * em)
     gap = round(ROW_GAP * w)
     y0 = (w - gap) // 2 - h
-    lh = round(DATE_H * w)
     return dict(em=em, h=h, adv={c: round(a * em) for c, a in adv.items()}, y=(y0, y0 + h + gap), cx=round(CX * w),
-                pad=round(PAD * w), core_pad=2, date_x=round(DATE_X * w), letter=lh, letter_pad=round(DATE_PAD * w),
-                letter_adv={c: max(1, round(a * lh)) for c, (a, _) in er.LETTERS.items()},
-                letter_gap=round(er.LETTER_GAP * lh),
-                letter_cell=max(max(1, round(a * lh)) for a, _ in er.LETTERS.values()), line_gap=round(LINE_GAP * w), shift=int(SHIFT * w))
+                pad=round(PAD * w), core_pad=2, shift=int(SHIFT * w))
+
+
+def metrics(w):
+    """The face's whole pixels on a `w` px screen: what Layout.mc holds. The
+    lettering's `scale` is how far it grew (letter_height), tube and halo too."""
+    m = numeral_metrics(w)
+    lh = letter_height(w)
+    k = lh / (DATE_H * w) if w < 454 else 1.0
+    m.update(date_x=round(DATE_X * w), letter=lh, letter_pad=round(DATE_PAD * w * k), scale=k,
+             letter_adv={c: max(1, round(a * lh)) for c, (a, _) in er.LETTERS.items()},
+             letter_gap=round(er.LETTER_GAP * lh),
+             letter_cell=max(max(1, round(a * lh)) for a, _ in er.LETTERS.values()), line_gap=round(LINE_GAP * w * k))
+    return m
+
+
+@lru_cache(maxsize=None)
+def letter_height(w):
+    """The date's letters' height on a `w` px screen: DATE_H of it, grown on a
+    smaller screen (preview_sign.wrist) as far as letters_clear allows, and
+    never under the fenix 8's pixels."""
+    lh = round(DATE_H * w * ps.wrist(w))
+    if w >= 454:
+        return lh
+    while lh > round(DATE_H * 454) and min(letters_clear(w, lh)) < LETTER_ROOM * w:
+        lh -= 1
+    return lh
+
+
+def letters_clear(w, lh):
+    """With letters `lh` px high, the least any line the date's place shows
+    keeps (px) from the numerals' cores, at any time, and from the rim."""
+    k = lh / (DATE_H * w)
+    adv = {c: max(1, round(a * lh)) for c, (a, _) in er.LETTERS.items()}
+    gap, line_gap = round(er.LETTER_GAP * lh), round(LINE_GAP * w * k)
+    right = numerals_right(w)
+    near = far = w
+    for text in [[d + " %d" % n] for d in ps.DAYS for n in range(1, 32)] + [lines(t) for t in ps.NAMES_SHOWN]:
+        block = len(text) * lh + (len(text) - 1) * line_gap
+        for i, s in enumerate(text):
+            y0 = (w - block) // 2 + i * (lh + line_gap)
+            width = sum(adv[c] for c in s) + gap * (len(s) - 1)
+            x0 = round(DATE_X * w) - width // 2
+            dy = max(abs(y0 - w / 2), abs(y0 + lh - w / 2))
+            # the nearest core, across or slantwise: rows above and below the
+            # line's box count too (a numeral's corner just past its top)
+            reach = int(LETTER_ROOM * w) + 1
+            for y in range(max(0, y0 - reach), min(w, y0 + lh + reach)):
+                if right[y] >= 0:
+                    near = min(near, math.hypot(max(0, x0 - right[y]), max(0, y0 - y, y - (y0 + lh - 1))))
+            far = min(far, w / 2 + math.sqrt((w / 2) ** 2 - dy ** 2) - (x0 + width))
+    return near, far
+
+
+@lru_cache(maxsize=None)
+def numerals_right(w):
+    """Each row of the screen: the furthest right a numeral's core reaches in
+    it at any time, 24 or 12 hour (-1 where none does)."""
+    m = numeral_metrics(w)
+    reach = {}
+    for c in "0123456789":
+        rows = {}
+        for light in (er.UL, er.LR):
+            mask = digit_mask(c, light, w, "core")
+            px = mask.load()
+            for y in range(mask.height):
+                for x in range(mask.width - 1, -1, -1):
+                    if px[x, y] > 40:
+                        rows[y] = max(rows.get(y, -1), x)
+                        break
+        reach[c] = rows
+    right = [-1] * w
+    hours = ["%02d" % h for h in range(24)] + [str(h) for h in range(1, 10)]
+    for row, times in ((0, hours), (1, ["%02d" % n for n in range(60)])):
+        for s in times:
+            for c, x, y in row_places(m, s, m["y"][row]):
+                for dy, dx in reach[c].items():
+                    if 0 <= y - m["core_pad"] + dy < w:
+                        right[y - m["core_pad"] + dy] = max(right[y - m["core_pad"] + dy], x - m["core_pad"] + dx)
+    return right
 
 
 @lru_cache(maxsize=None)
@@ -223,7 +305,7 @@ def digit_mask(c, light, w, kind):
     layers) and "core4" (the core in a font's four levels). The cell is
     the digit's box with a pad all round: metrics()'s `pad` for a halo,
     `core_pad` for the others."""
-    m = metrics(w)
+    m = numeral_metrics(w)
     soft = kind in ("glow", "half", "soft") or kind.startswith("layer")
     pad = m["pad"] if soft else m["core_pad"]
     size = (m["adv"][c] + 2 * pad, m["h"] + 2 * pad)
@@ -242,7 +324,7 @@ def digit_mask(c, light, w, kind):
 
 @lru_cache(maxsize=None)
 def _digit_layers(c, light, w):
-    m = metrics(w)
+    m = numeral_metrics(w)
     return layered(_padded(digit_mask(c, light, w, "core"), m["pad"] - m["core_pad"]), w, GLOW, m["pad"])
 
 
@@ -265,22 +347,25 @@ def letter_mask(c, w, kind):
     size = (m["letter_adv"][c] + 2 * pad, lh + 2 * pad)
     if kind == "soft":
         return doubled(letter_mask(c, w, "half"), size)
-    # the tube's centre line runs inside the letter's box, half a tube in
-    t = DATE_TUBE * w
+    # the tube's centre line runs inside the letter's box, half a tube in;
+    # tube and halo grown as the letters were (metrics' scale)
+    ws = w * m["scale"]
+    t = DATE_TUBE * ws
     a = er.LETTERS[c][0]
     sx = (m["letter_adv"][c] - t) / a if a else 0
     paths = [[(pad + t / 2 + x * sx, pad + t / 2 + y * (lh - t)) for x, y in p] for p in er.LETTERS[c][1]]
     mask = tube(paths, size, t)
     if kind == "glow":
-        return halo(mask, w, DATE_GLOW, pad, 0.6)
+        return halo(mask, ws, DATE_GLOW, pad, 0.6)
     if kind == "half":
-        return half_halo(mask, w, DATE_GLOW, pad, 0.6)
+        return half_halo(mask, ws, DATE_GLOW, pad, 0.6)
     return four(mask) if kind == "core4" else mask
 
 
 @lru_cache(maxsize=None)
 def _letter_layers(c, w):
-    return layered(letter_mask(c, w, "core"), w, DATE_GLOW, metrics(w)["letter_pad"], 0.6)
+    m = metrics(w)
+    return layered(letter_mask(c, w, "core"), w * m["scale"], DATE_GLOW, m["letter_pad"], 0.6)
 
 
 # ---------------------------------------------------------------- the face

@@ -57,8 +57,10 @@ class TickerView extends WatchUi.WatchFace {
     const MOST_FRAMES = 4;     // frames' worth one drawn frame may move the tapes: a stall skips
     const BUDGET = 48;         // characters a frame: about Lockup's 40, its digits upright rectangles only
     const STANDBY_STEP = 0.006; // Lib.Aod's step, of the width
-    const TITLE = 0.050;       // the look's name, for a moment after a hold
-    const TITLE_Y = 0.09;
+    const TITLE = 0.050;       // the look's name, for a moment after a hold: its em on the fēnix 8
+    const TITLE_MOST = 0.076;  // the most its font grows to for the wrist (Lib.Size): Lockup's date row, where it sits
+    const TITLE_MARGIN = 0.012; // from the bezel, as Lockup's rows'
+    const TITLE_Y = 0.09;      // its middle
 
     // The thin tapes' readings in order, [top, bottom], and where each rests
     private var _tapes as Array<Array<Number>>;
@@ -85,6 +87,8 @@ class TickerView extends WatchUi.WatchFace {
 
     private var _ref as Graphics.BufferedBitmapReference? = null;
     private var _bitmap as Graphics.BufferedBitmap? = null;
+    private var _noPool as Number? = null;     // when the pool last had no room for it (System.getTimer)
+    const RETRY = 60000;                       // ms: and it is asked for again after this, not every frame
     private var _dirty as Array<Boolean> = [true, true, true] as Array<Boolean>;
     private var _cost as Array<Number> = [16, 16, 16] as Array<Number>;   // characters each band drew last
     private var _pending as Boolean = false;   // a band left for the next frame
@@ -92,7 +96,9 @@ class TickerView extends WatchUi.WatchFace {
     private var _late as Boolean = true;       // a start's first frame: the time alone
     private var _building as Boolean = true;   // a start: the rest a band a frame, a frame straight after another
     private var _asked as Boolean = false;     // this frame is one the build asked for, not the system's
-    private var _titleFont as Graphics.FontType? = null;   // made on the look's name's first frame, kept
+    private var _titleFont as Graphics.FontType? = null;   // the look's name's, fitted to it (titleFont)
+    private var _titleFonts as Array<Graphics.FontType>? = null;   // grown for the wrist, and at the fēnix 8's pixels
+    private var _titleText as String = "";    // the name it was fitted to
     private var _frameChars as Number = 0;
     private var _frameBands as Array<Number> = [] as Array<Number>;   // the bands the last frame drew
     private var _log as Lib.Timing.Log;         // how quickly it lights
@@ -529,6 +535,7 @@ class TickerView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();
         _log.wake();
         _pacer.onExitSleep();
         _minute = -1;
@@ -598,14 +605,10 @@ class TickerView extends WatchUi.WatchFace {
             if (dc has :setAntiAlias) {
                 dc.setAntiAlias(true);
             }
-            var font = _titleFont;
-            if (font == null) {
-                font = Lib.Fmt.vectorFont("RobotoCondensedBold", (dc.getWidth() * TITLE * 1.173).toNumber(), Graphics.FONT_XTINY);
-                _titleFont = font;
-            }
+            var title = Lib.Look.title(_look, Lib.Numbers.names());
             dc.setColor(_colors.neutral, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(dc.getWidth() / 2, dc.getHeight() * TITLE_Y, font,
-                        Lib.Look.title(_look, Lib.Numbers.names()), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(dc.getWidth() / 2, dc.getHeight() * TITLE_Y, titleFont(dc, title),
+                        title, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         if (_building) {
             if (_pending) {
@@ -620,15 +623,43 @@ class TickerView extends WatchUi.WatchFace {
         _log.frame(started, _move == null && !_pending);
     }
 
+    // The look's name's font: grown for the wrist (Lib.Size) where the name
+    // fits the screen's width at the line's top, else the fēnix 8's pixels.
+    // Made at the name's first frame and kept; fitted again only when the
+    // name changes (a hold)
+    private function titleFont(dc as Dc, title as String) as Graphics.FontType {
+        var font = _titleFont;
+        if (font != null && title.equals(_titleText)) {
+            return font;
+        }
+        var h = dc.getHeight();
+        var fonts = _titleFonts;
+        if (fonts == null) {
+            fonts = [Lib.Fmt.wordFont("RobotoCondensedBold", h, TITLE * 1.173, TITLE_MOST, Graphics.FONT_XTINY),
+                     Lib.Fmt.wordFloor("RobotoCondensedBold", h, TITLE * 1.173, TITLE_MOST, Graphics.FONT_XTINY)] as Array<Graphics.FontType>;
+            _titleFonts = fonts;
+        }
+        var top = (h * TITLE_Y - Graphics.getFontHeight(fonts[0]) / 2.0).toNumber();
+        font = Lib.Fmt.fitFont(dc, title, fonts, Lib.Size.chord(dc.getWidth(), h, top, TITLE_MARGIN));
+        _titleFont = font;
+        _titleText = title;
+        return font;
+    }
+
     // The face's bitmap, from the graphics pool, made once and held. The pool
     // purges a bitmap that nothing holds, and get() then makes a new blank
     // one rather than returning null: holding only the reference left a face
     // showing just the readings that changed since (the heart rate, then the
-    // time). Null without one; the bands are then all drawn each update.
+    // time). Null without one; the bands are then all drawn each update. A
+    // refusal is asked again RETRY ms on, not every frame.
     private function canvas(dc as Dc) as Graphics.BufferedBitmap? {
         var bitmap = _bitmap;
         if (bitmap != null || !(Graphics has :createBufferedBitmap)) {
             return bitmap;
+        }
+        var at = _noPool;
+        if (at != null && System.getTimer() - at < RETRY) {
+            return null;    // no room in the pool lately: drawn straight to the screen for now
         }
         try {
             var ref = _ref;
@@ -645,7 +676,8 @@ class TickerView extends WatchUi.WatchFace {
             b.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             b.clear();
         } else {
-            _ref = null;    // no room in the pool; try again next update
+            _ref = null;    // no room in the pool (a heavy face or a map before this one)
+            _noPool = System.getTimer();
         }
         _bitmap = bitmap;
         dirtyAll();

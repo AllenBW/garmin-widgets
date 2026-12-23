@@ -207,7 +207,7 @@ function testLog(logger as Logger) as Boolean {
     Test.assertMessage((TallyLog.edits()[2] as String).equals(""), "as a delete");
     Test.assertEqualMessage(TallyLog.since(t)[0].size(), 1, "the deleted entry is left out");
     Test.assertEqualMessage(TallyLog.latest(10)[0].size(), 1, "and out of History");
-    TallyLog.confirmEdits(1);
+    TallyLog.confirmEdits(TallyLog.edits());
     Test.assertEqualMessage(TallyLog.edits().size(), 0, "the sheet applied it");
     var n = TallyLog.add(t + 300, "Typo");
     TallyLog.change(n, t + 300, "");
@@ -226,6 +226,68 @@ function testLog(logger as Logger) as Boolean {
     var id = TallyLog.installId();
     Test.assertMessage(id.length() == 8 && id.equals(TallyLog.installId()), "a steady install id");
     TallyTestKit.clearLog();
+    return true;
+}
+
+// A change made while the sheet's answer to the last ones is on its way
+// waits for the next send: the answer takes out what went, as it went, not
+// the queue's first few by count (a later change to the same entry takes
+// its earlier one's place at the end of the queue)
+(:test)
+function testEditsInFlight(logger as Logger) as Boolean {
+    TallyTestKit.clearLog();
+    var t = 1700000000;
+    TallyLog.add(t, "Milk");
+    TallyLog.add(t + 60, "Bed");
+    TallyLog.confirm(2);
+    // entry 0's button changed, and sent; its time changed before the answer
+    TallyLog.change(0, t, "Water");
+    var went = TallySender.applied(TallyLog.edits(), 1);
+    TallyLog.change(0, t + 30, "Water");
+    TallyLog.confirmEdits(went);
+    var queue = TallyLog.edits();
+    Test.assertMessage(queue.size() == 3 && (queue[0] as Number) == 0 && (queue[1] as Number) == t + 30,
+                       "the newer change, which did not go, waits for the next send");
+    // that one goes; entry 1 changes, then entry 0 again, before the answer
+    went = TallySender.applied(TallyLog.edits(), 25);
+    TallyLog.change(1, t + 60, "Sleep");
+    TallyLog.change(0, t + 40, "Water");
+    TallyLog.confirmEdits(went);
+    queue = TallyLog.edits();
+    Test.assertEqualMessage(queue.size(), 6, "neither the other entry's change nor the newer one is lost");
+    Test.assertMessage((queue[0] as Number) == 1 && (queue[3] as Number) == 0 && (queue[4] as Number) == t + 40, "both wait, in their order");
+    // an answer that applied only the first of what went
+    went = TallySender.applied(TallyLog.edits(), 1);
+    Test.assertEqualMessage(went.size(), 3, "the first change of the two");
+    Test.assertEqualMessage(TallySender.applied(TallyLog.edits(), 0).size(), 0, "none applied, none taken out");
+    TallyLog.confirmEdits(went);
+    queue = TallyLog.edits();
+    Test.assertMessage(queue.size() == 3 && (queue[0] as Number) == 0, "the second still waits");
+    TallyLog.confirmEdits(TallyLog.edits());
+    Test.assertEqualMessage(TallyLog.edits().size(), 0, "then the sheet has them all");
+    TallyTestKit.clearLog();
+    return true;
+}
+
+// The undo ring's time left: from the tap by the millisecond timer, from
+// whole to nothing over UNDO seconds and never growing back, also where
+// the timer rolls over (it counts from the watch's start and wraps)
+(:test)
+function testUndoRing(logger as Logger) as Boolean {
+    var whole = TallyView.UNDO * 1000;
+    Test.assertMessage(TallyView.undoLeft(null, 1000) == 0.0, "no window, no ring");
+    var taps = [0, 987654, 2147483647 - 2500, -2147483647 + 100] as Array<Number>;
+    for (var i = 0; i < taps.size(); i++) {
+        var at = taps[i];
+        var before = 1.0;
+        for (var ms = 0; ms <= whole + 1000; ms += 250) {
+            var left = TallyView.undoLeft(at, at + ms);
+            var want = (ms >= whole) ? 0.0 : (whole - ms).toFloat() / whole;
+            Test.assertMessage((left - want).abs() < 0.0001, "tapped at " + at + ", " + ms + " ms on: " + left + ", not " + want);
+            Test.assertMessage(left <= before, "never grows back");
+            before = left;
+        }
+    }
     return true;
 }
 

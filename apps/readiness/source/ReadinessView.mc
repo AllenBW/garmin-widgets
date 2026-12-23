@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -55,9 +56,29 @@ class ReadinessView extends WatchUi.WatchFace {
     private var _readings as Readings?;
     private var _readAt as Number = -1;      // minute of the day the readings were taken
     private const SLEEP_REFRESH = 5;         // minutes between reads while always-on
-    private var _labelFont as FontType = Graphics.FONT_XTINY;
-    private var _valueFont as FontType = Graphics.FONT_SMALL;
+
+    // Words sized for the wrist (Lib.Fmt.wordFont): each a fraction of the
+    // screen as laid out for the fēnix 8, grown on a smaller screen to at
+    // most the room its line has (the second number, a fraction of h)
+    private const LABEL = 0.040;
+    private const LABEL_MOST = 0.054;
+    private const VALUE = 0.078;
+    private const VALUE_MOST = 0.105;
+    private const FOOTER = 0.044;
+    private const FOOTER_MOST = 0.06;
+    private const FOOTER_Y = 0.833;
+    private const SIDE_X = 0.379;            // the gauge numbers' centres, from the middle
+    private const TILE_PITCH = 0.198;        // between the tiles' centres
+    private var _labelFont as FontType = Graphics.FONT_XTINY;       // the tiles' labels
+    private var _valueFont as FontType = Graphics.FONT_SMALL;       // the tiles' numbers
+    private var _sideLabelFont as FontType = Graphics.FONT_XTINY;   // BODY and STRESS
+    private var _sideValueFont as FontType = Graphics.FONT_SMALL;   // the gauge numbers
+    private var _sideX as Number = 0;        // their centres from the middle, clear of the gauges
     private var _footerFont as FontType = Graphics.FONT_XTINY;
+    private var _footerFloor as FontType = Graphics.FONT_XTINY;
+    private var _footerFit as FontType = Graphics.FONT_XTINY;       // the font the footer fits in
+    private var _footerText as String = "";  // the footer it was fitted to
+    private var _footerRoom as Number = 0;
 
     // Press targets, [complication type, x, y, half width, half height]
     private var _targets as Array<Array<Number>> = [] as Array<Array<Number>>;
@@ -117,12 +138,59 @@ class ReadinessView extends WatchUi.WatchFace {
         return b.size() == 4 && (x - b[0]).abs() <= b[2] && (y - b[1]).abs() <= b[3];
     }
 
+    // The fonts, and the ones fitted to their room (the words are fixed, so
+    // they are measured here, once a layout). Where no word grew (the
+    // fēnix 8 at the default text size) every word is as it was laid out,
+    // and there is nothing to fit or move.
     function onLayout(dc as Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (w * 0.040).toNumber(), Graphics.FONT_XTINY);
-        _valueFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.078).toNumber(), Graphics.FONT_SMALL);
-        _footerFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.044).toNumber(), Graphics.FONT_XTINY);
+        _labelFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, LABEL, LABEL_MOST, Graphics.FONT_XTINY);
+        _valueFont = Lib.Fmt.wordFont("RobotoCondensedBold", h, VALUE, VALUE_MOST, Graphics.FONT_SMALL);
+        _sideLabelFont = _labelFont;
+        _sideValueFont = _valueFont;
+        _sideX = (w * SIDE_X).toNumber();
+        _footerFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, FOOTER, FOOTER_MOST, Graphics.FONT_XTINY);
+        _footerFloor = _footerFont;
+        _footerFit = _footerFont;
+        _footerText = "";
+        _footerRoom = Lib.Size.chord(w, h, (h * FOOTER_Y).toNumber() + dc.getFontHeight(_footerFont) / 2, 0.04);
+        if (Lib.Size.grow(h) <= 1.0) {
+            return;
+        }
+        var label = [_labelFont, Lib.Fmt.wordFloor("RobotoCondensedRegular", h, LABEL, LABEL_MOST, Graphics.FONT_XTINY)] as Array<FontType>;
+        var value = [_valueFont, Lib.Fmt.wordFloor("RobotoCondensedBold", h, VALUE, VALUE_MOST, Graphics.FONT_SMALL)] as Array<FontType>;
+        _footerFloor = Lib.Fmt.wordFloor("RobotoCondensedRegular", h, FOOTER, FOOTER_MOST, Graphics.FONT_XTINY);
+
+        // The tiles' labels side by side: SLEEP and RECOVERY, the widest
+        // neighbours, within two tiles' pitch less a gap each
+        var gap = (w * 0.02).toNumber();
+        _labelFont = Lib.Fmt.fitFont(dc, "SLEEPRECOVERY", label, 2 * ((w * TILE_PITCH).toNumber() - gap));
+
+        // The gauge numbers and their labels between the time and the
+        // gauges' inner edge, where it curves nearest them (at the number's
+        // top), each at least `clear` from both: the largest that fits.
+        // Their centres stay at SIDE_X unless the column would come nearer
+        // the gauge than that, and move in no further than halfway between
+        // the time and the gauge, so a column that only just fits has the
+        // same room on both sides.
+        var gauge = w * 0.454 - (w * 0.031).toNumber() / 2.0;
+        var dy = (h * 0.035).toNumber() + dc.getFontHeight(_valueFont) * 0.3;
+        var edge = Math.sqrt(gauge * gauge - dy * dy);
+        var clear = (w * 0.01).toNumber();
+        var time = dc.getTextWidthInPixels("00:00", Graphics.FONT_NUMBER_MEDIUM) / 2;
+        var room = (edge - time - 2 * clear).toNumber();
+        _sideValueFont = Lib.Fmt.fitFont(dc, "100", value, room);
+        _sideLabelFont = Lib.Fmt.fitFont(dc, "STRESS", label, room);
+        var half = dc.getTextWidthInPixels("100", _sideValueFont);
+        var labelW = dc.getTextWidthInPixels("STRESS", _sideLabelFont);
+        half = ((labelW > half) ? labelW : half) / 2.0;
+        var x = w * SIDE_X;
+        if (x + half > edge - clear) {
+            x = edge - clear - half;
+        }
+        var middle = (time + edge) / 2.0;
+        _sideX = (((x < middle) ? middle : x) + 0.5).toNumber();
     }
 
     // The metrics are re-read once a minute while awake, and every five
@@ -173,6 +241,7 @@ class ReadinessView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();     // the watch's settings, asked in the wake's first frame, answer as held
         _awake = true;
         _log.wake();
         WatchUi.requestUpdate();
@@ -212,7 +281,7 @@ class ReadinessView extends WatchUi.WatchFace {
         }
 
         // The gauge numbers beside them
-        var sideX = (w * 0.379).toNumber();
+        var sideX = _sideX;
         var valueY = cy - (h * 0.035).toNumber();
         var labelY = cy + (h * 0.031).toNumber();
         drawSideValue(dc, cx - sideX, valueY, labelY, ReadinessText.score(body), "BODY", _body, center);
@@ -253,9 +322,13 @@ class ReadinessView extends WatchUi.WatchFace {
         // Footer: the training status
         var footer = ReadinessText.training(r.trainingStatus);
         if (footer.length() > 0) {
+            if (!footer.equals(_footerText)) {   // fitted to the rim when the status changes, not every frame
+                _footerText = footer;
+                _footerFit = Lib.Fmt.fitFont(dc, footer, [_footerFont, _footerFloor] as Array<FontType>, _footerRoom);
+            }
             dc.setColor(_status, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.833).toNumber(), _footerFont, footer, center);
-            targets.add([Complications.COMPLICATION_TYPE_TRAINING_STATUS, cx, (h * 0.833).toNumber(), (w * 0.25).toNumber(), (h * 0.04).toNumber()]);
+            dc.drawText(cx, (h * FOOTER_Y).toNumber(), _footerFit, footer, center);
+            targets.add([Complications.COMPLICATION_TYPE_TRAINING_STATUS, cx, (h * FOOTER_Y).toNumber(), (w * 0.25).toNumber(), (h * 0.04).toNumber()]);
         }
         _targets = targets;
     }
@@ -263,9 +336,9 @@ class ReadinessView extends WatchUi.WatchFace {
     private function drawSideValue(dc as Dc, x as Number, valueY as Number, labelY as Number,
                                    value as String, label as String, color as ColorType, justification as Number) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, valueY, _valueFont, value, justification);
+        dc.drawText(x, valueY, _sideValueFont, value, justification);
         dc.setColor(_dim, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, labelY, _labelFont, label, justification);
+        dc.drawText(x, labelY, _sideLabelFont, label, justification);
     }
 
     // Always-on: hollow time and one

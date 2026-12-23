@@ -74,28 +74,68 @@ class SaunaView extends WatchUi.View {
 
     private var _w as Number = 454;
     private var _h as Number = 454;
-    private var _bandFont as FontType = Graphics.FONT_SMALL;        // the title bands
+    private var _bandFit as Array<FontType> = [Graphics.FONT_SMALL] as Array<FontType>;   // the title bands, largest first
     private var _bigFont as FontType = Graphics.FONT_NUMBER_HOT;    // the phase timer
     private var _valueFont as FontType = Graphics.FONT_NUMBER_MEDIUM;  // the readings
     private var _lineFont as FontType = Graphics.FONT_SMALL;        // the coach, table rows
-    private var _labelFont as FontType = Graphics.FONT_XTINY;       // labels, headers, cues
+    private var _labelFont as FontType = Graphics.FONT_XTINY;       // labels, headers
+    private var _footFit as Array<FontType> = [Graphics.FONT_XTINY] as Array<FontType>;   // the rounds' foot, largest first
+    private var _cueFont as FontType = Graphics.FONT_XTINY;         // the button words
+    private var _bandText as String = "";       // the band's words last fitted,
+    private var _bandFont as FontType = Graphics.FONT_SMALL;   // and their font
+    private var _footText as String = "";       // the foot's
+    private var _footFont as FontType = Graphics.FONT_XTINY;
+    private var _lineFit as Array<FontType> = [Graphics.FONT_SMALL] as Array<FontType>;   // the last visit's line, largest first
+    private var _lastText as String = "";       // its words last fitted,
+    private var _lastFont as FontType = Graphics.FONT_SMALL;   // and their font
+    private var _idle as Array<String>? = null; // the idle screen's last visit and week (idleLines), or null to read
+    private var _idleUntil as Number = 0;       // when the day turns and the week's line may change
+    var idleReads as Number = 0;                // how often it read them (the tests)
 
     function initialize() {
         View.initialize();
     }
 
+    // Words sized for the wrist (Lib.Size): on a smaller screen the labels
+    // grow the most, the band's title as far as the round edge leaves room
+    // for its words, the coach and the tables' rows by up to 15 % (the
+    // columns' room), the button words by 10 % (their place by the bezel).
+    // The timer and the readings fill their room as before. On the fēnix 8
+    // every size is as it was.
     function onLayout(dc as Dc) as Void {
         var h = dc.getHeight();
         _w = dc.getWidth();
         _h = h;
-        _bandFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.062).toNumber(), Graphics.FONT_SMALL);
-        _bigFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.27).toNumber(), Graphics.FONT_NUMBER_HOT);
-        _valueFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.125).toNumber(), Graphics.FONT_NUMBER_MEDIUM);
-        _lineFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.064).toNumber(), Graphics.FONT_SMALL);
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.046).toNumber(), Graphics.FONT_XTINY);
+        var bold = "RobotoCondensedBold";
+        var regular = "RobotoCondensedRegular";
+        _bandFit = [Lib.Fmt.wordFont(bold, h, 0.062, 0.062 * 1.35, Graphics.FONT_SMALL),
+                    Lib.Fmt.wordFloor(bold, h, 0.062, 0.062 * 1.35, Graphics.FONT_SMALL),
+                    Lib.Fmt.wordFont(bold, h, 0.062, 0.062, Graphics.FONT_SMALL)] as Array<FontType>;
+        _bigFont = Lib.Fmt.vectorFont(bold, (h * 0.27).toNumber(), Graphics.FONT_NUMBER_HOT);
+        _valueFont = Lib.Fmt.vectorFont(bold, (h * 0.125).toNumber(), Graphics.FONT_NUMBER_MEDIUM);
+        _lineFont = Lib.Fmt.wordFont(regular, h, 0.064, 0.064 * 1.15, Graphics.FONT_SMALL);
+        _labelFont = Lib.Fmt.wordFont(regular, h, 0.046, 0.046 * 1.35, Graphics.FONT_XTINY);
+        _footFit = [_labelFont, Lib.Fmt.wordFloor(regular, h, 0.046, 0.046 * 1.35, Graphics.FONT_XTINY),
+                    Lib.Fmt.wordFont(regular, h, 0.046, 0.046, Graphics.FONT_XTINY)] as Array<FontType>;
+        _cueFont = Lib.Fmt.wordFont(regular, h, 0.046, 0.046 * 1.10, Graphics.FONT_XTINY);
+        _lineFit = [_lineFont, Lib.Fmt.wordFloor(regular, h, 0.064, 0.064 * 1.15, Graphics.FONT_SMALL),
+                    Lib.Fmt.wordFont(regular, h, 0.064, 0.064, Graphics.FONT_SMALL)] as Array<FontType>;
+        _bandText = "";
+        _footText = "";
+        _lastText = "";
+    }
+
+    // The largest of `fonts` whose words fit the round screen's width at the
+    // line's edge nearer the rim (4 px in from it): the grown word where there
+    // is room, else the fēnix 8's pixels, else the size it was laid out at
+    private function fitted(dc as Dc, t as String, y as Number, fonts as Array<FontType>) as FontType {
+        var size = dc.getFontHeight(fonts[0]);
+        var edge = y < _h / 2 ? y - size / 3 : y + size / 2;
+        return Lib.Fmt.fitFont(dc, t, fonts, Lib.Size.chord(_w - 8, _h - 8, edge - 4, 0.0));
     }
 
     function onShow() as Void {
+        _idle = null;
         if (!_settingsLoaded) {
             reloadSettings();
         }
@@ -198,6 +238,7 @@ class SaunaView extends WatchUi.View {
     // Settings from the phone
     function reloadSettings() as Void {
         _settingsLoaded = true;
+        _idle = null;
         SaunaSettings.applyUnit();
         _meditation = SaunaSettings.meditation();
         _logHrv = SaunaSettings.logHrv();
@@ -235,7 +276,8 @@ class SaunaView extends WatchUi.View {
             _temp = temp;
             _sinceHistory = 0;
         }
-        if (_tracker == null) {
+        // with no visit, only the live screen shows them
+        if (_tracker == null && _screen == SCREEN_LIVE) {
             WatchUi.requestUpdate();
         }
     }
@@ -608,6 +650,7 @@ class SaunaView extends WatchUi.View {
         _paused = false;
         _demo = false;
         SaunaHistory.demoRows = null;
+        _idle = null;
         _screen = SCREEN_LIVE;
         say(message);
         WatchUi.requestUpdate();
@@ -637,6 +680,33 @@ class SaunaView extends WatchUi.View {
 
     function message() as String? {
         return _message;
+    }
+
+    // The history changed under the idle screen (forgotten): read it again
+    function reread() as Void {
+        _idle = null;
+    }
+
+    // The idle screen's lines under "Press START": the last visit, and this
+    // week against its kind's plan. Read once and kept, not each second the
+    // heart rate redraws the screen (they are two reads of the history from
+    // Storage, seven settings and the watch's first day of the week): read
+    // again when a visit ends, the settings change, the view is shown again
+    // or the day turns
+    function idleLines() as Array<String> {
+        var lines = _idle;
+        var now = Time.now().value();
+        if (lines == null || now >= _idleUntil) {
+            var row = SaunaHistory.last();
+            var kind = row == null ? KIND_SAUNA : row[SaunaHistory.KIND];
+            lines = [row == null ? "sauna or steam room" : "Last: " + SaunaText.headline(row),
+                     SaunaText.week(SaunaSettings.plan(kind))] as Array<String>;
+            _idle = lines;
+            var midnight = Time.today().value() + 86400;
+            _idleUntil = (midnight > now) ? midnight : now + 3600;     // (a day of 25 hours)
+            idleReads++;
+        }
+        return lines;
     }
 
     // The app is closing: keep a visit in progress rather than lose it
@@ -695,7 +765,13 @@ class SaunaView extends WatchUi.View {
         dc.setColor(colour, colour);
         dc.fillRectangle(0, 0, w, bandH);
         dc.setColor(textColour, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, (bandH * 0.62).toNumber(), _bandFont, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var y = (bandH * 0.62).toNumber();
+        if (!text.equals(_bandText)) {
+            // measured only when the words change, never every second
+            _bandText = text;
+            _bandFont = fitted(dc, text, y, _bandFit);
+        }
+        dc.drawText(w / 2, y, _bandFont, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Four dots at the foot, the current page bright
@@ -734,11 +810,18 @@ class SaunaView extends WatchUi.View {
                 dc.setColor(EMBER, Graphics.COLOR_TRANSPARENT);
                 dc.drawText(cx, (h * 0.445).toNumber(), _lineFont, "as you go in", centre);
             }
-            var row = SaunaHistory.last();
-            var kind = row == null ? KIND_SAUNA : row[SaunaHistory.KIND];
+            var idle = idleLines();
             dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.525).toNumber(), _lineFont, fit(dc, row == null ? "sauna or steam room" : "Last: " + SaunaText.headline(row), _lineFont, (w * 0.9).toNumber()), centre);
-            dc.drawText(cx, (h * 0.60).toNumber(), _labelFont, fit(dc, SaunaText.week(SaunaSettings.plan(kind)), _labelFont, (w * 0.86).toNumber()), centre);
+            var last = idle[0];
+            if (!last.equals(_lastText)) {
+                // grown only while it stays clear of the word by UP at nine
+                // o'clock, which its black patch would cut; measured only when
+                // the words change
+                _lastText = last;
+                _lastFont = Lib.Fmt.fitFont(dc, last, _lineFit, (w * 0.66).toNumber());
+            }
+            dc.drawText(cx, (h * 0.525).toNumber(), _lastFont, fit(dc, last, _lastFont, (w * 0.9).toNumber()), centre);
+            dc.drawText(cx, (h * 0.60).toNumber(), _labelFont, fit(dc, idle[1], _labelFont, (w * 0.86).toNumber()), centre);
             drawReadings(dc, _hr, _temp, _breath);
             return;
         }
@@ -842,8 +925,13 @@ class SaunaView extends WatchUi.View {
             foot += (foot.length() > 0 ? " · " : "") + "Body Battery " + bb;
         }
         if (foot.length() > 0) {
+            var footY = (h * 0.87).toNumber();
+            if (!foot.equals(_footText)) {
+                _footText = foot;
+                _footFont = fitted(dc, foot, footY, _footFit);
+            }
             dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.87).toNumber(), _labelFont, fit(dc, foot, _labelFont, (w * 0.8).toNumber()), centre);
+            dc.drawText(cx, footY, _footFont, fit(dc, foot, _footFont, (w * 0.8).toNumber()), centre);
         }
     }
 
@@ -1000,10 +1088,10 @@ class SaunaView extends WatchUi.View {
     private function drawCues(dc as Dc) as Void {
         var t = _tracker;
         var backColour = t == null ? GRAY : (t.phase == PHASE_SAUNA ? BLUE : kindColour(t.plan.kind));
-        Lib.Cues.draw(dc, Lib.Cues.START, startCue(), _labelFont, WHITE, WHITE);
-        Lib.Cues.draw(dc, Lib.Cues.BACK, backCue(), _labelFont, backColour, backColour);
-        Lib.Cues.draw(dc, Lib.Cues.UP, SCREEN_NAMES[(_screen + SCREEN_COUNT - 1) % SCREEN_COUNT], _labelFont, DIM, GRAY);
-        Lib.Cues.draw(dc, Lib.Cues.DOWN, SCREEN_NAMES[(_screen + 1) % SCREEN_COUNT], _labelFont, DIM, GRAY);
+        Lib.Cues.draw(dc, Lib.Cues.START, startCue(), _cueFont, WHITE, WHITE);
+        Lib.Cues.draw(dc, Lib.Cues.BACK, backCue(), _cueFont, backColour, backColour);
+        Lib.Cues.draw(dc, Lib.Cues.UP, SCREEN_NAMES[(_screen + SCREEN_COUNT - 1) % SCREEN_COUNT], _cueFont, DIM, GRAY);
+        Lib.Cues.draw(dc, Lib.Cues.DOWN, SCREEN_NAMES[(_screen + 1) % SCREEN_COUNT], _cueFont, DIM, GRAY);
     }
 }
 
@@ -1241,6 +1329,7 @@ class SaunaConfirmDelegate extends WatchUi.ConfirmationDelegate {
                 _view.discard();
             } else {
                 SaunaHistory.clear();
+                _view.reread();
             }
         } else {
             _view.resume();

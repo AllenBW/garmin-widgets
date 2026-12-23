@@ -22,6 +22,7 @@ class TallySender {
     static const SYNC_MINUTES = 15;
 
     private var _done as Method(ok as Boolean) as Void or Null;
+    private var _edits as Array? = null;    // the changes this request carries, as they went
 
     function initialize(done as Method(ok as Boolean) as Void or Null) {
         _done = done;
@@ -33,11 +34,11 @@ class TallySender {
     }
 
     // Entries logged before this may go to the sheet, or null for none
-    // yet. The app knows when its undo window closes (`undoUntil`): it
-    // sends nothing while the window is open and everything once it has
-    // closed. The background service can't know (`undoUntil` null), so it
-    // waits SETTLE seconds from the tap, and an entry is never sent while
-    // it can still be taken back.
+    // yet. The app knows when its undo window closes (`undoUntil`, a time
+    // passed or 0 once it has): it sends nothing while the window is open
+    // and everything once it has closed. The background service can't
+    // know (`undoUntil` null), so it waits SETTLE seconds from the tap, and
+    // an entry is never sent while it can still be taken back.
     static function cutoff(now as Number, undoUntil as Number?) as Number? {
         if (undoUntil == null) {
             return now - SETTLE;
@@ -63,9 +64,12 @@ class TallySender {
         } else if (TallyLog.sent() == TallyLog.count() && TallyLog.edits().size() > 0) {
             // changes: "<number>|<time>|<name>", the name empty for deleted
             var queue = TallyLog.edits();
-            for (var k = 0; k + 2 < queue.size() && k < BATCH * 3; k += 3) {
+            var k = 0;
+            while (k + 2 < queue.size() && k < BATCH * 3) {
                 lines += (queue[k] as Number).toString() + "|" + (queue[k + 1] as Number).toString() + "|" + clean(queue[k + 2] as String) + "\n";
+                k += 3;
             }
+            _edits = queue.slice(0, k);
             params["op"] = "edit";
         } else {
             return false;
@@ -102,9 +106,12 @@ class TallySender {
                 TallyLog.confirm(next.toNumber());
                 ok = true;
             }
+            // the changes it applied, the first `edited` of those that went
+            // (the queue may have changed since they went)
             var edited = data["edited"];
-            if (edited instanceof Number || edited instanceof Float || edited instanceof Long) {
-                TallyLog.confirmEdits(edited.toNumber());
+            var went = _edits;
+            if ((edited instanceof Number || edited instanceof Float || edited instanceof Long) && went != null) {
+                TallyLog.confirmEdits(applied(went, edited.toNumber()));
                 ok = true;
             }
         }
@@ -112,6 +119,13 @@ class TallySender {
         if (done != null) {
             done.invoke(ok);
         }
+    }
+
+    // Of the changes that went ([number, time, name, ...]), the first `n`,
+    // which the sheet says it applied
+    static function applied(went as Array, n as Number) as Array {
+        var k = n * 3;
+        return (k >= went.size()) ? went : went.slice(0, (k > 0) ? k : 0);
     }
 
     // Wake the background service while entries wait for the sheet, and not otherwise

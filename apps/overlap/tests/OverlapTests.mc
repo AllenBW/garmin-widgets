@@ -152,6 +152,8 @@ function testOverlapWatchMenu(logger as Logger) as Boolean {
     Test.assertEqualMessage(entries[2][3].size(), Lib.Config.ACCENTS.size(), "every accent offered");
     Test.assertEqualMessage(entries[3][3].size(), Lib.Config.DATA.size(), "every data colour");
     var look = Application.Storage.getValue(Lib.Look.KEY);
+    var phone = Application.Properties.getValue(Lib.Look.KEY);    // a look chosen in the menu moves the phone's Look too: put it back
+    var seen = Application.Storage.getValue(Lib.Look.SEEN);
     var source = Application.Storage.getValue(Lib.Config.SOURCE);
     Lib.WatchMenu.choose(entries[2], 5);
     Test.assertEqualMessage(Lib.WatchMenu.current(entries[2]), 5, "the choice is where the setting stands");
@@ -168,12 +170,22 @@ function testOverlapWatchMenu(logger as Logger) as Boolean {
     Lib.WatchMenu.choose(bedside, 0);
     Lib.WatchMenu.choose(entries[0], 4);              // the fifth look in the order: low light
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the look chosen as a hold chooses it");
+    Test.assertEqualMessage(Application.Properties.getValue(Lib.Look.KEY), Lib.Look.LOW, "and the phone's setting with it");
+    Test.assertMessage(Lib.Look.LOW.equals(Application.Storage.getValue(Lib.Look.SEEN)), "taken as seen");
     Application.Properties.setValue("Accent", 0);
     Application.Properties.setValue("Reading1", 13);
     if (look instanceof Number) {
         Application.Storage.setValue(Lib.Look.KEY, look);
     } else {
         Application.Storage.deleteValue(Lib.Look.KEY);
+    }
+    if (phone instanceof Number) {
+        Application.Properties.setValue(Lib.Look.KEY, phone);
+    }
+    if (seen instanceof Number) {
+        Application.Storage.setValue(Lib.Look.SEEN, seen);
+    } else {
+        Application.Storage.deleteValue(Lib.Look.SEEN);
     }
     if (source instanceof String) {
         Application.Storage.setValue(Lib.Config.SOURCE, source);

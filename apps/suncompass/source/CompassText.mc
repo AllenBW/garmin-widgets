@@ -44,8 +44,10 @@ module CompassText {
     }
 
     // The label for a full hour on the path: "15", or "3" on a 12-hour watch
+    // (once for each label, every frame: the watch's settings as kept by
+    // Lib.Device, not System.getDeviceSettings(), 27 ms a call on the fēnix 8)
     function hourLabel(hour as Number) as String {
-        if (System.getDeviceSettings().is24Hour) {
+        if (Lib.Device.settings().is24Hour) {
             return hour.toString();
         }
         var h = hour % 12;

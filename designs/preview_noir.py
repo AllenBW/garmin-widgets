@@ -118,7 +118,7 @@ class Face:
         """A line of lettering centred on (x, y), fractions of the width:
         each letter's cell from its sheet, at whole pixels."""
         cw, ch, m = self.layout["haloCell" if kind == "Halo" else "coreCell"]
-        h = g.TEXT_H * self.w
+        h = g.TEXT_H * self.w * g.text_scale(self.w)          # grown on a smaller screen, as the sheets are
         left = x * self.w - g.text_width(s) * h / 2
         top = int(math.floor(y * self.w - h / 2 + 0.5))
         for ch_ in s:

@@ -112,6 +112,8 @@ function testWallLooks(logger as Logger) as Boolean {
               as Graphics.BufferedBitmap).getDc();
     var view = new WallView();
     view.onLayout(dc);
+    var look = WallHelp.look();
+    var source = Application.Storage.getValue(Lib.Config.SOURCE);
     Application.Storage.setValue(Lib.Look.KEY, Lib.Look.LOW);
     for (var m = 0; m < Lib.Look.MODES; m++) {
         Test.assertEqualMessage(Lib.Look.next(), Lib.Look.ORDER[(Lib.Look.ORDER.indexOf(Lib.Look.LOW) + m + 1) % Lib.Look.MODES], "the next look");
@@ -121,7 +123,7 @@ function testWallLooks(logger as Logger) as Boolean {
         view.onUpdate(dc);
         view.setAwake(true);
     }
-    Application.Storage.deleteValue(Lib.Look.KEY);
+    WallHelp.restore(look, source);
     return true;
 }
 
@@ -162,7 +164,7 @@ function testWallColors(logger as Logger) as Boolean {
                        && c.second == own.second && c.third == own.third && !c.fluorescent, "the defaults are the face's own");
     Test.assertEqualMessage(Lib.Numbers.yours(99, 0x123456).sun, own.sun, "a set out of range is Classic");
 
-    var look = Application.Storage.getValue(Lib.Look.KEY);
+    var look = WallHelp.look();
     var source = Application.Storage.getValue(Lib.Config.SOURCE);
     Application.Storage.setValue(Lib.Look.KEY, Lib.Look.YOURS);
     var view = new WallView();
@@ -196,7 +198,7 @@ function testWallColors(logger as Logger) as Boolean {
 // watch face editor each take, the later winning
 (:test)
 function testWallPhoneAndEditor(logger as Logger) as Boolean {
-    var look = Application.Storage.getValue(Lib.Look.KEY);
+    var look = WallHelp.look();
     var source = Application.Storage.getValue(Lib.Config.SOURCE);
     Application.Properties.setValue("Style", 3);
     Application.Properties.setValue("DataColor", 2);
@@ -232,7 +234,7 @@ function testWallWatchMenu(logger as Logger) as Boolean {
     }
     Test.assertEqualMessage(entries[1][3].size(), Lib.Numbers.PALETTES.size(), "every set offered");
     Test.assertEqualMessage(entries[2][3].size(), Lib.Config.DATA.size(), "every colour for the time");
-    var look = Application.Storage.getValue(Lib.Look.KEY);
+    var look = WallHelp.look();
     var source = Application.Storage.getValue(Lib.Config.SOURCE);
     Lib.WatchMenu.choose(entries[1], 4);
     Test.assertEqualMessage(Lib.WatchMenu.current(entries[1]), 4, "the choice is where the setting stands");
@@ -246,6 +248,8 @@ function testWallWatchMenu(logger as Logger) as Boolean {
     Test.assertEqualMessage(Lib.WatchMenu.current(muted), 0, "and on again");
     Lib.WatchMenu.choose(entries[0], 4);              // the fifth look in the order: low light
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the look chosen as a hold chooses it");
+    Test.assertEqualMessage(Application.Properties.getValue(Lib.Look.KEY), Lib.Look.LOW, "and the phone's setting with it");
+    Test.assertMessage(Lib.Look.LOW.equals(Application.Storage.getValue(Lib.Look.SEEN)), "taken as seen");
     Application.Properties.setValue("Style", 0);
     WallHelp.restore(look, source);
     return true;
@@ -255,11 +259,29 @@ function testWallWatchMenu(logger as Logger) as Boolean {
 (:test)
 module WallHelp {
 
-    function restore(look as Application.Storage.ValueType, source as Application.Storage.ValueType) as Void {
-        if (look instanceof Number) {
-            Application.Storage.setValue(Lib.Look.KEY, look);
+    // The look as it stands: the one on, the phone's setting and the one
+    // last taken up, all three of which a hold or the menu moves
+    function look() as Array {
+        return [Application.Storage.getValue(Lib.Look.KEY), Application.Properties.getValue(Lib.Look.KEY),
+                Application.Storage.getValue(Lib.Look.SEEN)] as Array;
+    }
+
+    function restore(look as Array, source as Application.Storage.ValueType) as Void {
+        var on = look[0];
+        if (on instanceof Number) {
+            Application.Storage.setValue(Lib.Look.KEY, on);
         } else {
             Application.Storage.deleteValue(Lib.Look.KEY);
+        }
+        var phone = look[1];
+        if (phone instanceof Number) {
+            Application.Properties.setValue(Lib.Look.KEY, phone);
+        }
+        var seen = look[2];
+        if (seen instanceof Number) {
+            Application.Storage.setValue(Lib.Look.SEEN, seen);
+        } else {
+            Application.Storage.deleteValue(Lib.Look.SEEN);
         }
         if (source instanceof String) {
             Application.Storage.setValue(Lib.Config.SOURCE, source);

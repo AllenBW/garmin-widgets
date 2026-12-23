@@ -58,7 +58,8 @@ class WallView extends WatchUi.WatchFace {
     private const WALL = 0.15;                 // the wall's share of the neutral colour
     private const WALL_BRIGHT = 0.22;          // and in the fluorescent looks
     private const STANDBY = 0.80;              // the digits' share in standby
-    private const TITLE = 0.050;               // the look's name, for a moment
+    private const TITLE = 0.050;               // the look's name, for a moment: its em on the fēnix 8
+    private const TITLE_MOST = 0.076;          // the most its font grows to for the wrist (Lib.Size): the band's height
     private const COLS = 41;
     private const ROWS = 27;
     private const BATCH = 14;                  // rows of the wall per frame: it fills in two
@@ -100,6 +101,8 @@ class WallView extends WatchUi.WatchFace {
     private var _targets as Array<Lib.Numbers.Target> = [] as Array<Lib.Numbers.Target>;
 
     private var _failed as Boolean = false;    // no room in the graphics pool
+    private var _noPool as Number? = null;     // when the pool last gave no bitmaps (System.getTimer)
+    private const RETRY = 60000;               // ms: and they are asked again after this, not every frame
     private var _baseRef as Graphics.BufferedBitmapReference? = null;
     private var _frameRef as Graphics.BufferedBitmapReference? = null;
     private var _base as Graphics.BufferedBitmap? = null;
@@ -110,6 +113,7 @@ class WallView extends WatchUi.WatchFace {
     var composed as Number = 0;                // for the tests: how often the time was drawn into the frame
     private var _lit as Strip? = null;         // the readings' digits in a row, lit and dim
     private var _dim as Strip? = null;
+    private var _noStrip as Number? = null;    // when the pool last gave no strip (System.getTimer): asked again RETRY ms on
     private var _titleFont as FontType? = null;  // the look's name's
     private var _log as Lib.Timing.Log;        // how quickly it lights
 
@@ -280,6 +284,7 @@ class WallView extends WatchUi.WatchFace {
     // The frame keeps the time as it was last drawn awake; a minute that
     // turned in standby has already marked it to be drawn again
     function onExitSleep() as Void {
+        Lib.Device.woke();
         _log.wake();
         _awake = true;
         _bandDirty = true;
@@ -327,7 +332,9 @@ class WallView extends WatchUi.WatchFace {
         }
         if (titled) {
             if (_titleFont == null) {
-                _titleFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (_w * TITLE * 1.173).toNumber(), Graphics.FONT_XTINY);
+                // grown for the wrist (Lib.Size); across the middle, the
+                // longest name is under half the screen's width even at the most
+                _titleFont = Lib.Fmt.wordFont("RobotoCondensedBold", dc.getHeight(), TITLE * 1.173, TITLE_MOST, Graphics.FONT_XTINY);
             }
             dc.setColor(_colors.neutral, Graphics.COLOR_TRANSPARENT);
             dc.drawText(_w / 2.0, _w / 2.0, _titleFont as FontType,
@@ -382,13 +389,20 @@ class WallView extends WatchUi.WatchFace {
 
     // The readings' digits in a strip `cells` past their end, made again
     // only when the readings or the look's colour change; null when the pool
-    // has no room (then drawText)
+    // has no room (then drawText), and not asked again for RETRY ms: without
+    // the frame the time is drawn every awake frame
     private function strip(held as Strip?, font as FontType, color as Number, background as Number, advance as Float,
                            cells as Number) as Strip? {
         if (held != null && held.stream == _stream && held.color == color && held.font == font) {
             return held;
         }
-        return Strip.make(font, color, background, _stream, _stream.size() + cells, _cellW, _cellW / 2.0 - advance / 2.0);
+        var at = _noStrip;
+        if (at != null && System.getTimer() - at < RETRY) {
+            return null;
+        }
+        var made = Strip.make(font, color, background, _stream, _stream.size() + cells, _cellW, _cellW / 2.0 - advance / 2.0);
+        _noStrip = (made == null) ? System.getTimer() : null;
+        return made;
     }
 
     // The bitmaps, made once; null when the pool has no room for them
@@ -397,6 +411,10 @@ class WallView extends WatchUi.WatchFace {
             return null;
         }
         if (_base == null || _frame == null) {
+            var at = _noPool;
+            if (at != null && System.getTimer() - at < RETRY) {
+                return null;
+            }
             try {
                 var options = {:width => dc.getWidth(), :height => dc.getHeight()};
                 if (_baseRef == null) {
@@ -412,10 +430,11 @@ class WallView extends WatchUi.WatchFace {
                 return null;
             }
             if (_base == null || _frame == null) {
-                _baseRef = null;   // reclaimed by the pool; make them again next time
+                _baseRef = null;   // no room in the pool: made again RETRY ms on
                 _frameRef = null;
                 _base = null;
                 _frame = null;
+                _noPool = System.getTimer();
                 return null;
             }
             var bdc = (_base as Graphics.BufferedBitmap).getDc();

@@ -8,7 +8,12 @@ It draws what StrataView draws, from the same generated field
 vector fonts (the TTFs the Connect IQ SDK downloads). Lines are drawn
 four times over size and scaled down, close to the watch's anti-aliasing.
 
-    python3 designs/preview_strata.py out.png [day|night|aod] [454|416] [strata=0-4 accent=0-4 time=0-2 ...]
+    python3 designs/preview_strata.py out.png [day|night|aod] [454|416|390|360] [strata=0-4 accent=0-4 time=0-2 ...]
+
+On a screen under 454 px the words are grown for the wrist as StrataView
+grows them (at the default text size): each takes the first of its three
+sizes that keeps to its clearing (grown, the fenix 8's pixels, the plain
+share it had before), and the plain share where none does, as it was.
 
 Needs Pillow. Approximate: the watch's text metrics differ by a pixel or
 two, so check the real face with scripts/sim.sh before trusting a pixel.
@@ -83,6 +88,17 @@ KIND_SAMPLES = [("46", "°F"), ("20", "%"), ("72", "bpm"), ("3.4", "mi"), ("64",
                 ("68", "%"), ("8", "mph"), ("81", "%"), ("8412", "")]
 RAIN, DEW, LEAF, STONE, WIND = 0x8FB8C8, 0x7FA8B8, 0x9CC07A, 0xB8AD9A, 0xA8B4BC
 
+# Words sized for the wrist, as StrataView sizes them: a word's font height
+# is its em times EM_HEIGHT, grown on a smaller screen (Lib.Size.screenGrow)
+# to no more than its MOST of the screen, then fitted to its room (all of
+# the width): the sun's time between the sun and the bell, the date's box,
+# the row's clearing and the gap between readings
+EM_HEIGHT = 1.17
+CAP = 0.608                 # Roboto Condensed's capitals, of a font's height
+MOST = dict(sun_time_size=0.115, date_size=0.13, row_size=0.10, unit_size=0.06, moon_size=0.06)
+SUN_ROOM, DATE_ROOM = 0.170, 0.446
+ROW_START, ROW_END, ROW_GAP = 0.106, 0.929, 0.012
+
 
 def blend(c0, c1, t):
     a, b = rgb(c0), rgb(c1)
@@ -129,14 +145,62 @@ def temperature_color(celsius):
     return (r << 16) | (g << 8) | bl
 
 
+FILES = {"RobotoCondensedBold": "RobotoCondensed-Bold.ttf",
+         "RobotoCondensedRegular": "RobotoCondensed-Regular.ttf",
+         "BionicBold": "Bionic_Bold.ttf", "PridiRegular": "Pridi-Regular.ttf",
+         "RobotoMedium": "Roboto-Medium.ttf", "RobotoRegular": "Roboto-Regular.ttf"}
+
+
 def font(name, frac, size):
     """The face at `frac` of the width per em (the watch's StrataView asks
     for 1.17 times that, since it sizes vector fonts by their height)."""
-    files = {"RobotoCondensedBold": "RobotoCondensed-Bold.ttf",
-             "RobotoCondensedRegular": "RobotoCondensed-Regular.ttf",
-             "BionicBold": "Bionic_Bold.ttf", "PridiRegular": "Pridi-Regular.ttf",
-             "RobotoMedium": "Roboto-Medium.ttf", "RobotoRegular": "Roboto-Regular.ttf"}
-    return ImageFont.truetype(str(FONTS / files[name]), int(size * frac) * SS)
+    return ImageFont.truetype(str(FONTS / FILES[name]), int(size * frac) * SS)
+
+
+def grow(size):
+    """How much larger words are on a `size` px AMOLED screen (Lib.Size.screenGrow)."""
+    return 1.0 if size >= 454 else min((454 / size) ** 2, 1.35)
+
+
+def words(name, key, size):
+    """A word's fonts in the order StrataView tries them (its chain): grown,
+    the fenix 8's pixels and the plain share this preview always drew, each
+    no larger than the one before; and their pixel heights on the watch. On
+    454 px and over the three are one."""
+    frac = L[key] * EM_HEIGHT
+    plain = int(size * frac)
+    word = int(size * min(frac * grow(size), MOST[key]))
+    floor = min(int(frac * max(size, 454)), word)
+    px = [word, floor, min(plain, floor)]
+    return [font(name, L[key], size) if p == plain else ImageFont.truetype(str(FONTS / FILES[name]), p / EM_HEIGHT * SS)
+            for p in px], px
+
+
+def fit(face, texts, fonts, room):
+    """The first of `fonts` in which every one of `texts` keeps within
+    `room` (canvas px), else the last."""
+    for i, f in enumerate(fonts):
+        if all(face.width(f, t) <= room for t in texts):
+            return i
+    return len(fonts) - 1
+
+
+def row_fit(face, readings, vals, units):
+    """The first of the row's sizes in which `readings` ([number, unit] a
+    slot) clear one another by ROW_GAP and keep to the row's clearing, else
+    the last (StrataView.rowFit)."""
+    xs = [face.px(x) for x in L["row_x"]]
+    for i in range(len(vals)):
+        halves = [face.width(vals[i], v) / 2 for v, _ in readings]
+        clear = xs[0] - halves[0] >= face.px(ROW_START)
+        for n, (_, unit) in enumerate(readings):
+            right = xs[n] + halves[n]
+            limit = xs[n + 1] - halves[n + 1] - face.px(ROW_GAP) if n + 1 < len(readings) else face.px(ROW_END)
+            if right > limit or (unit and right + face.px(0.008) + face.width(units[i], unit) > limit):
+                clear = False
+        if clear:
+            return i
+    return len(vals) - 1
 
 
 class Face:
@@ -367,7 +431,8 @@ def render(path, mode="day", size=454, settings=None):
     cx = w / 2
     earth, field_accent, time_color, accent, night = colours(s, settings)
     f_time = font("RobotoCondensedBold", L["time_size"], size)
-    f_sun = font("RobotoCondensedBold", L["sun_time_size"], size)
+    suns, _ = words("RobotoCondensedBold", "sun_time_size", size)
+    f_sun = suns[fit(face, ["00:00"], suns, face.px(SUN_ROOM))]
 
     def sun_line(color_rise, color_set, text_color, alarms):
         """The time centred on the axis, the sun's arrow hung to its left
@@ -383,6 +448,7 @@ def render(path, mode="day", size=454, settings=None):
             bell(face, cx + tw / 2 + gap + b / 2, y, b, C["moon_rim"])
 
     if mode == "aod":
+        f_sun = suns[-1]                # always-on's words are the plain share
         aod = [l for l in G.generate(7, G.AOD_ISLANDS)[0] if l[0] % 8 == 7]
         draw_field(face, aod, 0, scale(field_accent, 0.6), only_accent=True)
         time_text(face, cx, face.px(L["time_y"]), f_time, s["time"], 0x9A9488, 0, outline_only=True)
@@ -421,15 +487,12 @@ def render(path, mode="day", size=454, settings=None):
     sun_line(C["sunrise"], C["sunset"], C["cream"], s["alarms"])
 
     # The date, larger
-    face.text(cx, face.px(L["date_y"]), font("RobotoCondensedRegular", L["date_size"], size), s["date"], C["cream"])
+    dates, _ = words("RobotoCondensedRegular", "date_size", size)
+    face.text(cx, face.px(L["date_y"]), dates[fit(face, [s["date"]], dates, face.px(DATE_ROOM))], s["date"], C["cream"])
 
     # The four readings the settings chose: a coloured cue over each number
-    cue_y, row_y = face.px(L["cue_y"]), face.px(L["row_y"])
-    cue = face.px(L["cue_size"])
-    f_val = font("RobotoCondensedBold", L["row_size"], size)
-    f_unit = font("RobotoCondensedRegular", L["unit_size"], size)
-    feet = 0x8A94A6 if night else C["feet"]
-    for x, kind in zip((face.px(v) for v in L["row_x"]), settings["slots"]):
+    readings = []
+    for kind in settings["slots"]:
         value, unit = KIND_SAMPLES[kind]
         if kind == 0:
             value = str(round(s["celsius"] * 9 / 5 + 32))
@@ -437,6 +500,16 @@ def render(path, mode="day", size=454, settings=None):
             value = s["hr"]
         elif kind == 3:
             value, unit = s["miles"], s["unit"]
+        readings.append((value, unit))
+    vals, vpx = words("RobotoCondensedBold", "row_size", size)
+    units, _ = words("RobotoCondensedRegular", "unit_size", size)
+    i = row_fit(face, readings, vals, units)
+    f_val, f_unit = vals[i], units[i]
+    lift = max(0, int((vpx[i] - size * L["row_size"] * EM_HEIGHT) * CAP))     # the cues over numbers grown taller
+    cue_y, row_y = face.px(L["cue_y"]) - lift * SS, face.px(L["row_y"])
+    cue = face.px(L["cue_size"])
+    feet = 0x8A94A6 if night else C["feet"]
+    for x, kind, (value, unit) in zip((face.px(v) for v in L["row_x"]), settings["slots"], readings):
         draw_cue(face, kind, x, cue_y, cue, accent, feet)
         # The number centred under its cue, the unit hung off its right
         vw = face.width(f_val, value)
@@ -447,11 +520,21 @@ def render(path, mode="day", size=454, settings=None):
     # The moon, its phase in it
     my, mr = face.px(L["moon_y"]), face.px(L["moon_r"])
     moon(face, cx, my, mr, s["phase"], C["moon_lit"], C["moon_rim"])
-    f = font("RobotoCondensedRegular", L["moon_size"], size)
-    words = phase_name(s["phase"]).title().split(" ")
-    gap = face.px(0.021)
-    for n, word in enumerate(words):
-        face.text(cx, my + (n - (len(words) - 1) / 2) * 2 * gap, f, word, C["white"])
+    names = phase_name(s["phase"]).title().split(" ")
+    moons, mpx = words("RobotoCondensedRegular", "moon_size", size)
+    plain = int(size * L["moon_size"] * EM_HEIGHT)
+    r = mr / SS
+    i = len(moons) - 1
+    for k in range(len(moons)):
+        # each line's centre its gap off the moon's and half its capitals beyond
+        edge = mpx[k] * CAP / 2 + (size * 0.021 * mpx[k] / plain if len(names) > 1 else 0)
+        room = 2 * math.sqrt(r * r - edge * edge) * SS if edge < r else 0
+        if max(face.width(moons[k], n) for n in names) <= room:
+            i = k
+            break
+    gap = face.px(0.021) * mpx[i] / plain
+    for n, word in enumerate(names):
+        face.text(cx, my + (n - (len(names) - 1) / 2) * 2 * gap, moons[i], word, C["white"])
     face.done(path)
 
 

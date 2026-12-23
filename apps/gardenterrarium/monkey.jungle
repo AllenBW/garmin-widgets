@@ -6,7 +6,7 @@ base.sourcePath = source;tests
 # Shared code: the Lib barrel at the repo root (lib/). Only the annotated
 # sub-modules listed here are compiled into this app.
 base.barrelPath = ../../lib/monkey.jungle
-base.Lib.annotations = garden;aod;look;watchmenu;ink;timing
+base.Lib.annotations = garden;aod;look;watchmenu;ink;timing;size
 
 # What a build leaves out: the sample days, which stand in for the clock and
 # the steps in the design captures and the store's pictures (Sample.mc):

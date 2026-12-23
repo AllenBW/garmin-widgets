@@ -2,13 +2,21 @@
 """Render the Vessel face (design #16) with sample readings: what
 VesselView draws, from the same layout fractions.
 
-    python3 -I designs/preview_vessel.py out.png [day|night|aod|bedside] [454|416] [style=0-2 accent=0-7|0xRRGGBB data=0-4 slots=a,b,c hours=14 minutes=38 alarm=0/1]
+    python3 -I designs/preview_vessel.py out.png [day|night|aod|bedside] [454|416|390|360] [style=0-2 accent=0-7|0xRRGGBB data=0-4 slots=a,b,c hours=14 minutes=38 alarm=0/1]
 
 Slots name a reading kind each (preview_faces.KINDS): the hours' glass,
 the minutes' glass, the foot. Prints the share of the round screen lit
 (always-on must stay under 10 %). Approximate to a pixel or two: check the
 real face with scripts/sim.sh.
+
+On a screen under 454 px the words awake are grown for the wrist as
+VesselView grows them (at the default text size): a glass's reading, the
+date and the foot each take the first of their sizes that keeps EDGE inside
+the rim at the line's edge nearer it (grown, the fēnix 8's pixels, the
+plain share it had before), and the plain share where none does, as it
+was. Standby keeps the plain share.
 """
+import math
 import sys
 from pathlib import Path
 
@@ -38,6 +46,56 @@ STYLES = ["BionicBold", "RobotoCondensedBold", "BionicMedium"]   # Bionic, Conde
 DEFAULTS = dict(style=0, accent=0, data=0, slots=("temp", "heart", "sun"), alarm=1)
 SAMPLES = {"day": dict(hours="14", minutes="38", date="SATURDAY 31", night=False),
            "night": dict(hours="21", minutes="05", date="SATURDAY 31", night=True)}
+# Words sized for the wrist, as VesselView sizes them
+EM_HEIGHT = 1.173                     # Roboto Condensed's height per em: the watch sizes a font by it
+VALUE_MOST, DATE_MOST = 0.100, 0.090  # the most a reading's and the date's em grow to
+CAPS = 0.72                           # Roboto Condensed's capitals' and digits' ink, in its em
+EDGE = 0.015                          # the least room between a line and the screen's edge
+
+
+def ems(em, most, size):
+    """A word's ems in the order VesselView tries them on a `size` px
+    screen: grown for the wrist (Lib.Size.screenGrow) to no more than
+    `most`, the fēnix 8's pixels, the plain share; each only where its
+    pixel height is under the one before, so one on 454 px and over."""
+    if size >= 454:
+        return [em]
+    g = min((454 / size) ** 2, 1.35)
+    out, last = [], None
+    for e in (min(em * g, most), em * max(size, 454) / size, em):
+        px = int(size * e * EM_HEIGHT)
+        if last is None or px < last:
+            out.append(e)
+            last = px
+    return out
+
+
+def rim(face, y, margin):
+    """The half-width of the round screen at canvas height y, less `margin` of the width."""
+    r = face.size * SS / 2
+    d = abs(y - r)
+    return (math.sqrt(r * r - d * d) if d < r else 0.0) - face.px(margin)
+
+
+def outer(face, y, em):
+    """The line's edge nearer the rim: its capitals' top above the middle, their foot below."""
+    half = face.px(em * CAPS / 2)
+    return y - half if y < face.px(0.5) else y + half
+
+
+def line_em(face, ax, y, text, sun, size):
+    """The date's or the foot's em at canvas height y: the first of its
+    sizes whose spaced line (and the sun's icon) keeps EDGE inside the rim
+    on the left, at its edge nearer the rim, else the plain share."""
+    chain = ems(L["date_em"], DATE_MOST, size)
+    track = face.px(L["track"])
+    for e in chain[:-1]:
+        f = font("RobotoCondensedBold", e, size)
+        tw = sum(face.width(f, ch) for ch in text) + track * (len(text) - 1)
+        extra = face.px(e * L["foot_sun"]) * 1.04 + face.px(L["foot_sun_gap"]) if sun else 0.0
+        if (tw + extra) / 2 <= rim(face, outer(face, y, e), EDGE) - (face.px(0.5) - ax):
+            return e
+    return chain[-1]
 
 
 def render(path, mode="day", size=454, st=None):
@@ -87,10 +145,22 @@ def render(path, mode="day", size=454, st=None):
         if gauge:
             mw, mh = face.px(L["mark_w"]), face.px(L["mark_h"])
             face.d.polygon([(tx, at), (tx + mw, at - mh / 2), (tx + mw, at + mh / 2)], fill=rgb(scale(c, 0.7)))
-        vf = font("RobotoCondensedBold", L["aod_value_em"] if thin else L["value_em"], size)
-        uf = font("RobotoCondensedBold", L["value_em"] * L["unit"], size)
-        b = face.d.textbbox((0, 0), "0", font=vf, anchor="ls")
         vx = tx + face.px(L["value_x"])
+        vem = L["value_em"]
+        if not thin:     # the first of its sizes whose line ends EDGE inside the rim at its edge nearer it
+            chain = ems(L["value_em"], VALUE_MOST, size)
+            vem = chain[-1]
+            for e in chain[:-1]:
+                vf = font("RobotoCondensedBold", e, size)
+                uf = font("RobotoCondensedBold", e * L["unit"], size)
+                end = (vx + face.width(vf, value) + (face.width(uf, unit) + SS if unit else 0) + face.px(0.012)
+                       + (face.width(uf, LABELS[kind]) if kind in LABELS else face.px(L["icon"])))
+                if end <= face.px(0.5) + rim(face, outer(face, at, e), EDGE):
+                    vem = e
+                    break
+        vf = font("RobotoCondensedBold", L["aod_value_em"] if thin else vem, size)
+        uf = font("RobotoCondensedBold", vem * L["unit"], size)
+        b = face.d.textbbox((0, 0), "0", font=vf, anchor="ls")
         vbase = at - (b[1] + b[3]) / 2
         face.text(vx, vbase, vf, value, c, "ls")
         end = vx + face.width(vf, value)
@@ -109,7 +179,8 @@ def render(path, mode="day", size=454, st=None):
             bell(face, ax, face.px(L["date_y"]), face.px(0.036), BEDSIDE)
         return face.done(path)
     # the date and the foot in the data colour, a little quieter: the accent is the minutes'
-    df = font("RobotoCondensedBold", L["date_em"], size)
+    dem = L["date_em"] if thin else line_em(face, ax, face.px(L["date_y"]), sm["date"], False, size)
+    df = font("RobotoCondensedBold", dem, size)
     date_c = scale(data, L["aod_date"] if thin else L["date"])
     w = spaced(face, ax, face.px(L["date_y"]), df, sm["date"], date_c, face.px(L["track"]))
     if st["alarm"]:
@@ -124,8 +195,10 @@ def render(path, mode="day", size=454, st=None):
         elif wd:
             text = text + " " + wd
         fy, track = face.px(L["foot_y"]), face.px(L["track"])
+        fem = line_em(face, ax, fy, text, kind == "sun", size)
+        df = font("RobotoCondensedBold", fem, size)
         if kind == "sun":    # a small rising or setting sun before the time, never the word
-            s = face.px(L["date_em"] * L["foot_sun"])
+            s = face.px(fem * L["foot_sun"])
             room = s * 1.04 + face.px(L["foot_sun_gap"])
             tw = sum(face.width(df, ch) for ch in text) + track * (len(text) - 1)
             left = ax - (room + tw) / 2

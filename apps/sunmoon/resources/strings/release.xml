@@ -2,6 +2,6 @@
     <!-- This source's version and what it brings: shown on the watch the first time it opens after an
          update (Lib.News), and the very version and What's New the store is given. A change that will be
          uploaded moves the version on and says what it does. -->
-    <string id="Version">1.0.3</string>
-    <string id="WhatsNew">After an update, the app says what is new, like this. MENU shows it again, with the version.</string>
+    <string id="Version">1.0.4</string>
+    <string id="WhatsNew">Words are larger on the smaller watches and follow the watch's text size.</string>
 </strings>

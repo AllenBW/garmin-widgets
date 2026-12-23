@@ -62,28 +62,94 @@ class SoundView extends WatchUi.View {
 
     private var _w as Number = 454;
     private var _h as Number = 454;
-    private var _bandFont as FontType = Graphics.FONT_SMALL;
+    private var _bandFit as Array<FontType> = [Graphics.FONT_SMALL] as Array<FontType>;   // the band's title, largest first
     private var _bigFont as FontType = Graphics.FONT_NUMBER_HOT;
     private var _valueFont as FontType = Graphics.FONT_NUMBER_MEDIUM;
     private var _lineFont as FontType = Graphics.FONT_SMALL;
-    private var _statFont as FontType = Graphics.FONT_TINY;
+    private var _limitFit as Array<FontType> = [Graphics.FONT_SMALL] as Array<FontType>;  // the daily limit, between two button words
+    private var _statFit as Array<FontType> = [Graphics.FONT_TINY] as Array<FontType>;    // the two lines at the foot
     private var _labelFont as FontType = Graphics.FONT_XTINY;
+    private var _cueFont as FontType = Graphics.FONT_XTINY;      // the button words
+    private var _calFont as FontType = Graphics.FONT_XTINY;      // calibrating's last line, low on the screen
+    private var _calMidFont as FontType = Graphics.FONT_XTINY;   // and its middle one, between the words by DOWN and BACK
+    private var _calSpread as Float = 1.0;                       // calibrating's lines further apart, as their words grew
+    // Lines fitted to their room, measured only when their words change (the
+    // foot's when their length does: Roboto's digits are all one width)
+    private var _fitKey as Array<String or Number> = ["", "", -1, -1] as Array<String or Number>;
+    private var _fitFont as Array<FontType> = [Graphics.FONT_SMALL, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_TINY] as Array<FontType>;
+    private const FIT_BAND = 0;
+    private const FIT_LIMIT = 1;
+    private const FIT_STAT1 = 2;
+    private const FIT_STAT2 = 3;
 
     function initialize() {
         View.initialize();
         _mic = new SoundMic(new MicPort(), method(:onWindow));
     }
 
+    // Words sized for the wrist (Lib.Size): on a smaller screen the band's
+    // title grows as far as the round edge leaves room for its words, the
+    // lines and the foot by up to 15 %, the labels by up to 26 % (the
+    // fēnix 8's pixels on the 360 px watches; the calibrating lines further
+    // apart with them), the button words by 10 % (their place by the bezel);
+    // a line near the rim or between two button words falls back to the size
+    // it had. The number and the scale fill their room as before. On the
+    // fēnix 8 every size is as it was.
     function onLayout(dc as Dc) as Void {
         var h = dc.getHeight();
         _w = dc.getWidth();
         _h = h;
-        _bandFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.062).toNumber(), Graphics.FONT_SMALL);
-        _bigFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.25).toNumber(), Graphics.FONT_NUMBER_HOT);
-        _valueFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.125).toNumber(), Graphics.FONT_NUMBER_MEDIUM);
-        _lineFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.072).toNumber(), Graphics.FONT_SMALL);
-        _statFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.056).toNumber(), Graphics.FONT_TINY);
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.046).toNumber(), Graphics.FONT_XTINY);
+        var bold = "RobotoCondensedBold";
+        var regular = "RobotoCondensedRegular";
+        _bandFit = [Lib.Fmt.wordFont(bold, h, 0.062, 0.062 * 1.35, Graphics.FONT_SMALL),
+                    Lib.Fmt.wordFloor(bold, h, 0.062, 0.062 * 1.35, Graphics.FONT_SMALL),
+                    Lib.Fmt.wordFont(bold, h, 0.062, 0.062, Graphics.FONT_SMALL)] as Array<FontType>;
+        _bigFont = Lib.Fmt.vectorFont(bold, (h * 0.25).toNumber(), Graphics.FONT_NUMBER_HOT);
+        _valueFont = Lib.Fmt.vectorFont(bold, (h * 0.125).toNumber(), Graphics.FONT_NUMBER_MEDIUM);
+        _lineFont = Lib.Fmt.wordFont(regular, h, 0.072, 0.072 * 1.15, Graphics.FONT_SMALL);
+        _limitFit = [_lineFont, Lib.Fmt.wordFont(regular, h, 0.072, 0.072, Graphics.FONT_SMALL)] as Array<FontType>;
+        _statFit = [Lib.Fmt.wordFont(regular, h, 0.056, 0.056 * 1.15, Graphics.FONT_TINY),
+                    Lib.Fmt.wordFloor(regular, h, 0.056, 0.056 * 1.15, Graphics.FONT_TINY),
+                    Lib.Fmt.wordFont(regular, h, 0.056, 0.056, Graphics.FONT_TINY)] as Array<FontType>;
+        _labelFont = Lib.Fmt.wordFont(regular, h, 0.046, 0.046 * 1.26, Graphics.FONT_XTINY);
+        _cueFont = Lib.Fmt.wordFont(regular, h, 0.046, 0.046 * 1.10, Graphics.FONT_XTINY);
+        _calSpread = Lib.Size.wordSize(h, 0.046, 0.046 * 1.26, Lib.Size.grow(h)) / (h * 0.046);
+        if (_calSpread < 1.0) {
+            _calSpread = 1.0;
+        }
+        var calFit = [_labelFont, Lib.Fmt.wordFloor(regular, h, 0.046, 0.046 * 1.26, Graphics.FONT_XTINY),
+                      Lib.Fmt.wordFont(regular, h, 0.046, 0.046, Graphics.FONT_XTINY)] as Array<FontType>;
+        _calFont = fitted(dc, "Not A-weighted, not a certified meter", calY(0.80), calFit, 0);
+        // the middle line runs level with the words by DOWN and BACK (-1 and
+        // DONE), whose black patches would cut it
+        _calMidFont = Lib.Fmt.fitFont(dc, "UP and DOWN move it a decibel", calFit, (_w * 0.57).toNumber());
+        _fitKey = ["", "", -1, -1] as Array<String or Number>;
+    }
+
+    // The largest of `fonts` whose words fit their room: the round screen's
+    // width at the line's edge nearer the rim (4 px in from it), or `room`
+    // when that is less
+    private function fitted(dc as Dc, t as String, y as Number, fonts as Array<FontType>, room as Number) as FontType {
+        var size = dc.getFontHeight(fonts[0]);
+        var edge = y < _h / 2 ? y - size / 3 : y + size / 2;
+        var chord = Lib.Size.chord(_w - 8, _h - 8, edge - 4, 0.0);
+        return Lib.Fmt.fitFont(dc, t, fonts, (room > 0 && room < chord) ? room : chord);
+    }
+
+    // A line's font, fitted again only when its key (its words, or their length) changes
+    private function fittedLine(dc as Dc, slot as Number, key as String or Number, t as String, y as Number,
+                                fonts as Array<FontType>, room as Number) as FontType {
+        if (!key.equals(_fitKey[slot])) {
+            _fitKey[slot] = key;
+            _fitFont[slot] = fitted(dc, t, y, fonts, room);
+        }
+        return _fitFont[slot];
+    }
+
+    // Calibrating's lines below the offset, further apart as their words grew
+    // (as laid out on the fēnix 8)
+    private function calY(y as Float) as Number {
+        return (_h * y).toNumber() + ((_calSpread - 1.0) * (y - 0.665) * _h).toNumber();
     }
 
     function onShow() as Void {
@@ -424,7 +490,8 @@ class SoundView extends WatchUi.View {
         dc.setColor(BAND, BAND);
         dc.fillRectangle(0, 0, w, bandH);
         dc.setColor(textColour, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, (bandH * 0.62).toNumber(), _bandFont, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var y = (bandH * 0.62).toNumber();
+        dc.drawText(w / 2, y, fittedLine(dc, FIT_BAND, text, text, y, _bandFit, 0), text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Two dots at the foot, the current page bright
@@ -474,7 +541,7 @@ class SoundView extends WatchUi.View {
         if (level == null) {
             dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, (h * 0.39).toNumber(), _valueFont, "Listening", centre);
-            dc.drawText(cx, (h * 0.52).toNumber(), _statFont, fit(dc, waitingText(), _statFont, (w * 0.8).toNumber()), centre);
+            dc.drawText(cx, (h * 0.52).toNumber(), _statFit[0], fit(dc, waitingText(), _statFit[0], (w * 0.8).toNumber()), centre);
             drawScale(dc, null);
             return;
         }
@@ -489,7 +556,11 @@ class SoundView extends WatchUi.View {
         dc.drawText(cx, (h * 0.52).toNumber(), _lineFont, fit(dc, line, _lineFont, (w * 0.84).toNumber()), centre);
         drawScale(dc, level);
         dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.75).toNumber(), _lineFont, fit(dc, SoundMeter.limit(level, over), _lineFont, (w * 0.84).toNumber()), centre);
+        // between the button words at four and eight o'clock: the size it had when the grown one is too wide
+        var limit = SoundMeter.limit(level, over);
+        var y = (h * 0.75).toNumber();
+        var font = fittedLine(dc, FIT_LIMIT, limit, limit, y, _limitFit, (w * 0.55).toNumber());
+        dc.drawText(cx, y, font, fit(dc, limit, font, (w * 0.84).toNumber()), centre);
         drawStats(dc, (h * 0.825).toNumber(), (h * 0.885).toNumber());
     }
 
@@ -502,10 +573,11 @@ class SoundView extends WatchUi.View {
         var avg = _session.average();
         var over = _session.everClipped;
         dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, y1, _statFont,
-            "max " + (peak == null ? "--" : SoundMeter.whole(peak).toString() + (over ? "+" : "")) + " · avg " + (avg == null ? "--" : SoundMeter.whole(avg).toString())
-            + " · " + SoundMeter.spell(_session.seconds.toNumber()), centre);
-        dc.drawText(cx, y2, _statFont, (over ? "dose at least " : "dose ") + doseText() + " while open", centre);
+        var top = "max " + (peak == null ? "--" : SoundMeter.whole(peak).toString() + (over ? "+" : "")) + " · avg " + (avg == null ? "--" : SoundMeter.whole(avg).toString())
+            + " · " + SoundMeter.spell(_session.seconds.toNumber());
+        dc.drawText(cx, y1, fittedLine(dc, FIT_STAT1, top.length(), top, y1, _statFit, 0), top, centre);
+        var dose = (over ? "dose at least " : "dose ") + doseText() + " while open";
+        dc.drawText(cx, y2, fittedLine(dc, FIT_STAT2, dose.length(), dose, y2, _statFit, 0), dose, centre);
     }
 
     // The day's dose used so far, to a tenth under one percent
@@ -642,9 +714,9 @@ class SoundView extends WatchUi.View {
         dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * 0.575).toNumber(), _lineFont, "offset " + offset() + " dB", centre);
         dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.665).toNumber(), _labelFont, "Match a phone sound meter", centre);
-        dc.drawText(cx, (h * 0.715).toNumber(), _labelFont, "UP and DOWN move it a decibel", centre);
-        dc.drawText(cx, (h * 0.80).toNumber(), _labelFont, "Not A-weighted, not a certified meter", centre);
+        dc.drawText(cx, calY(0.665), _labelFont, "Match a phone sound meter", centre);
+        dc.drawText(cx, calY(0.715), _calMidFont, "UP and DOWN move it a decibel", centre);
+        dc.drawText(cx, calY(0.80), _calFont, "Not A-weighted, not a certified meter", centre);
     }
 
     // What each button does right now
@@ -679,13 +751,13 @@ class SoundView extends WatchUi.View {
     private function drawCues(dc as Dc) as Void {
         var side = _calibrating ? WHITE : GRAY;
         var sideArc = _calibrating ? WHITE : DIM;
-        Lib.Cues.draw(dc, Lib.Cues.START, startCue(), _labelFont, _calibrating ? ACCENT : WHITE, _calibrating ? ACCENT : WHITE);
-        Lib.Cues.draw(dc, Lib.Cues.BACK, backCue(), _labelFont, _calibrating ? GREEN : GRAY, _calibrating ? GREEN : GRAY);
+        Lib.Cues.draw(dc, Lib.Cues.START, startCue(), _cueFont, _calibrating ? ACCENT : WHITE, _calibrating ? ACCENT : WHITE);
+        Lib.Cues.draw(dc, Lib.Cues.BACK, backCue(), _cueFont, _calibrating ? GREEN : GRAY, _calibrating ? GREEN : GRAY);
         if (!upCue().equals("")) {
-            Lib.Cues.draw(dc, Lib.Cues.UP, upCue(), _labelFont, sideArc, side);
+            Lib.Cues.draw(dc, Lib.Cues.UP, upCue(), _cueFont, sideArc, side);
         }
         if (!downCue().equals("")) {
-            Lib.Cues.draw(dc, Lib.Cues.DOWN, downCue(), _labelFont, sideArc, side);
+            Lib.Cues.draw(dc, Lib.Cues.DOWN, downCue(), _cueFont, sideArc, side);
         }
     }
 }

@@ -376,13 +376,22 @@ function testFathomReadings(logger as Logger) as Boolean {
     view.onUpdate(dc);
     view.onUpdate(dc);                       // a start's first frame sets them out, the next draws them
     for (var k = 0; k < 2; k++) {
-        Test.assertMessage(Lib.Readings.forms[k] == Lib.Readings.FULL, "reading " + k + " drawn whole");
+        // whole: at the full size on the fēnix 8; on a smaller screen,
+        // where the words grow and the pair is then fitted to the round
+        // screen at its foot, at the smaller size too
+        var form = Lib.Readings.forms[k];
+        Test.assertMessage(form == Lib.Readings.FULL || (w < 454 && form == Lib.Readings.SMALL), "reading " + k + " drawn whole");
         Test.assertMessage(Lib.Readings.lefts[k] > 0 && Lib.Readings.rights[k] < w, "reading " + k + " on the screen");
     }
     // the third is the Sun: Fathom's own, the count over the surface on the
     // side it sets (the right, facing south), and the row alone under the floor
     Test.assertMessage(Lib.Readings.forms[Lib.Readings.LINE] == Lib.Readings.OWN, "the Sun's count is the face's own");
     Test.assertMessage(Lib.Readings.lefts[Lib.Readings.LINE] > w / 2 && Lib.Readings.rights[Lib.Readings.LINE] < 0.86 * w, "over the surface, on the right");
+    // grown on a smaller screen it grows up: its foot no lower than on the
+    // fēnix 8, over the surface's crests
+    var own = Lib.Readings._own;
+    var foot = Scene.COUNT_Y * w + Lib.Ink.height(view.labelFace, Scene.READ_EM * w) / 2.0;
+    Test.assertMessage(own != null && (own as Array<Number>)[3] <= foot + 1.0, "the count's foot where it stands on the fēnix 8");
     Test.assertMessage((Lib.Readings._rowNow - Lib.Readings.ROW_ALONE_Y * w).abs() < 0.5, "the row alone");
     var row = (Lib.Readings.ROW_ALONE_Y * w).toNumber();
     Test.assertMessage(Lib.Readings.slotAt(Lib.Readings.lefts[0] + 2, row) == 1 && Lib.Readings.slotAt(Lib.Readings.rights[1] - 2, row) == 2
@@ -400,11 +409,29 @@ function testFathomReadings(logger as Logger) as Boolean {
                      [["1240", "FT", null, null, 0], ["72", "", 0.32, null, 0], ["8412", "", 0.84, null, 0]] as Array<Lib.Slots.Reading>);
     view.onUpdate(dc);
     view.onUpdate(dc);
-    Test.assertMessage(Lib.Readings.forms[Lib.Readings.LINE] == Lib.Readings.FULL && (Lib.Readings._rowNow - Lib.Readings.ROW_Y * w).abs() < 0.5
+    var line = Lib.Readings.forms[Lib.Readings.LINE];
+    Test.assertMessage((line == Lib.Readings.FULL || (w < 454 && line == Lib.Readings.SMALL)) && (Lib.Readings._rowNow - Lib.Readings.ROW_Y * w).abs() < 0.5
                        && Lib.Readings.slotAt(w / 2, (Lib.Readings.LINE_Y * w).toNumber()) == 3, "steps: the line under the row");
     view.setAwake(false);
     view.onUpdate(dc);
     Test.assertMessage(Lib.Readings.forms[0] == Lib.Readings.NONE && Lib.Readings.forms[1] == Lib.Readings.NONE, "none in standby");
     Lib.Readings.reload(Lib.Picks.chosen(ReadingChoices.DEFAULTS));
+    return true;
+}
+
+// A wake's first frame takes the watch's settings as held, however old,
+// not asked again (170 ms and more after a pause): the face tells Lib.Device
+// it woke, first thing in onExitSleep
+(:test)
+function testFathomWakeAsksNothing(logger as Logger) as Boolean {
+    var view = new FathomView();
+    Lib.Device.settings();
+    Lib.Device._at = System.getTimer() - Lib.Device.KEEP - 1;   // held, but long ago
+    Lib.Device._woke = null;
+    var asked = Lib.Device.asked;
+    view.onExitSleep();
+    Lib.Device.settings();
+    Test.assertMessage(Lib.Device.asked == asked, "the wake's first frame asked the watch for its settings");
+    Lib.Device._woke = null;                                    // no wake left for the tests after it
     return true;
 }

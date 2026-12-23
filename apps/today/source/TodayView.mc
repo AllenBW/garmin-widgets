@@ -34,12 +34,38 @@ class TodayView extends WatchUi.WatchFace {
     private var _awake as Boolean = true;
     private var _burnIn as Boolean = false;
 
+    // Words sized for the wrist (Lib.Fmt.wordFont): each a fraction of the
+    // screen as laid out for the fēnix 8, grown on a smaller screen to at
+    // most the room its line has (the _MOST, a fraction of h)
+    private const LABEL = 0.048;
+    private const LABEL_MOST = 0.065;
+    private const VALUE = 0.1;
+    private const VALUE_MOST = 0.135;
+    private const LINE = 0.075;
+    private const LINE_MOST = 0.102;
+    private const SMALL = 0.062;
+    private const SMALL_MOST = 0.084;
+    private const COLUMN = 0.24;     // a column's room: the columns' pitch (0.26 w) less a gap
+    private const SUN_Y = 0.17;
+    private const MOON_Y = 0.865;
+    private const NO_SUN = "NO SUN TIMES YET";
+
     // Vector fonts (system fallbacks): column labels, column values, the
-    // sun line, and the small text beside the moon and the alarm mark
+    // sun line, and the small text beside the moon and the alarm mark; the
+    // values, the line without sun times and the moon's phase are fitted
+    // to their room
     private var _labelFont as FontType = Graphics.FONT_XTINY;
     private var _valueFont as FontType = Graphics.FONT_SMALL;
+    private var _valueFloor as FontType = Graphics.FONT_SMALL;
+    private var _valueFit as FontType = Graphics.FONT_SMALL;
+    private var _values as Array<String> = ["", "", ""] as Array<String>;   // the values it was fitted to
     private var _lineFont as FontType = Graphics.FONT_TINY;
+    private var _noSunFont as FontType = Graphics.FONT_TINY;
     private var _smallFont as FontType = Graphics.FONT_XTINY;
+    private var _smallFloor as FontType = Graphics.FONT_XTINY;
+    private var _moonFont as FontType = Graphics.FONT_XTINY;
+    private var _moonName as String = "";   // the phase it was fitted to
+    private var _moonRoom as Number = 0;
 
     // Read when the minute changes, not on every redraw (the heart rate is live)
     private var _minute as Number = -1;
@@ -64,11 +90,36 @@ class TodayView extends WatchUi.WatchFace {
 
     function onLayout(dc as Dc) as Void {
         var w = dc.getWidth();
+        var h = dc.getHeight();
         Lib.Icons.setWidth(w);                   // the sun icon's line weights
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (w * 0.048).toNumber(), Graphics.FONT_XTINY);
-        _valueFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (w * 0.1).toNumber(), Graphics.FONT_SMALL);
-        _lineFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (w * 0.075).toNumber(), Graphics.FONT_TINY);
-        _smallFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (w * 0.062).toNumber(), Graphics.FONT_XTINY);
+        _labelFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, LABEL, LABEL_MOST, Graphics.FONT_XTINY);
+        _valueFont = Lib.Fmt.wordFont("RobotoCondensedBold", h, VALUE, VALUE_MOST, Graphics.FONT_SMALL);
+        _valueFit = _valueFont;
+        _values = ["", "", ""] as Array<String>;
+        _lineFont = Lib.Fmt.wordFont("RobotoCondensedBold", h, LINE, LINE_MOST, Graphics.FONT_TINY);
+        _smallFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, SMALL, SMALL_MOST, Graphics.FONT_XTINY);
+        _moonFont = _smallFont;
+        _moonName = "";
+        _moonRoom = Lib.Size.chord(w, h, (h * MOON_Y).toNumber() + dc.getFontHeight(_smallFont) / 2, 0.02)
+            - 2 * (w * 0.035).toNumber() - (w * 0.025).toNumber();
+
+        // Where no word grew (the fēnix 8 at the default text size) each is
+        // its own least and there is nothing to fit
+        _valueFloor = _valueFont;
+        _smallFloor = _smallFont;
+        _noSunFont = _lineFont;
+        if (Lib.Size.grow(h) <= 1.0) {
+            return;
+        }
+        _valueFloor = Lib.Fmt.wordFloor("RobotoCondensedBold", h, VALUE, VALUE_MOST, Graphics.FONT_SMALL);
+        _smallFloor = Lib.Fmt.wordFloor("RobotoCondensedRegular", h, SMALL, SMALL_MOST, Graphics.FONT_XTINY);
+
+        // The words that could run out of room near the rim, measured at
+        // the line's edge nearer it: the line without sun times (fixed, so
+        // fitted here) and the moon's phase beside its disc (when it changes)
+        _noSunFont = Lib.Fmt.fitFont(dc, NO_SUN,
+            [_lineFont, Lib.Fmt.wordFloor("RobotoCondensedBold", h, LINE, LINE_MOST, Graphics.FONT_TINY)] as Array<FontType>,
+            Lib.Size.chord(w, h, (h * SUN_Y).toNumber() - dc.getFontHeight(_lineFont) / 2, 0.03));
     }
 
     // The once-a-minute readings
@@ -147,6 +198,7 @@ class TodayView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();     // the wake's first frame takes the alarm count as held
         _awake = true;
         _log.wake();
         _minute = -1;   // re-read everything on the next draw
@@ -179,7 +231,7 @@ class TodayView extends WatchUi.WatchFace {
         }
 
         // The next sun event: sunrise until it has happened, then sunset
-        var sunY = (h * 0.17).toNumber();
+        var sunY = (h * SUN_Y).toNumber();
         var sun = _sun;
         if (sun != null) {
             drawSunLine(dc, cx, sunY, w, sun[0], Lib.Fmt.clock24(sun[1]), _lineFont, sun[0] ? AMBER : ORANGE, WHITE);
@@ -187,7 +239,7 @@ class TodayView extends WatchUi.WatchFace {
             targets.add([type as Number, cx, sunY, (w * 0.3).toNumber(), (h * 0.05).toNumber()]);
         } else {
             dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, sunY, _lineFont, "NO SUN TIMES YET", center);
+            dc.drawText(cx, sunY, _noSunFont, NO_SUN, center);
         }
 
         // Date: weekday, month, day of the month
@@ -210,18 +262,42 @@ class TodayView extends WatchUi.WatchFace {
         var xs = [w * 0.24, w * 0.5, w * 0.76];
         var labelY = (h * 0.655).toNumber();
         var valueY = (h * 0.735).toNumber();
+        var valueFont = valuesFont(dc, [columns[0][2], columns[1][2], columns[2][2]] as Array<String>, (w * COLUMN).toNumber());
         for (var i = 0; i < 3; i++) {
             var x = xs[i].toNumber();
             dc.setColor(DIM, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, labelY, _labelFont, columns[i][1] as String, center);
             dc.setColor(columns[i][3] as Number, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, valueY, _valueFont, columns[i][2] as String, center);
+            dc.drawText(x, valueY, valueFont, columns[i][2] as String, center);
             targets.add([columns[i][0] as Number, x, (labelY + valueY) / 2, (w * 0.12).toNumber(), (h * 0.09).toNumber()]);
         }
 
         // The moon and the name of its phase
-        drawMoon(dc, cx, (h * 0.865).toNumber(), w);
+        drawMoon(dc, cx, (h * MOON_Y).toNumber(), w);
         _targets = targets;
+    }
+
+    // The values' font: the grown one, or its least where a value would run
+    // past its column (all three alike); measured only when a value changes,
+    // and never where they are one size (the heart rate changes often)
+    private function valuesFont(dc as Dc, values as Array<String>, room as Number) as FontType {
+        if (_valueFloor == _valueFont) {
+            return _valueFont;
+        }
+        var same = true;
+        for (var i = 0; i < values.size(); i++) {
+            same = same && values[i].equals(_values[i]);
+        }
+        if (!same) {
+            _values = values;
+            _valueFit = _valueFont;
+            for (var i = 0; i < values.size(); i++) {
+                if (dc.getTextWidthInPixels(values[i], _valueFont) > room) {
+                    _valueFit = _valueFloor;
+                }
+            }
+        }
+        return _valueFit;
     }
 
     // A rising or setting sun (Lib.Icons.sun, never the word) in `color`
@@ -263,11 +339,15 @@ class TodayView extends WatchUi.WatchFace {
         var r = (w * 0.035).toNumber();
         var gap = (w * 0.025).toNumber();
         var name = Lib.Moon.name(_phase);
-        var textW = dc.getTextWidthInPixels(name, _smallFont);
+        if (!name.equals(_moonName)) {   // fitted when the phase changes, not every frame
+            _moonName = name;
+            _moonFont = Lib.Fmt.fitFont(dc, name, [_smallFont, _smallFloor] as Array<FontType>, _moonRoom);
+        }
+        var textW = dc.getTextWidthInPixels(name, _moonFont);
         var x = cx - (2 * r + gap + textW) / 2;
         Lib.Moon.draw(dc, x + r, y, r, _phase, WHITE, DIM);
         dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + 2 * r + gap, y, _smallFont, name, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(x + 2 * r + gap, y, _moonFont, name, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // ------------------------------------------------------------- always-on

@@ -42,9 +42,14 @@ class CompassView extends WatchUi.View {
     function onLayout(dc as Dc) as Void {
         var h = dc.getHeight();
         _headingFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.10).toNumber(), Graphics.FONT_NUMBER_MEDIUM);
-        _lineFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.042).toNumber(), Graphics.FONT_XTINY);
-        _letterFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.06).toNumber(), Graphics.FONT_SMALL);
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.035).toNumber(), Graphics.FONT_XTINY);
+        // Words sized for the wrist (Lib.Size): grown on a smaller screen and
+        // for a larger text size, to no more than their room: the two lines
+        // in the middle 0.09 of the screen apart, the letters between the
+        // ring and the ticks, the hour labels beside their dots. The longest
+        // line, "rises 12:58 at 108°", takes 60 % of the ring's width at most.
+        _lineFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, 0.042, 0.06, Graphics.FONT_XTINY);
+        _letterFont = Lib.Fmt.wordFont("RobotoCondensedBold", h, 0.06, 0.085, Graphics.FONT_SMALL);
+        _labelFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, 0.035, 0.05, Graphics.FONT_XTINY);
     }
 
     function onShow() as Void {

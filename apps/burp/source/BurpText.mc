@@ -70,17 +70,24 @@ module BurpText {
     }
 
     // Ounces rather than millilitres: the setting, or with it on Auto the
-    // watch's own weight unit
+    // watch's own weight unit (asked of the watch here, as the background
+    // service must; the app takes the watch's from BurpSettings.ounces)
     function ounces() as Boolean {
+        var unit = units();
+        if (unit == 0) {
+            return System.getDeviceSettings().weightUnits == System.UNIT_STATUTE;
+        }
+        return unit == 2;
+    }
+
+    // The Units setting: 0 Auto (the watch's), 1 millilitres, 2 ounces
+    function units() as Number {
         var unit = null;
         try {
             unit = Properties.getValue("Units");
         } catch (e) {
             // an older install
         }
-        if (!(unit instanceof Number) || unit == 0) {
-            return System.getDeviceSettings().weightUnits == System.UNIT_STATUTE;
-        }
-        return unit == 2;
+        return (unit instanceof Number) ? unit : 0;
     }
 }

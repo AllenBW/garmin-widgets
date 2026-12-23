@@ -47,6 +47,15 @@ class InscriptionView extends WatchUi.WatchFace {
     private const LEGEND_EM = 0.046;
     private const BIG_LEGEND_EM = 0.058;         // in high visibility and low light
     private const AOD_LEGEND_EM = 0.040;         // a little smaller in standby, to stay under 10 % lit
+    // The most the legend's em grows to on a smaller screen (Lib.Size): its
+    // capitals stay a good way clear of the beads and the rim
+    private const LEGEND_MOST = 0.080;
+    // The least arc, in degrees, between a side's reading and the date or the
+    // bottom: where the legend grown for the wrist comes closer, even at its
+    // shortest words, it is set at the fēnix 8's pixels instead. (The arcs
+    // below leave 8° between a side and the bottom at their fullest, and the
+    // high visibility look on the fēnix 8 runs the barometer to 7°.)
+    private const SPACE = 6.0;
     private const RADIUS = 0.425;                // the legend's middle, from the centre
     private const VALUE_TRACK = 0.006;           // letter spacing in a value
     private const WORD_TRACK = 0.008;            // in a word and the date
@@ -123,17 +132,26 @@ class InscriptionView extends WatchUi.WatchFace {
     private var _w as Number = 454;
     private var _em as Float = 0.0;
     private var _aodEm as Float = 0.0;
+    private var _face as Number = Lib.Ink.PRIDI;   // the time's face as drawn: the style's, or the nearest the watch has
     private var _timeFont as FontType = Graphics.FONT_NUMBER_HOT;
     private var _aodTimeFont as FontType = Graphics.FONT_NUMBER_MEDIUM;
-    private var _legendFont as FontType = Graphics.FONT_XTINY;
-    private var _aodLegendFont as FontType = Graphics.FONT_XTINY;
+    // The legend's fonts awake: sized for the wrist (Lib.Ink.wordFont: larger
+    // on a smaller screen, and for a wearer who asked for larger text), then,
+    // where those are smaller, the fēnix 8's pixels (wordFloor), for a legend
+    // that would crowd itself round the rim; one where they are the same (the
+    // fēnix 8). Their ems, px.
+    private var _legendFonts as Array<FontType> = [Graphics.FONT_XTINY] as Array<FontType>;
+    private var _legendEms as Array<Float> = [0.0] as Array<Float>;
+    private var _step as Number = 0;                            // the one awake's legend is set in
+    private var _aodLegendFont as FontType = Graphics.FONT_XTINY;   // standby's, ungrown
     private var _legend as FontType = Graphics.FONT_XTINY;     // the one this draw uses
     private var _legendEm as Float = 0.0;                       // and its em, px
-    // Each legend character's width, by font (awake's, standby's), measured
+    // Each legend character's width, by font (awake's, its floor's, standby's), measured
     // once: the legend is set a character at a time and fitted by trying
     // its readings' long and short words, so each draw asked again for the
     // same few widths dozens of times
     private var _widths as Dictionary<String, Float> = {} as Dictionary<String, Float>;
+    private var _floorWidths as Dictionary<String, Float> = {} as Dictionary<String, Float>;
     private var _aodWidths as Dictionary<String, Float> = {} as Dictionary<String, Float>;
     private var _known as Dictionary<String, Float> = _widths;   // the one this draw uses
     // The beaded rim's dots, worked out once: x, y about the centre
@@ -153,7 +171,7 @@ class InscriptionView extends WatchUi.WatchFace {
     private const CENTRES = [0.0, 180.0, 270.0, 90.0] as Array<Float>;
     // Characters set a frame, fewer in the first, which also lays the
     // legend out: about a ms each on the watch, so the legend of some 60 is
-    // whole in four frames, each under 300 ms on tools/estimate.sh
+    // whole in four frames, each under 300 ms on the fēnix 8
     private const FIRST = 10;
     private const CHARS = 24;
     // A part laid out: its runs, its length along the rim, and along the
@@ -178,6 +196,11 @@ class InscriptionView extends WatchUi.WatchFace {
     private var _burnIn as Boolean = false;
     private var _lit as Boolean = false;         // a lit frame drawn since the start
     private var _woke as Boolean = false;        // the next lit frame is a wake's first
+    // When the face last woke, until the readings are read again past
+    // Lib.Device.WAKE: a wake's first frames take the watch's settings (the
+    // format, the alarms, a notification count) as last asked, and the first
+    // frame after them asks afresh
+    private var _wokeAt as Number? = null;
 
     // The once-a-minute state
     private var _minute as Number = -1;
@@ -234,19 +257,30 @@ class InscriptionView extends WatchUi.WatchFace {
         _stale = true;
     }
 
-    // Follow the readings, so other apps' keep coming
+    // Follow the readings, so other apps' keep coming: the callback first
+    // (the SDK: register it before subscribing), then each subscription in
+    // its own try, so one this watch lacks (Sleep Score before API 6.0.2, an
+    // app since removed) costs only itself
     private function subscribe() as Void {
         if (!(Toybox has :Complications)) {
             return;
         }
         try {
-            Complications.unsubscribeFromAllUpdates();
-            for (var n = 0; n < _ids.size(); n++) {
-                Complications.subscribeToUpdates(_ids[n]);
-            }
             Complications.registerComplicationChangeCallback(method(:onComplicationChanged));
         } catch (e) {
-            // a complication this watch doesn't have: it shows "--"
+            // no callback: the readings are still read once a minute
+        }
+        try {
+            Complications.unsubscribeFromAllUpdates();
+        } catch (e) {
+            // nothing to let go of
+        }
+        for (var n = 0; n < _ids.size(); n++) {
+            try {
+                Complications.subscribeToUpdates(_ids[n]);
+            } catch (e) {
+                // a complication this watch doesn't have: it shows "--"
+            }
         }
     }
 
@@ -309,14 +343,28 @@ class InscriptionView extends WatchUi.WatchFace {
 
     private function makeFonts() as Void {
         var face = Lib.Ink.resolve(FACES[_style]);   // the nearest face a watch without this one has
+        _face = face;                                 // and measured with the same face as drawn
         _em = Lib.Ink.em(face, _w * DIGITS);
         _aodEm = Lib.Ink.em(face, _w * AOD_DIGITS);
         _timeFont = Lib.Ink.font(face, _em, Graphics.FONT_NUMBER_HOT);
         _aodTimeFont = Lib.Ink.font(face, _aodEm, Graphics.FONT_NUMBER_MEDIUM);
         var legend = Lib.Ink.resolve((_style == PRIDI) ? Lib.Ink.PRIDI : Lib.Ink.CONDENSED_BOLD);
-        _legendFont = Lib.Ink.font(legend, _w * (_big ? BIG_LEGEND_EM : LEGEND_EM), Graphics.FONT_XTINY);
-        _aodLegendFont = Lib.Ink.font(legend, _w * AOD_LEGEND_EM, Graphics.FONT_XTINY);
+        var em = _w * (_big ? BIG_LEGEND_EM : LEGEND_EM);
+        var most = _w * LEGEND_MOST;
+        var grown = em * Lib.Size.grow(_w);
+        grown = (grown > most) ? most : grown;
+        var least = (_w < 454) ? em * 454.0 / _w : em;
+        var height = Lib.Ink.HEIGHT[legend];
+        _legendFonts = [Lib.Ink.wordFont(legend, _w, em, most, Graphics.FONT_XTINY)] as Array<FontType>;
+        _legendEms = [grown] as Array<Float>;
+        if ((least * height / 1000.0).toNumber() < (grown * height / 1000.0).toNumber()) {
+            _legendFonts.add(Lib.Ink.wordFloor(legend, _w, em, most, Graphics.FONT_XTINY));
+            _legendEms.add(least);
+        }
+        _step = 0;
+        _aodLegendFont = Lib.Ink.standbyFont(legend, _w * AOD_LEGEND_EM, Graphics.FONT_XTINY);
         _widths = {} as Dictionary<String, Float>;
+        _floorWidths = {} as Dictionary<String, Float>;
         _aodWidths = {} as Dictionary<String, Float>;
     }
 
@@ -358,7 +406,9 @@ class InscriptionView extends WatchUi.WatchFace {
 
     // A wake's first frame: the time alone brought up to date, by the
     // watch's settings as last asked for (asking again takes the fēnix 8
-    // 170 ms and more as it wakes); the rest, asked afresh, in the frame after
+    // 170 ms and more as it wakes); the rest in the frame after, and all of
+    // it again with the settings asked afresh once past the wake's first
+    // frames (onUpdate)
     private function refreshTime() as Void {
         setTime(System.getClockTime(), Lib.Device.last());
         _minute = -1;
@@ -432,7 +482,11 @@ class InscriptionView extends WatchUi.WatchFace {
         WatchUi.requestUpdate();
     }
 
+    // A wake: the watch's settings are not asked in its first frames
+    // (Lib.Device.woke), but in the first frame after them (onUpdate)
     function onExitSleep() as Void {
+        Lib.Device.woke();
+        _wokeAt = System.getTimer();
         _awake = true;
         _woke = true;
         _minute = -1;
@@ -444,6 +498,11 @@ class InscriptionView extends WatchUi.WatchFace {
 
     function onUpdate(dc as Dc) as Void {
         var started = System.getTimer();
+        var at = _wokeAt;
+        if (at != null && _awake && (started - at >= Lib.Device.WAKE || started < at)) {
+            _wokeAt = null;                        // past a wake's first frames: the readings
+            _minute = -1;                          // again, the watch's settings asked afresh
+        }
         var woke = _woke && _lit;
         _woke = false;
         if (woke) {
@@ -527,9 +586,10 @@ class InscriptionView extends WatchUi.WatchFace {
         }
         drawTime(dc, cx, cy, thin, thin ? Lib.Config.scale(data, 0.8) : data, thin ? Lib.Config.scale(accent, 0.8) : accent);
         var parts = thin ? [DATE, BOTTOM] : [DATE, LEFT, RIGHT, BOTTOM];
+        var all = thin ? null : layAll(dc);
         for (var i = 0; i < parts.size(); i++) {
             var p = parts[i];
-            var laid = lay(dc, p);
+            var laid = (all != null) ? all[p] : lay(dc, p);
             legend(dc, cx, cy, laid[0], CENTRES[p], p == BOTTOM, 0, 9999, laid[1]);
             if (!thin) {
                 aim(dc, p, laid, cx, cy, _targets);
@@ -549,9 +609,45 @@ class InscriptionView extends WatchUi.WatchFace {
                   Lib.Config.scale(data, thin ? AOD_WORD : (_big ? Lib.Config.quiet(_look) : WORD)),
                   thin ? Lib.Config.scale(accent, AOD_DATE) : accent] as Array<Number>;
         _thin = thin;
-        _legend = thin ? _aodLegendFont : _legendFont;
-        _legendEm = _w * (thin ? AOD_LEGEND_EM : (_big ? BIG_LEGEND_EM : LEGEND_EM));
-        _known = thin ? _aodWidths : _widths;
+        legendFont(thin);
+    }
+
+    // The legend's font, its em and its widths: standby's, or awake's at _step
+    private function legendFont(thin as Boolean) as Void {
+        var step = (_step < _legendFonts.size()) ? _step : 0;
+        _legend = thin ? _aodLegendFont : _legendFonts[step];
+        _legendEm = thin ? _w * AOD_LEGEND_EM : _legendEms[step];
+        _known = thin ? _aodWidths : ((step == 0) ? _widths : _floorWidths);
+    }
+
+    // Every part laid out awake, in Part's order: at the size for the wrist,
+    // or, where a side's reading then comes within SPACE of the date or the
+    // bottom round the rim (each at its shortest words), all of it at the
+    // fēnix 8's pixels, one size round the coin. The one size, and no second
+    // try, where there is only the one (the fēnix 8).
+    private function layAll(dc as Dc) as Array<Laid> {
+        _step = 0;
+        legendFont(false);
+        var laid = [lay(dc, DATE), lay(dc, BOTTOM), lay(dc, LEFT), lay(dc, RIGHT)] as Array<Laid>;
+        if (_legendFonts.size() > 1 && crowded(laid)) {
+            _step = 1;
+            legendFont(false);
+            laid = [lay(dc, DATE), lay(dc, BOTTOM), lay(dc, LEFT), lay(dc, RIGHT)] as Array<Laid>;
+        }
+        return laid;
+    }
+
+    // Whether a side's reading, as laid out, comes within SPACE degrees of
+    // the date or the bottom round the rim
+    private function crowded(laid as Array<Laid>) as Boolean {
+        var room = Math.toRadians(90.0 - SPACE) * _w * RADIUS * 2;   // two halves, along the rim
+        for (var p = LEFT; p <= RIGHT; p++) {
+            var side = laid[p][1];
+            if (side > 0.0 && (side + laid[DATE][1] > room || side + laid[BOTTOM][1] > room)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Bring the legend's bitmap up to what it should show: where it shows
@@ -584,7 +680,7 @@ class InscriptionView extends WatchUi.WatchFace {
             var b = (_canvases[1] as Graphics.BufferedBitmap).getDc();
             b.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
             b.clear();
-            _laid = [lay(dc, DATE), lay(dc, BOTTOM), lay(dc, LEFT), lay(dc, RIGHT)] as Array<Laid>;
+            _laid = layAll(dc);          // and the size it is set at (_step), kept till it is whole
             _setting = keys;
             setting = keys;
             _set = 0;
@@ -798,7 +894,7 @@ class InscriptionView extends WatchUi.WatchFace {
     // The time, centred on its ink: the hours over the minutes, solid awake
     // and outlined in standby
     private function drawTime(dc as Dc, cx as Float, cy as Float, thin as Boolean, hourColor as Number, minuteColor as Number) as Void {
-        var face = FACES[_style];
+        var face = _face;
         var em = thin ? _aodEm : _em;
         var font = thin ? _aodTimeFont : _timeFont;
         var digits = Lib.Ink.height(face, em);

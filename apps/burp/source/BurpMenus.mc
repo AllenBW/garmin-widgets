@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Background;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Timer;
@@ -520,6 +521,21 @@ class BurpAmountView extends WatchUi.View {
     private var _ml as Number = 90;
     private var _ounces as Boolean = false;
     private var _title as String = "From the bottle";
+    // made once, in onLayout (they were made again in every onUpdate,
+    // three vector fonts a step): the title sized for the wrist
+    // (Lib.Fmt.wordFont, to no more than TITLE_MOST, its line between the
+    // rim and the +, where every title fits on every screen), the amount
+    // filling its room, and the buttons' words, one size for the two, in
+    // the first of their sizes (BurpView.sizes) at which each one's black
+    // patch keeps inside its arc (Lib.Cues sets them just inside it), else
+    // the size they had before: SKIP's patch already meets its arc on the
+    // fēnix 8 at that size, and a larger SKIP runs further into it
+    static const TITLE_MOST = 0.09;
+    static const CUE_EM = 0.046;
+    static const CUE_MOST = 0.06;
+    private var _titleFont as FontType = Graphics.FONT_SMALL;
+    private var _amountFont as FontType = Graphics.FONT_NUMBER_MEDIUM;
+    private var _cueFont as FontType = Graphics.FONT_XTINY;
 
     // A feed that already has an amount (a top-up carried it on, or it is
     // put right from History) starts from it, as the total from bottles
@@ -561,6 +577,36 @@ class BurpAmountView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
+    function onLayout(dc as Dc) as Void {
+        var h = dc.getHeight();
+        _titleFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, 0.064, TITLE_MOST, Graphics.FONT_SMALL);
+        _amountFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.2).toNumber(), Graphics.FONT_NUMBER_MEDIUM);
+        var fonts = BurpView.fonts("RobotoCondensedRegular", h, CUE_EM, CUE_MOST, Graphics.FONT_XTINY);
+        for (var i = 0; i < fonts.size(); i++) {
+            _cueFont = fonts[i];
+            if (inside(dc, Lib.Cues.START, "OK", _cueFont) && inside(dc, Lib.Cues.BACK, "SKIP", _cueFont)) {
+                break;
+            }
+        }
+    }
+
+    // Whether Lib.Cues.draw's black patch round `word` keeps inside the
+    // inner edge of its arc, both as it sets them: the patch a rounded
+    // rectangle, its farthest point a corner's circle out from the middle
+    private function inside(dc as Dc, angle as Number, word as String, font as FontType) as Boolean {
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var r = ((w < h) ? w : h) / 2;
+        var radius = r - (h * ((angle > 180) ? 0.09 : 0.07)).toNumber();
+        var a = Math.toRadians(angle);
+        var size = dc.getTextDimensions(word, font);
+        var pad = (h * 0.012).toNumber() + 2;
+        var x = (radius * Math.sin(a)).toNumber().abs() + size[0] / 2;
+        var y = (radius * Math.cos(a)).toNumber().abs() + size[1] / 2 + 1 - pad;
+        var arc = r - 3 - ((h * 0.014).toNumber() + 2) / 2;
+        return Math.sqrt((x * x + y * y).toFloat()) + pad <= arc;
+    }
+
     function onUpdate(dc as Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
@@ -568,15 +614,13 @@ class BurpAmountView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
         dc.setColor(0x8A8A8A, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, (h * 0.2).toNumber(), Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.064).toNumber(), Graphics.FONT_SMALL), _title, centre);
+        dc.drawText(w / 2, (h * 0.2).toNumber(), _titleFont, _title, centre);
         dc.drawText(w / 2, (h * 0.32).toNumber(), Graphics.FONT_SMALL, "+", centre);
         dc.drawText(w / 2, (h * 0.68).toNumber(), Graphics.FONT_SMALL, "–", centre);
         dc.setColor(0xF2D9A0, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, h / 2, Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.2).toNumber(), Graphics.FONT_NUMBER_MEDIUM),
-            BurpStats.amount(_ml, _ounces), centre);
-        var label = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.046).toNumber(), Graphics.FONT_XTINY);
-        Lib.Cues.draw(dc, Lib.Cues.START, "OK", label, 0xF2F2F2, 0xF2F2F2);
-        Lib.Cues.draw(dc, Lib.Cues.BACK, "SKIP", label, 0x8A8A8A, 0x8A8A8A);
+        dc.drawText(w / 2, h / 2, _amountFont, BurpStats.amount(_ml, _ounces), centre);
+        Lib.Cues.draw(dc, Lib.Cues.START, "OK", _cueFont, 0xF2F2F2, 0xF2F2F2);
+        Lib.Cues.draw(dc, Lib.Cues.BACK, "SKIP", _cueFont, 0x8A8A8A, 0x8A8A8A);
     }
 }
 
@@ -630,14 +674,14 @@ class BurpAmountDelegate extends WatchUi.BehaviorDelegate {
             return true;
         }
         var c = evt.getCoordinates();
-        var s = System.getDeviceSettings();
-        var cue = Lib.Cues.at(c[0], c[1], s.screenWidth, s.screenHeight);
+        var h = BurpList.tall();
+        var cue = Lib.Cues.at(c[0], c[1], BurpList.screen(), h);
         if (cue == Lib.Cues.TAP_START) {
             keep();
         } else if (cue == Lib.Cues.TAP_BACK) {
             WatchUi.popView(WatchUi.SLIDE_DOWN);    // SKIP by touch too: BACK can hurt a sore thumb
         } else {
-            v.step((c[1] < s.screenHeight / 2) ? 1 : -1);
+            v.step((c[1] < h / 2) ? 1 : -1);
         }
         return true;
     }

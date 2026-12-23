@@ -62,6 +62,14 @@ module Lib {
         // had moved on from it did nothing)
         function next() as Number {
             var m = ORDER[(ORDER.indexOf(mode()) + 1) % MODES];
+            take(m);
+            changedAt = System.getTimer();
+            return m;
+        }
+
+        // The look `m` on now, as a hold or the watch's own settings menu
+        // puts it on: the phone's setting moved to it too, and taken as seen
+        function take(m as Number) as Void {
             Application.Storage.setValue(KEY, m);
             try {
                 Application.Properties.setValue(KEY, m);
@@ -69,8 +77,6 @@ module Lib {
                 // a face with no Look setting: the hold alone keeps it
             }
             Application.Storage.setValue(SEEN, m);
-            changedAt = System.getTimer();
-            return m;
         }
 
         // From onSettingsChanged: a new choice of look in the phone app wins
@@ -95,9 +101,27 @@ module Lib {
             return dayOf(today(), count);
         }
 
-        // Days since 1970 to today, the daily look's clock
+        // Days since 1970 to today's date where the wearer is, the daily
+        // look's clock, Monday 9 November 2026 being 20766 the world over.
+        // Not Time.today() / 86400: that is local midnight in UTC seconds,
+        // which east of UTC falls on the day before.
         function today() as Number {
-            return Time.today().value() / 86400;
+            var clock = System.getClockTime();
+            return dayAt(Time.now().value(), clock.hour * 3600 + clock.min * 60 + clock.sec, clock.timeZoneOffset);
+        }
+
+        // The local date as days since 1970, from the UTC seconds `utc`, the
+        // wall clock's seconds since midnight `wall` and the zone's offset
+        // `zone`: the wall clock less the UTC day's seconds is the offset
+        // give or take a whole day, and the zone says which (near enough:
+        // whether it counts summer time or not, it is a day from the others)
+        function dayAt(utc as Number, wall as Number, zone as Number) as Number {
+            var day = utc / 86400;
+            var off = wall - utc % 86400;
+            if (off - zone > 43200) {
+                return day - 1;
+            }
+            return (zone - off > 43200) ? day + 1 : day;
         }
 
         function dayOf(days as Number, count as Number) as Number {

@@ -25,6 +25,9 @@ class Plot extends Bed {
         _digits = 0.132;
         _dateY = 0.616;
         _dateEm = 0.058;
+        // the date inside the ring, about half the width (as wide as the
+        // time): a long one (a look's name) on the fēnix 8's pixels past it
+        _dateMargin = 0.225;
         _bold = true;
         _spots = 12;
     }

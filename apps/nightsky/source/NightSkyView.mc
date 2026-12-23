@@ -90,6 +90,16 @@ class NightSkyView extends WatchUi.WatchFace {
     private var _keptMinute as Number = -1;
     private var _keptEra as Number = -1;
 
+    // The words, as fractions of the screen's height as laid out for the
+    // fēnix 8, grown for the wrist on a smaller screen (Lib.Size: 35 % on
+    // 390 and 360 px, 19 % on 416) to no more than the room each has: the
+    // date under the time, kept inside the time's black backing (DATE_MOST),
+    // and the compass points' and the planets' letters (LETTER), which
+    // Labels places by the font's height, so a grown letter keeps clear too
+    private const DATE = 0.046;
+    private const DATE_MOST = 0.062;
+    private const LETTER = 0.036;
+    private const LETTER_MOST = 0.05;
     private var _dateFont as FontType = Graphics.FONT_XTINY;
     private var _labelFont as FontType = Graphics.FONT_XTINY;
     private var _labelH as Number = 16;        // its height, for where a planet's letter fits
@@ -165,8 +175,8 @@ class NightSkyView extends WatchUi.WatchFace {
         var h = dc.getHeight();
         _w = dc.getWidth();
         _h = h;
-        _dateFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.046).toNumber(), Graphics.FONT_XTINY);
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.036).toNumber(), Graphics.FONT_XTINY);
+        _dateFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, DATE, DATE_MOST, Graphics.FONT_XTINY);
+        _labelFont = Lib.Fmt.wordFont("RobotoCondensedBold", h, LETTER, LETTER_MOST, Graphics.FONT_XTINY);
         _labelH = dc.getFontHeight(_labelFont);
         _letterMinute = -1;
         _keptMinute = -1;
@@ -229,6 +239,7 @@ class NightSkyView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();     // the watch's settings, asked in the wake's first frame, answer as held
         _awake = true;
         _woke = true;
         _log.wake();

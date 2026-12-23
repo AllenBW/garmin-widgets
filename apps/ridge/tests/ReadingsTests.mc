@@ -47,6 +47,34 @@ module RidgeProTest {
         RidgeTest.settle(v, dc);
     }
 
+    // A reading drawn whole: at its full size on the fēnix 8 and wider
+    // screens; on a smaller one, where words grow (Lib.Size) and are then
+    // fitted to their room, at a smaller size too
+    function whole(form as Number, w as Number) as Boolean {
+        return form == Lib.Readings.FULL || (w < 454 && form == Lib.Readings.SMALL);
+    }
+
+    // A reading that keeps its word, as the widest do on the fēnix 8, and on
+    // every screen: one too wide for its room even at the fēnix 8's pixels
+    // takes the sizes it had before words were sized for the wrist, where it
+    // kept its word, so a word that showed then is never dropped now
+    function kept(form as Number, w as Number) as Boolean {
+        return form == Lib.Readings.FULL || form == Lib.Readings.SMALL;
+    }
+
+    // The em a set-out reading is in, px
+    function emOf(i as Number) as Float {
+        var p = Lib.Readings._placed[i];
+        return (p != null) ? (p as Array)[13] as Float : 0.0;
+    }
+
+    // The larger em of the row's two as set out
+    function rowEm() as Float {
+        var a = emOf(0);
+        var b = emOf(1);
+        return (a > b) ? a : b;
+    }
+
     // Half the screen's chord at y px, the circle's edge from the middle
     function half(w as Number, y as Float) as Float {
         var r = w / 2.0;
@@ -94,7 +122,7 @@ function testRidgeProDrawsReadingsInEveryState(logger as Logger) as Boolean {
                 var where = "pass " + pass + " look " + l + " state " + i;
                 for (var k = 0; k < 2; k++) {
                     if (awake) {
-                        Test.assertMessage(Lib.Readings.forms[k] == Lib.Readings.FULL, where + ": reading " + k + " drawn whole");
+                        Test.assertMessage(RidgeProTest.whole(Lib.Readings.forms[k], w), where + ": reading " + k + " drawn whole");
                         Test.assertMessage(Lib.Readings.lefts[k] > 0 && Lib.Readings.rights[k] < w, where + ": reading " + k + " on the screen");
                     } else {
                         Test.assertMessage(Lib.Readings.forms[k] == Lib.Readings.NONE && Lib.Readings.lefts[k] == -1, where + ": no readings in standby");
@@ -108,7 +136,7 @@ function testRidgeProDrawsReadingsInEveryState(logger as Logger) as Boolean {
                 } else if (pass == 0) {
                     Test.assertMessage(bottom == (label ? Lib.Readings.OWN : Lib.Readings.NONE), where + ": the Sun's line is Ridge's own label");
                 } else {
-                    Test.assertMessage(bottom == Lib.Readings.FULL && Lib.Readings.lefts[Lib.Readings.LINE] > 0, where + ": the bottom line's reading drawn");
+                    Test.assertMessage(RidgeProTest.whole(bottom, w) && Lib.Readings.lefts[Lib.Readings.LINE] > 0, where + ": the bottom line's reading drawn");
                 }
             }
         }
@@ -154,13 +182,15 @@ function testRidgeProWidestReadingsFit(logger as Logger) as Boolean {
         [13, 3, 16, RidgeProTest.three(["16:48", "", null, null, -1] as Lib.Slots.Reading, RidgeProTest.reading("3846", ""), RidgeProTest.reading("1013", "HPA"))],
         [23, 22, 4, RidgeProTest.three(RidgeProTest.reading("100", ""), RidgeProTest.reading("100", ""), RidgeProTest.reading("142", ""))]
     ] as Array<Array>;
-    var rowEdge = Lib.Readings.EM * w * 0.73 / 2.0;       // half the capitals' height
-    var lineEdge = view.labelEm * 0.73 / 2.0;
     for (var p = 0; p < sets.size(); p++) {
         var t = sets[p];
         Lib.Readings.fix([t[0], t[1], t[2]] as Array<Number>, t[3] as Array<Lib.Slots.Reading>);
         view.invalidate();
         RidgeProTest.at(view, dc, true);
+        // half the capitals' height at the size each line is set in (grown
+        // on a smaller screen, or as it was before where it is too wide)
+        var rowEdge = RidgeProTest.rowEm() * 0.73 / 2.0;
+        var lineEdge = RidgeProTest.emOf(Lib.Readings.LINE) * 0.73 / 2.0;
         var reach = RidgeProTest.half(w, Lib.Readings._rowNow + rowEdge);
         var lineReach = RidgeProTest.half(w, (Lib.Readings.LINE_Y * w) + lineEdge);
         logger.debug(w + " px, set " + p + ": " + Lib.Readings.lefts[0] + ".." + Lib.Readings.rights[0] + " and " + Lib.Readings.lefts[1] + ".." + Lib.Readings.rights[1]
@@ -168,13 +198,33 @@ function testRidgeProWidestReadingsFit(logger as Logger) as Boolean {
                      + " in " + (w / 2 - lineReach).toNumber() + ".." + (w / 2 + lineReach).toNumber()
                      + " (forms " + Lib.Readings.forms[0] + ", " + Lib.Readings.forms[1] + ", " + Lib.Readings.forms[2] + ")");
         for (var k = 0; k < 3; k++) {
-            Test.assertMessage(Lib.Readings.forms[k] == Lib.Readings.FULL || Lib.Readings.forms[k] == Lib.Readings.SMALL, "set " + p + ": reading " + k + " keeps its word");
+            Test.assertMessage(RidgeProTest.kept(Lib.Readings.forms[k], w), "set " + p + ": reading " + k + " keeps its word");
         }
         for (var k = 0; k < 2; k++) {
             Test.assertMessage(Lib.Readings.rights[k] - Lib.Readings.lefts[k] <= Lib.Readings.ROOM * w + 1, "set " + p + ": reading " + k + " in its room");
         }
-        Test.assertMessage(Lib.Readings.lefts[0] >= w / 2 - reach + 0.01 * w, "set " + p + ": the left one inside the bezel");
-        Test.assertMessage(Lib.Readings.rights[1] <= w / 2 + reach - 0.01 * w, "set " + p + ": the right one inside the bezel");
+        // The row's ends inside the bezel at the capitals' foot. As laid out
+        // for the fēnix 8 nothing holds the pair but each reading's own room
+        // (two that filled theirs would be wider than the screen there), and
+        // these sets stand a hundredth of the width inside it, as they always
+        // have. Grown, the pair is held to the round screen at its foot
+        // (across): Lib.Size.chord there less LINE_MARGIN a side, in whole
+        // pixels as chord takes them, the foot and the margin each rounded
+        // down (248 px on 390, where the figures unrounded come to 245),
+        // and its left end is set on a whole pixel. So a grown pair is
+        // within a pixel of that room about the middle, and a pixel or more
+        // inside the bezel itself, but a hundredth of the width is no rule
+        // of its fit: on 390 px "100 BODY" and "100 STRESS", 247 px in that
+        // 248, stand 3 and 4 px inside the bezel, where a hundredth is 3.9.
+        var across = Lib.Readings.across(Lib.Readings._rowNow, RidgeProTest.rowEm());
+        var held = across < 2.0 * w;
+        var inside = held ? 1.0 : 0.01 * w;
+        Test.assertMessage(Lib.Readings.lefts[0] >= w / 2 - reach + inside, "set " + p + ": the left one inside the bezel");
+        Test.assertMessage(Lib.Readings.rights[1] <= w / 2 + reach - inside, "set " + p + ": the right one inside the bezel");
+        if (held) {
+            Test.assertMessage(Lib.Readings.lefts[0] >= w / 2.0 - across / 2.0 - 1 && Lib.Readings.rights[1] <= w / 2.0 + across / 2.0 + 1,
+                               "set " + p + ": the pair in the round screen's room at its foot, about the middle");
+        }
         Test.assertMessage(Lib.Readings.lefts[1] - Lib.Readings.rights[0] >= 0.03 * w, "set " + p + ": apart");
         Test.assertMessage(Lib.Readings.lefts[2] >= w / 2 - lineReach + 0.01 * w && Lib.Readings.rights[2] <= w / 2 + lineReach - 0.01 * w,
                            "set " + p + ": the bottom line inside the bezel");
@@ -183,13 +233,98 @@ function testRidgeProWidestReadingsFit(logger as Logger) as Boolean {
     Lib.Readings.fix([15, 18, 2] as Array<Number>, RidgeProTest.three(RidgeProTest.reading("29032", "FT"), RidgeProTest.reading("148", ""), RidgeProTest.reading("11873", "")));
     view.invalidate();
     RidgeProTest.at(view, dc, true);
-    Test.assertMessage(Lib.Readings.forms[0] == Lib.Readings.FULL && Lib.Readings.forms[1] == Lib.Readings.FULL && Lib.Readings.forms[2] == Lib.Readings.FULL,
+    Test.assertMessage(RidgeProTest.whole(Lib.Readings.forms[0], w) && RidgeProTest.whole(Lib.Readings.forms[1], w) && RidgeProTest.whole(Lib.Readings.forms[2], w),
                        "29,032 FT and 148 BPM, and 11,873 STEPS on the bottom line, whole");
     Test.assertMessage((Lib.Readings.words(Lib.Slots.ALTITUDE, RidgeProTest.reading("29032", "FT"))[0] as String).equals("29,032"), "thousands marked");
     Test.assertMessage((Lib.Readings.words(Lib.Slots.HEART, RidgeProTest.reading("148", ""))[1] as String).equals("BPM"), "a heart rate's word");
     Test.assertMessage((Lib.Readings.words(Lib.Slots.SUN, ["16:48", "", null, null, -1] as Lib.Slots.Reading)[0] as String).equals(""), "the Sun: no word, its icon");
     Test.assertMessage((Lib.Readings.words(Lib.Slots.CALENDAR, RidgeProTest.reading("14:30", ""))[0] as String).equals("NEXT"), "the calendar's word first");
     Test.assertMessage(Lib.Readings.group("30.04").equals("30.04") && Lib.Readings.group("999").equals("999") && Lib.Readings.group("--").equals("--"), "only whole thousands grouped");
+    view.release();
+    return true;
+}
+
+// Grown on a smaller screen, the row's two are fitted to the round screen at
+// the foot of the larger a step smaller at a time, the larger first, down to
+// the sizes they had before words were sized for the wrist, where nothing but
+// each one's room held them, so a word is dropped only where it was then:
+// where it was too wide for its room at EM_SMALL of the screen. The Sun's
+// icon is counted in its room; and with a reading on the line, the row's
+// commas (0.18 em under its baseline, which is 0.3555 em under its digits'
+// middle) clear the line's capitals (0.3555 em over its middle)
+(:test)
+function testRidgeProPairKeepsWords(logger as Logger) as Boolean {
+    var dc = RidgeTest.screen();
+    var view = RidgeProTest.view(dc);
+    var w = dc.getWidth();
+    var clear = (Lib.Readings.LINE_Y - Lib.Readings.ROW_Y) * w - 0.5355 * Lib.Readings._tightEm - 0.3555 * view.labelEm;
+    Test.assertMessage(clear >= 2.0, "the row's commas clear the line under it: " + clear + " px");
+    // [left, right]: types and readings, the steps on the bottom line
+    var pairs = [
+        [18, 2, RidgeProTest.reading("148", ""), RidgeProTest.reading("8412", "")],
+        [15, 18, RidgeProTest.reading("29032", "FT"), RidgeProTest.reading("72", "")],
+        [23, 22, RidgeProTest.reading("100", ""), RidgeProTest.reading("28", "")],
+        [13, 3, ["16:48", "", null, null, -1] as Lib.Slots.Reading, RidgeProTest.reading("3846", "")]
+    ] as Array<Array>;
+    for (var p = 0; p < pairs.size(); p++) {
+        var t = pairs[p];
+        Lib.Readings.fix([t[0], t[1], RidgeProTest.STEPS] as Array<Number>,
+                         RidgeProTest.three(t[2] as Lib.Slots.Reading, t[3] as Lib.Slots.Reading, RidgeProTest.reading("11873", "")));
+        view.invalidate();
+        RidgeProTest.at(view, dc, true);
+        var y = Lib.Readings._rowNow;
+        var across = Lib.Readings.across(y, RidgeProTest.rowEm());
+        var room = Lib.Readings.ROOM * w;
+        var before = [false, false] as Array<Boolean>;   // each kept its word before: at EM_SMALL of the screen, in its room
+        for (var k = 0; k < 2; k++) {
+            before[k] = (Lib.Readings.place(dc, k, 0.5, y, room, room, Lib.Readings.sized(4, false), Lib.Readings.size(4, false))[1] as Number) != Lib.Readings.BARE;
+        }
+        logger.debug(w + " px, pair " + p + ": forms " + Lib.Readings.forms[0] + ", " + Lib.Readings.forms[1] + " at " + RidgeProTest.emOf(0) + " and "
+                     + RidgeProTest.emOf(1) + " px; " + Lib.Readings.lefts[0] + ".." + Lib.Readings.rights[1] + " in " + across.toNumber()
+                     + "; their words kept before: " + before[0] + " and " + before[1]);
+        for (var k = 0; k < 2; k++) {
+            Test.assertMessage(!before[k] || Lib.Readings.forms[k] != Lib.Readings.BARE, "pair " + p + ": reading " + k + " keeps its word, as it did");
+        }
+        Test.assertMessage(Lib.Readings.rights[1] - Lib.Readings.lefts[0] <= across + 1, "pair " + p + ": inside the round screen at its foot, grown");
+    }
+    view.release();
+    return true;
+}
+
+// Each reading too wide for its room even at the fēnix 8's pixels keeps its
+// word at the sizes it had before words were sized for the wrist, and is bare
+// only where it was then: in less room than its word took at EM_SMALL of the
+// screen. In the row and on the bottom line; on the fēnix 8 at the default
+// text size those sizes are its own, so nothing there changes
+(:test)
+function testRidgeProWordKeptAtItsSizeBefore(logger as Logger) as Boolean {
+    var dc = RidgeTest.screen();
+    var view = RidgeProTest.view(dc);
+    var w = dc.getWidth();
+    Lib.Readings.fix([15, 18, RidgeProTest.STEPS] as Array<Number>,
+                     RidgeProTest.three(RidgeProTest.reading("29032", "FT"), RidgeProTest.reading("148", ""), RidgeProTest.reading("11873", "")));
+    view.invalidate();
+    RidgeProTest.at(view, dc, true);
+    for (var i = 0; i < 3; i++) {
+        var line = i == Lib.Readings.LINE;
+        var y = line ? Lib.Readings.LINE_Y * w : Lib.Readings._rowNow;
+        var font = line ? Lib.Readings._lineFont : Lib.Readings._tight;
+        var em = line ? Lib.Readings._lineEm : Lib.Readings._tightEm;
+        // its width with its word at EM_SMALL of the screen, as it was set then
+        var then = Lib.Readings.place(dc, i, 0.5, y, 10000.0, 10000.0, Lib.Readings.sized(4, line), Lib.Readings.size(4, line))[7] as Number;
+        var p = Lib.Readings.place(dc, i, 0.5, y, then.toFloat(), then.toFloat(), font, em);
+        var form = p[1] as Number;
+        logger.debug(w + " px, reading " + i + ": " + then + " px at EM_SMALL; in that room form " + form + " at " + (p[13] as Float) + " px");
+        Test.assertMessage(form != Lib.Readings.BARE && (p[7] as Number) <= then, "reading " + i + ": its word kept in the room it took then");
+        // with less room now than then (a reading held to the round screen
+        // at its grown foot), its word still kept at a size it had then
+        p = Lib.Readings.place(dc, i, 0.5, y, (then - 1).toFloat(), then.toFloat(), font, em);
+        Test.assertMessage((p[1] as Number) != Lib.Readings.BARE && (p[7] as Number) <= then, "reading " + i + ": its word kept in the room it had then, with less now");
+        if (Lib.Readings._smallEm >= Lib.Readings.size(4, line)) {   // grown, or as it was (a smaller text size makes all of them less)
+            p = Lib.Readings.place(dc, i, 0.5, y, (then - 1).toFloat(), (then - 1).toFloat(), font, em);
+            Test.assertMessage((p[1] as Number) == Lib.Readings.BARE, "reading " + i + ": bare in less, as then");
+        }
+    }
     view.release();
     return true;
 }

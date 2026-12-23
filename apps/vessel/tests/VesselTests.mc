@@ -270,6 +270,7 @@ function testPhoneSettings(logger as Logger) as Boolean {
 function testLooks(logger as Logger) as Boolean {
     Application.Storage.deleteValue(Lib.Look.KEY);
     Application.Storage.deleteValue(Lib.Look.SEEN);
+    Application.Properties.setValue("Look", Lib.Look.YOURS);   // the phone's too, which a hold or the menu moves and the simulator keeps between runs
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "your settings to begin with");
     Test.assertMessage(!Lib.Look.shown(), "no name yet");
     Test.assertEqualMessage(Lib.Look.next(), Lib.Look.BRIGHT, "a hold: high visibility");
@@ -349,6 +350,8 @@ function testVesselWatchMenu(logger as Logger) as Boolean {
     Test.assertEqualMessage(entries[2][3].size(), Lib.Config.ACCENTS.size(), "every accent offered");
     Test.assertEqualMessage(entries[3][3].size(), Lib.Config.DATA.size(), "every data colour");
     var look = Application.Storage.getValue(Lib.Look.KEY);
+    var phone = Application.Properties.getValue(Lib.Look.KEY);    // a look chosen in the menu moves the phone's Look too: put it back
+    var seen = Application.Storage.getValue(Lib.Look.SEEN);
     var source = Application.Storage.getValue(Lib.Config.SOURCE);
     Lib.WatchMenu.choose(entries[2], 5);
     Test.assertEqualMessage(Lib.WatchMenu.current(entries[2]), 5, "the choice is where the setting stands");
@@ -365,12 +368,22 @@ function testVesselWatchMenu(logger as Logger) as Boolean {
     Lib.WatchMenu.choose(bedside, 0);
     Lib.WatchMenu.choose(entries[0], 4);              // the fifth look in the order: low light
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the look chosen as a hold chooses it");
+    Test.assertEqualMessage(Application.Properties.getValue(Lib.Look.KEY), Lib.Look.LOW, "and the phone's setting with it");
+    Test.assertMessage(Lib.Look.LOW.equals(Application.Storage.getValue(Lib.Look.SEEN)), "taken as seen");
     Application.Properties.setValue("Accent", 0);
     Application.Properties.setValue("Reading1", 8);
     if (look instanceof Number) {
         Application.Storage.setValue(Lib.Look.KEY, look);
     } else {
         Application.Storage.deleteValue(Lib.Look.KEY);
+    }
+    if (phone instanceof Number) {
+        Application.Properties.setValue(Lib.Look.KEY, phone);
+    }
+    if (seen instanceof Number) {
+        Application.Storage.setValue(Lib.Look.SEEN, seen);
+    } else {
+        Application.Storage.deleteValue(Lib.Look.SEEN);
     }
     if (source instanceof String) {
         Application.Storage.setValue(Lib.Config.SOURCE, source);
@@ -423,5 +436,36 @@ function testStepsAsDistance(logger as Logger) as Boolean {
     Test.assertMessage(!Lib.Slots.distance, "back to the steps with the settings");
     view.onUpdate(dc);
     Application.Properties.setValue("Reading1", Complications.COMPLICATION_TYPE_CURRENT_WEATHER as Number);
+    return true;
+}
+
+// Lib.Ink's word fonts (Lib.Size): grown on a smaller AMOLED screen, never
+// past their room, and floored at the fēnix 8's pixels
+(:test)
+function testInkWordFonts(logger as Logger) as Boolean {
+    var s = System.getDeviceSettings();
+    var h = s.screenHeight;
+    var face = Lib.Ink.CONDENSED_BOLD;
+    var em = 0.036 * h;                       // a label's em as laid out for the fēnix 8, at this screen
+    var plain = Graphics.getFontHeight(Lib.Ink.font(face, em, Graphics.FONT_XTINY));
+    var grown = Graphics.getFontHeight(Lib.Ink.wordFont(face, h, em, 0.08 * h, Graphics.FONT_XTINY));
+    var floor = Graphics.getFontHeight(Lib.Ink.wordFloor(face, h, em, 0.08 * h, Graphics.FONT_XTINY));
+    var standby = Graphics.getFontHeight(Lib.Ink.standbyFont(face, em, Graphics.FONT_XTINY));
+    Test.assertMessage(floor <= grown, "the floor is never more than the word");
+    Test.assertEqualMessage(standby, plain, "standby keeps the plain em");
+    var scale = Lib.Device.textScale();
+    if (Lib.Size.grow(h) >= 1.0) {
+        Test.assertMessage(grown >= plain, "grown is no smaller than the fraction");
+    }
+    if (h < 454 && scale >= 1.0) {
+        Test.assertMessage(floor > plain, "on a smaller screen the floor is the fēnix 8's pixels, more than the fraction");
+        Test.assertMessage(grown >= floor, "and the grown word is at least the floor");
+    } else if (h >= 454 && (scale - 1.0).abs() < 0.005) {
+        Test.assertMessage(grown == plain && floor == plain, "the fēnix 8 unchanged at the default text size");
+    }
+    var held = Graphics.getFontHeight(Lib.Ink.wordFont(face, h, em, em, Graphics.FONT_XTINY));
+    Test.assertMessage(held <= plain + 1, "held to its room");
+    var heldFloor = Graphics.getFontHeight(Lib.Ink.wordFloor(face, h, em, em, Graphics.FONT_XTINY));
+    Test.assertMessage(heldFloor <= held, "and the floor with it");
     return true;
 }

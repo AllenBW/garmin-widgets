@@ -1,8 +1,10 @@
 import Toybox.Application;
+import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Test;
+import Toybox.Time;
 import Toybox.WatchUi;
 
 // Ridge's tests: every state drawn on every look, and the face's own
@@ -463,7 +465,8 @@ function testRidgeWords(logger as Logger) as Boolean {
     if (here != null && count != null && peak != null) {
         var hb = here[3] as Array<Float>;
         var cb = count[4] as Array<Float>;
-        logger.debug("10:37: height " + hb.toString() + ", count " + cb.toString() + ", the high point at " + (peak[1] as Number) + ", " + (peak[2] as Numeric));
+        logger.debug("10:37: height " + hb.toString() + ", count " + cb.toString() + ", the high point at " + (peak[1] as Number) + ", " + (peak[2] as Numeric)
+                     + " in " + (peak[4] as Float) + " px");
         Test.assertMessage(hb[1] > Scene.HORIZON * w && hb[2] < w, "your height stays in the land and on the screen");
         Test.assertMessage(cb[0] > w / 2 && cb[2] < w && cb[3] < Scene.HORIZON * w, "it sets on the right, facing south: the count in the sky there");
         Test.assertMessage((peak[2] as Numeric) > 0.65 * w && (peak[2] as Numeric) < Lib.Readings.ROW_Y * w, "the high point on the mountain, above the readings");
@@ -741,13 +744,15 @@ function testDeviceAndPlaceKept(logger as Logger) as Boolean {
     var kept = Application.Storage.getValue(Lib.Device.QUICK) as Array;
     Test.assertMessage(kept != null && kept.size() == Lib.Device.FLAGS && (kept[0] as Boolean) == real.is24Hour, "and kept");
     // a start: the kept ones answer, the watch is not asked
-    Application.Storage.setValue(Lib.Device.QUICK, [!real.is24Hour, true, false, false, true] as Array<Application.Storage.ValueType>);
+    Application.Storage.setValue(Lib.Device.QUICK, [!real.is24Hour, true, false, false, true, 125] as Array<Application.Storage.ValueType>);
     Lib.Device._held = null;
     Lib.Device._kept = null;
     Lib.Device._keptSince = -1;
     asked = Lib.Device.asked;
     Test.assertMessage(Lib.Device.flag(Lib.Device.IS24) == !real.is24Hour && Lib.Device.flag(Lib.Device.BURN_IN) && Lib.Device.asked == asked,
                        "a start answers as kept");
+    var scale = Lib.Device.textScale();
+    Test.assertMessage(scale > 1.249 && scale < 1.251 && Lib.Device.asked == asked, "the wearer's text size as kept, not asked");
     var quick = Lib.Device.quick();
     Test.assertMessage(quick != null && ((quick as Array)[1] as Boolean), "the face's two");
     // KEEP ms on: asked, and kept anew
@@ -755,6 +760,11 @@ function testDeviceAndPlaceKept(logger as Logger) as Boolean {
     Test.assertMessage(Lib.Device.flag(Lib.Device.IS24) == real.is24Hour && Lib.Device.asked == asked + 1, "then asked");
     kept = Application.Storage.getValue(Lib.Device.QUICK) as Array;
     Test.assertMessage((kept[0] as Boolean) == real.is24Hour, "and kept anew");
+    Test.assertMessage(kept.size() == Lib.Device.FLAGS, "the text size kept with them");
+    var keptScale = kept[kept.size() - 1];
+    Test.assertMessage((keptScale instanceof Number) ? true : false, "as hundredths");
+    var now = Lib.Device.textScale();
+    Test.assertMessage(now > 0.0 && (now - Lib.Device.scaleOf(real)).abs() < 0.001, "asked: the watch's own text size");
     Application.Storage.deleteValue(Lib.Device.QUICK);
     Lib.Device._held = null;
     Lib.Device._kept = null;
@@ -764,6 +774,7 @@ function testDeviceAndPlaceKept(logger as Logger) as Boolean {
     Application.Storage.deleteValue(Lib.Location.KEY);
     Application.Storage.setValue(Lib.Location.LAT_KEY, 39.1);
     Application.Storage.setValue(Lib.Location.LON_KEY, -77.6);
+    Lib.Location._kept = null;                         // as a start finds it: nothing kept in this run
     var where = Lib.Location.saved();
     Test.assertMessage(where != null && (where[0] - 39.1).abs() < 0.001 && (where[1] + 77.6).abs() < 0.001, "the old two keys read");
     Lib.Location.remember([51.5, -0.1] as [Float, Float]);
@@ -773,5 +784,222 @@ function testDeviceAndPlaceKept(logger as Logger) as Boolean {
     Application.Storage.deleteValue(Lib.Location.KEY);
     Application.Storage.deleteValue(Lib.Location.LAT_KEY);
     Application.Storage.deleteValue(Lib.Location.LON_KEY);
+    Lib.Location._kept = null;
+    return true;
+}
+
+// A wake's first frame takes the watch's settings as held, however old,
+// not asked again (170 ms and more after a pause): the face tells Lib.Device
+// it woke, first thing in onExitSleep
+(:test)
+function testRidgeWakeAsksNothing(logger as Logger) as Boolean {
+    var view = new RidgeView();
+    Lib.Device.settings();
+    Lib.Device._at = System.getTimer() - Lib.Device.KEEP - 1;   // held, but long ago
+    Lib.Device._woke = null;
+    var asked = Lib.Device.asked;
+    view.onExitSleep();
+    Lib.Device.settings();
+    Test.assertMessage(Lib.Device.asked == asked, "the wake's first frame asked the watch for its settings");
+    Lib.Device._woke = null;                                    // no wake left for the tests after it
+    return true;
+}
+
+// Lib.Location keeps the place it last saved or read: a call that finds the
+// place where it was reads no Storage (5 ms a read on the fēnix 8, once a
+// minute per face, in standby too), the first in a run reads it once, and a
+// move of about 5 km from the saved place is saved. Storage is changed
+// behind its back here to show what was read: a read would see it.
+(:test)
+function testPlaceKept(logger as Logger) as Boolean {
+    Application.Storage.deleteValue(Lib.Location.KEY);
+    Application.Storage.deleteValue(Lib.Location.LAT_KEY);
+    Application.Storage.deleteValue(Lib.Location.LON_KEY);
+    Lib.Location._kept = null;
+    // nothing saved: the first place is saved, and kept
+    Lib.Location.remember([51.5, -0.1] as [Float, Float]);
+    var record = Application.Storage.getValue(Lib.Location.KEY) as Array?;
+    Test.assertMessage(record != null && ((record[0] as Float) - 51.5).abs() < 0.001, "the first place saved");
+    var kept = Lib.Location._kept;
+    Test.assertMessage(kept != null && (kept[0] - 51.5).abs() < 0.001 && (kept[1] + 0.1).abs() < 0.001, "and kept");
+    // the same place again: Storage not read (the record taken away is not
+    // seen, so nothing is written back)
+    Application.Storage.deleteValue(Lib.Location.KEY);
+    Lib.Location.remember([51.52, -0.11] as [Float, Float]);
+    Test.assertMessage(Application.Storage.getValue(Lib.Location.KEY) == null, "the same place: no read, no write");
+    var where = Lib.Location.saved();
+    Test.assertMessage(where != null && (where[0] - 51.5).abs() < 0.001, "saved() answers from what is kept");
+    // a drift is measured from the saved place, not the last seen
+    Lib.Location.remember([51.54, -0.1] as [Float, Float]);
+    Test.assertMessage(Application.Storage.getValue(Lib.Location.KEY) == null, "4 km on from the saved place: still the same");
+    // moved: saved, and the new place kept
+    Lib.Location.remember([48.85, 2.35] as [Float, Float]);
+    record = Application.Storage.getValue(Lib.Location.KEY) as Array?;
+    Test.assertMessage(record != null && ((record[0] as Float) - 48.85).abs() < 0.001 && ((record[1] as Float) - 2.35).abs() < 0.001,
+                       "moved: saved");
+    kept = Lib.Location._kept;
+    Test.assertMessage(kept != null && (kept[0] - 48.85).abs() < 0.001, "and kept");
+    // a start (nothing kept in the run): the record read once, then kept
+    Application.Storage.setValue(Lib.Location.KEY, [39.1, -77.6] as Array<Application.Storage.ValueType>);
+    Lib.Location._kept = null;
+    Lib.Location.remember([39.12, -77.61] as [Float, Float]);
+    record = Application.Storage.getValue(Lib.Location.KEY) as Array?;
+    Test.assertMessage(record != null && ((record[0] as Float) - 39.1).abs() < 0.001, "a start: the saved place read, the same place not written");
+    kept = Lib.Location._kept;
+    Test.assertMessage(kept != null && (kept[0] - 39.1).abs() < 0.001, "the record read is kept");
+    Application.Storage.deleteValue(Lib.Location.KEY);
+    Lib.Location.remember([39.12, -77.61] as [Float, Float]);
+    Test.assertMessage(Application.Storage.getValue(Lib.Location.KEY) == null, "and not read again");
+    // saved() at a start reads the record once and keeps it too
+    Application.Storage.setValue(Lib.Location.KEY, [35.7, 139.7] as Array<Application.Storage.ValueType>);
+    Lib.Location._kept = null;
+    where = Lib.Location.saved();
+    Test.assertMessage(where != null && (where[0] - 35.7).abs() < 0.001 && Lib.Location._kept != null, "saved() at a start: read and kept");
+    Application.Storage.deleteValue(Lib.Location.KEY);
+    Lib.Location._kept = null;
+    return true;
+}
+
+// Lib.Slots asks the activity monitor once for the slots read together
+// (2.7 ms an asking on the fēnix 8, six slots on some faces): kept
+// MONITOR_KEEP ms, then asked afresh; the resting rate and the heart rate
+// zones kept PROFILE_EVERY ms
+(:test)
+function testSlotsAskOnce(logger as Logger) as Boolean {
+    Lib.Slots._monitor = null;
+    var first = Lib.Slots.monitor();
+    var at = Lib.Slots._monitorAt;
+    Test.assertMessage(Lib.Slots.monitor() == first && Lib.Slots._monitorAt == at, "read again at once: the same, not asked");
+    Lib.Slots._monitorAt = System.getTimer() - Lib.Slots.MONITOR_KEEP - 1;
+    Lib.Slots.monitor();
+    Test.assertMessage(System.getTimer() - Lib.Slots._monitorAt <= Lib.Slots.MONITOR_KEEP, "then asked afresh");
+    var steps = Lib.Slots.read(Lib.Slots.STEPS, new Complications.Id(Complications.COMPLICATION_TYPE_STEPS));
+    Test.assertMessage(steps[0].length() > 0, "the steps: a value or dashes");
+    // the profile: asked once, then as kept
+    Lib.Slots._profileAt = null;
+    Lib.Slots.heartFraction(120);
+    var asked = Lib.Slots._profileAt;
+    Test.assertMessage(asked != null, "the profile asked");
+    Lib.Slots._resting = 60;
+    Lib.Slots._most = 180;
+    var f = Lib.Slots.heartFraction(120);
+    Test.assertMessage(f != null && (f - 0.5).abs() < 0.001 && Lib.Slots._profileAt == asked, "then as kept, not asked");
+    Lib.Slots._profileAt = null;
+    Lib.Slots._monitor = null;
+    return true;
+}
+
+// Wheelchair mode: the steps and their goal are zeroes and the pushes hold
+// the day's count, which a Steps slot then shows. Recovery on a watch with
+// no field for it (the Venu 3): the complication's minutes as hours,
+// rounded up
+(:test)
+function testSlotsPushesAndRecovery(logger as Logger) as Boolean {
+    Test.assertMessage(Lib.Slots.wheeled(0, 0, 1200, 3000), "steps and goal zeroes, pushes counted: the pushes");
+    Test.assertMessage(Lib.Slots.wheeled(0, 0, 0, 3000), "the morning: no push yet, their goal set");
+    Test.assertMessage(!Lib.Slots.wheeled(0, 0, 0, 0) && !Lib.Slots.wheeled(0, 0, null, null) && !Lib.Slots.wheeled(null, null, null, null),
+                       "nothing counted: the steps");
+    Test.assertMessage(!Lib.Slots.wheeled(4200, 7500, null, null) && !Lib.Slots.wheeled(0, 7500, 10, 3000),
+                       "a step goal: the steps");
+    Test.assertMessage(Lib.Slots.hoursOf(null) == null && Lib.Slots.hoursOf(0) == 0 && Lib.Slots.hoursOf(-5) == 0, "none, recovered");
+    Test.assertMessage(Lib.Slots.hoursOf(1) == 1 && Lib.Slots.hoursOf(60) == 1 && Lib.Slots.hoursOf(61) == 2 && Lib.Slots.hoursOf(36 * 60) == 36,
+                       "minutes to hours, rounded up");
+    var r = Lib.Slots.read(Lib.Slots.RECOVERY, new Complications.Id(Complications.COMPLICATION_TYPE_RECOVERY_TIME));
+    Test.assertMessage(r[0].length() > 0 && (r[0].equals("--") ? r[1].equals("") : r[1].equals("H")), "recovery: hours, or dashes");
+    return true;
+}
+
+// Another app's reading, or a Garmin one with no kind of its own, in the
+// watch's units: a value given with one of Complications' units (metres,
+// metres a second, degrees Celsius, grams) converted to the settings, and
+// Garmin's weekly distances (metres), race predictions (seconds) and race
+// paces (metres a second) the same; a unit given as text, as it comes
+(:test)
+function testSlotsConverted(logger as Logger) as Boolean {
+    var metric = Lib.Device.flag(Lib.Device.DISTANCE_METRIC);
+    var feet = Lib.Device.flag(Lib.Device.FEET);
+    var app = Complications.COMPLICATION_TYPE_INVALID;   // another app's
+    var r = Lib.Slots.converted(Complications.COMPLICATION_TYPE_WEEKLY_RUN_DISTANCE, null, 23456.0);
+    Test.assertMessage(r != null && r[0].equals(Lib.Fmt.distanceValue(2345600)) && r[1].equals(metric ? "KM" : "MI"), "the weekly distance: " + r);
+    r = Lib.Slots.converted(Complications.COMPLICATION_TYPE_RACE_PREDICTOR_5K, null, 1534);
+    Test.assertMessage(r != null && r[0].equals("25:34") && r[1].equals(""), "5K predicted: 25:34, " + r);
+    r = Lib.Slots.converted(Complications.COMPLICATION_TYPE_RACE_PREDICTOR_MARATHON, null, 13512);
+    Test.assertMessage(r != null && r[0].equals("3:45:12"), "the marathon: 3:45:12, " + r);
+    r = Lib.Slots.converted(Complications.COMPLICATION_TYPE_RACE_PACE_PREDICTOR_5K, null, 3.3);
+    Test.assertMessage(r != null && r[0].equals(metric ? "5:03" : "8:08"), "the 5K pace a kilometre or a mile: " + r);
+    r = Lib.Slots.converted(Complications.COMPLICATION_TYPE_RACE_PACE_PREDICTOR_5K, null, 0.0);
+    Test.assertMessage(r != null && r[0].equals("--"), "no pace: dashes");
+    r = Lib.Slots.converted(app, Complications.UNIT_TEMPERATURE, 20.0);
+    Test.assertMessage(r != null && r[0].equals(Lib.Fmt.temperatureValue(20.0) + "°"), "a temperature in the watch's unit: " + r);
+    r = Lib.Slots.converted(app, Complications.UNIT_ELEVATION, 100.0);
+    Test.assertMessage(r != null && r[0].equals(feet ? "328" : "100") && r[1].equals(feet ? "FT" : "M"), "an elevation: " + r);
+    r = Lib.Slots.converted(app, Complications.UNIT_SPEED, 10.0);
+    Test.assertMessage(r != null && r[0].equals(metric ? "36.0" : "22.4") && r[1].equals(metric ? "KM/H" : "MPH"), "a speed: " + r);
+    r = Lib.Slots.converted(app, Complications.UNIT_DISTANCE, 1609.344);
+    Test.assertMessage(r != null && r[0].equals(Lib.Fmt.distanceValue(160934)), "a distance: " + r);
+    Test.assertMessage(Lib.Slots.converted(app, "mg", 5.5) == null && Lib.Slots.converted(app, null, 42) == null
+                       && Lib.Slots.converted(app, Complications.UNIT_INVALID, 3) == null, "as it comes");
+    Test.assertMessage(Lib.Slots.converted(Complications.COMPLICATION_TYPE_WEEKLY_RUN_DISTANCE, "km", 23.5) == null,
+                       "a unit as text: the value as it is to be shown");
+    Test.assertMessage(Lib.Slots.race(59).equals("0:59") && Lib.Slots.race(3600).equals("1:00:00") && Lib.Slots.race(-3).equals("0:00"),
+                       "a race's time");
+    return true;
+}
+
+// The phone's weather hours old: not shown as now (Lib.Slots), and its
+// point gives way to a newer one (Lib.Location; Lib.Sun the same)
+(:test)
+function testWeatherHoursOld(logger as Logger) as Boolean {
+    var now = Time.now().value();
+    Test.assertMessage(!Lib.Location.stale(0, now), "observed when, not known: as it comes");
+    Test.assertMessage(!Lib.Location.stale(now - 3600, now) && !Lib.Location.stale(now + 60, now), "an hour old: the weather's");
+    Test.assertMessage(Lib.Location.stale(now - Lib.Location.STALE, now) && Lib.Location.stale(now - 2 * 86400, now), "hours old: stale");
+    var cc = Lib.Slots.conditions();
+    if (cc != null) {
+        var seen = cc.observationTime;
+        Test.assertMessage(seen == null || now - seen.value() < Lib.Slots.STALE, "the conditions: never hours old");
+    }
+    var t = Lib.Slots.temperature();
+    Test.assertMessage(t[0].length() > 0, "the temperature: a value or dashes");
+    var where = Lib.Location.live();
+    Test.assertMessage(where == null || (where[0].abs() <= 90.0 && where[1].abs() <= 180.0), "a place, or none");
+    var sun = Lib.Sun.today();
+    Test.assertMessage(sun.size() == 2, "the Sun's day");
+    return true;
+}
+
+// Lib.Daily's weather readings (Today's and Strata's rain, humidity, wind
+// and temperature) keep the same age as Lib.Slots': none from conditions
+// hours old, so none is shown beside another's dashes
+(:test)
+function testDailyWeatherHoursOld(logger as Logger) as Boolean {
+    var now = Time.now().value();
+    Test.assertMessage(!Lib.Daily.stale(now - 3600, now) && !Lib.Daily.stale(now + 60, now), "an hour old: the weather's");
+    Test.assertMessage(Lib.Daily.stale(now - Lib.Daily.STALE, now) && Lib.Daily.stale(now - 2 * 86400, now), "hours old: none");
+    Test.assertMessage(Lib.Daily.STALE == Lib.Slots.STALE, "the same age as the slots' temperature");
+    var cc = Lib.Daily.conditions();
+    if (cc != null) {
+        var seen = cc.observationTime;
+        Test.assertMessage(seen == null || now - seen.value() < Lib.Daily.STALE, "the conditions: never hours old");
+    } else {
+        Test.assertMessage(Lib.Daily.temperatureCelsius() == null && Lib.Daily.rainChance() == null && Lib.Daily.humidity() == null
+                           && Lib.Daily.windSpeed() == null && Lib.Daily.wind()[0].equals("--"), "no weather, or hours old: none of it");
+    }
+    return true;
+}
+
+// Wheelchair mode in Lib.Daily's steps (the number faces' and Strata's): the
+// pushes stand for the steps exactly where a Steps slot shows them
+(:test)
+function testDailyPushes(logger as Logger) as Boolean {
+    var cases = [[0, 0, 1200, 3000], [0, 0, 0, 3000], [0, 0, 0, 0], [0, 0, null, null], [null, null, null, null],
+                 [4200, 7500, null, null], [0, 7500, 10, 3000]] as Array<Array<Number?>>;
+    for (var i = 0; i < cases.size(); i++) {
+        var c = cases[i];
+        Test.assertMessage(Lib.Daily.wheeled(c[0], c[1], c[2], c[3]) == Lib.Slots.wheeled(c[0], c[1], c[2], c[3]), "case " + i + ": as a Steps slot");
+    }
+    Test.assertMessage(Lib.Daily.wheeled(0, 0, 1200, 3000) && !Lib.Daily.wheeled(4200, 7500, null, null), "the pushes, else the steps");
+    var steps = Lib.Daily.steps();
+    Test.assertMessage(steps == null || steps >= 0, "a count, or none");
     return true;
 }

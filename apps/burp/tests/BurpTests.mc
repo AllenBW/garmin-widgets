@@ -447,20 +447,20 @@ function testUpcoming(logger as Logger) as Boolean {
 function testGlanceLines(logger as Logger) as Boolean {
     var t = BurpTestKit.T;
     var m = BurpTestKit.M;
-    var lines = BurpGlance.lines(null, null, "", t);
+    var lines = BurpGlance.lines(null, null, "", false, t);
     Test.assertEqualMessage(lines[0], "No feeds yet", "nothing logged");
-    lines = BurpGlance.lines(null, [t - 80 * m, t - 60 * m, SIDE_RIGHT, 3, 0, t - 80 * m, 0] as Array<Number>, "", t);
+    lines = BurpGlance.lines(null, [t - 80 * m, t - 60 * m, SIDE_RIGHT, 3, 0, t - 80 * m, 0] as Array<Number>, "", false, t);
     Test.assertEqualMessage(lines[0], "Fed 1 h 20 ago", "counted from the feed's start");
     Test.assertEqualMessage(lines[1], "Right next · 3 close together", "the next breast and the cluster");
-    lines = BurpGlance.lines(null, [t - 30 * m, t - 20 * m, -1, 1, 0, 0, 0] as Array<Number>, "", t);
+    lines = BurpGlance.lines(null, [t - 30 * m, t - 20 * m, -1, 1, 0, 0, 0] as Array<Number>, "", false, t);
     Test.assertEqualMessage(lines[0], "Fed 30 min ago", "minutes under an hour");
     Test.assertEqualMessage(lines[1], "", "a bottle only: no breast to name");
-    lines = BurpGlance.lines(null, [t - 30 * m, t - 20 * m, SIDE_LEFT, 1, t + 30 * m, t - 30 * m, 0] as Array<Number>, "", t);
+    lines = BurpGlance.lines(null, [t - 30 * m, t - 20 * m, SIDE_LEFT, 1, t + 30 * m, t - 30 * m, 0] as Array<Number>, "", false, t);
     Test.assertEqualMessage(lines[1], "Bottle good for 30 min", "what is left in the bottle has a clock");
-    lines = BurpGlance.lines([PHASE_FEED, SIDE_LEFT, t - 5 * m, 7 * m, 9 * m, t - 20 * m, 0, 0] as Array<Number>, null, "", t);
+    lines = BurpGlance.lines([PHASE_FEED, SIDE_LEFT, t - 5 * m, 7 * m, 9 * m, t - 20 * m, 0, 0] as Array<Number>, null, "", false, t);
     Test.assertEqualMessage(lines[0], "Left 12 min", "feeding: this side, what she had before counted");
     Test.assertEqualMessage(lines[1], "feeding 14 min", "and the feed");
-    lines = BurpGlance.lines([PHASE_BREAK, SIDE_LEFT, t - m, 12 * m, 12 * m, t - 20 * m, t + 14 * m, 1] as Array<Number>, null, "", t);
+    lines = BurpGlance.lines([PHASE_BREAK, SIDE_LEFT, t - m, 12 * m, 12 * m, t - 20 * m, t + 14 * m, 1] as Array<Number>, null, "", false, t);
     Test.assertEqualMessage(lines[0], "Burping", "a burp");
     Test.assertEqualMessage(lines[1], "fed 12 min so far", "with what she has had");
     Test.assertEqualMessage(BurpText.timer(605), "10:05", "a running timer");
@@ -482,6 +482,7 @@ function testDraw(logger as Logger) as Boolean {
     view.onLayout(screen);
     view.onUpdate(screen);
     Test.assertEqualMessage(view.session().phase, PHASE_IDLE, "between feeds");
+    var began = Time.now().value();
     var ms = System.getTimer() + 100000;        // made-up System.getTimer readings, after any real one and far apart
     view.tap(w / 4, (h * 0.6).toNumber(), ms);
     Test.assertEqualMessage(view.session().phase, PHASE_FEED, "a touch on the left half begins a feed");
@@ -545,9 +546,21 @@ function testDraw(logger as Logger) as Boolean {
     view.tap((w * 0.75).toNumber(), (h * 0.6).toNumber(), ms + 19700);
     Test.assertEqualMessage(view.session().side, SIDE_RIGHT, "in a bottle's burp the right letter is the right breast");
     Test.assertEqualMessage(view.session().phase, PHASE_FEED, "feeding on it");
-    // (this test runs in no time, so no side is ever "had": the choice of
-    // Done after both sides is BurpSession.both's, tested above)
+    // (this test's feed takes no time, so no side is ever "had": the choice
+    // of Done after both sides is BurpSession.both's, tested above)
     view.pause();
+    // No time, but for the real clock: the taps' ms are made up, the feed's
+    // seconds are the view's own (BurpView.now), and on a busy simulator a
+    // second ends between two taps and is counted for the side or the bottle
+    // she was on (the sweep of 2026-12-22: one on the bottle, and the feed
+    // was not "without the bottle" below; one on each breast and it would
+    // not be carried on either). Never more than the clock went by; then
+    // they are taken out, here in the pause, where nothing more is counted
+    // before the feed ends, so every run is the feed of no time.
+    var slipped = view.session().fed;
+    Test.assertMessage(slipped[SIDE_LEFT] + slipped[SIDE_RIGHT] + slipped[SIDE_BOTTLE] <= Time.now().value() - began,
+                       "no more is counted than the clock went by");
+    view.session().fed = [0, 0, 0] as Array<Number>;
     view.onUpdate(screen);
     Test.assertMessage(!view.session().burping, "paused");
     Test.assertEqualMessage(view.picked(), SIDE_RIGHT, "a pause carries on where she was: the right");
@@ -564,17 +577,24 @@ function testDraw(logger as Logger) as Boolean {
     Test.assertEqualMessage(BurpLog.count(), 0, "and out of the log");
     view.act(ACT_DONE);
     Test.assertEqualMessage(BurpLog.count(), 1, "a notification's Done ends it");
+    var was = BurpLog.entry(0) as Array<Number>;
     // begun again at once, it is the same feed carried on
     view.tap(w / 2, (h * 0.95).toNumber(), ms + 30000);
     Test.assertEqualMessage(view.session().side, SIDE_BOTTLE, "the foot between feeds is the bottle");
     Test.assertEqualMessage(BurpLog.count(), 0, "carried on: taken back out of the log");
     Test.assertEqualMessage(view.session().first, SIDE_LEFT, "the feed that began on the left");
     view.onUpdate(screen);
+    view.session().since -= 60;     // a minute of the top-up, whatever the clock did: a bottle to be left out
     view.act(ACT_BURP);
+    Test.assertMessage(view.session().fed[SIDE_BOTTLE] >= 60, "the top-up's minute is counted while it is open");
     view.onUpdate(screen);
     view.discard();
     Test.assertEqualMessage(BurpLog.count(), 1, "the top-up discarded: the feed it carried on is back in the log");
-    Test.assertEqualMessage((BurpLog.entry(0) as Array<Number>)[BurpSession.BOTTLE], 0, "as it was, without the bottle");
+    var back = BurpLog.entry(0) as Array<Number>;
+    Test.assertEqualMessage(back[BurpSession.BOTTLE], 0, "as it was, without the bottle");
+    for (var i = 0; i < BurpLog.WIDTH; i++) {
+        Test.assertEqualMessage(back[i], was[i], "as it was: every number of it");
+    }
     Test.assertMessage(Storage.getValue(BurpLog.CARRIED) == null, "and nothing is left beside it");
     view.start(SIDE_LEFT);
     view.discard();
@@ -586,6 +606,7 @@ function testDraw(logger as Logger) as Boolean {
     Test.assertEqualMessage(BurpLog.count(), 0, "a feed of its own discarded: nothing logged");
 
     var amount = new BurpAmountView(0);
+    amount.onLayout(screen);
     amount.onUpdate(screen);
     var before = amount.ml();
     amount.step(1);
@@ -607,6 +628,20 @@ function testDraw(logger as Logger) as Boolean {
     glance.onLayout(glanceDc);
     glance.onShow();
     glance.onUpdate(glanceDc);
+    glance.onUpdate(glanceDc);
+    Test.assertEqualMessage(glance.reads, 1, "the glance reads the store once a showing, not each update");
+    glance.onShow();
+    glance.onUpdate(glanceDc);
+    Test.assertEqualMessage(glance.reads, 2, "and again when shown again");
+    // the service's news from the sheet (the other watch's feed) is read at once
+    var app = Application.getApp() as BurpApp;
+    var shown = (app.getGlanceView() as Array)[0] as BurpGlance;
+    shown.onLayout(glanceDc);
+    shown.onShow();
+    shown.onUpdate(glanceDc);
+    app.onBackgroundData(null);
+    shown.onUpdate(glanceDc);
+    Test.assertEqualMessage(shown.reads, 2, "and again when the service has been to the sheet");
     view.shutdown();
     BurpLog.clear();
     return true;
@@ -650,7 +685,7 @@ function testSheet(logger as Logger) as Boolean {
     Test.assertEqualMessage(last[6], 1, "is the other watch's");
     Test.assertEqualMessage(BurpStore.who(), "Dad", "and whose");
     Test.assertEqualMessage(last[2], SIDE_LEFT, "with its answer for the next breast");
-    var lines = BurpGlance.lines(null, last, BurpStore.who(), t + 10800);
+    var lines = BurpGlance.lines(null, last, BurpStore.who(), false, t + 10800);
     Test.assertEqualMessage(lines[0], "Fed 1 h 00 ago", "the glance counts from the other watch's feed");
     Test.assertEqualMessage(lines[1], "Dad · Left next", "and says whose it was");
 
@@ -814,13 +849,14 @@ function testFamilyAmounts(logger as Logger) as Boolean {
     var last = BurpStore.last(t + 1800) as Array<Number>;
     Test.assertEqualMessage(last[6], 1, "Dad's feed");
     Test.assertEqualMessage(last[7], 120, "and how much he gave");
-    var lines = BurpGlance.lines(null, last, BurpStore.who(), t + 1800);
+    var lines = BurpGlance.lines(null, last, BurpStore.who(), BurpGlance.amount(last) && BurpText.ounces(), t + 1800);
     Test.assertEqualMessage(lines[1], "Dad · " + BurpText.amount(120, BurpText.ounces()) + " · Left next", "the glance says so");
     var today = BurpStore.numbers(BurpStore.TODAY) as Array<Number>;
     Test.assertEqualMessage(today[1], 330, "330 ml given today on both watches");
     Test.assertEqualMessage(BurpMenus.familySums(today), "8 feeds · " + BurpText.amount(330, BurpText.ounces()) + " given · "
                             + BurpText.amount(240, BurpText.ounces()) + " pumped", "History's line");
     Test.assertEqualMessage(BurpText.amount(105, true), "3.5 oz", "half ounces");
+    Test.assertEqualMessage(BurpSettings.ounces(), BurpText.ounces(), "the app's unit, from the settings Lib.Device keeps, is the glance's");
     BurpLog.clear();
     return true;
 }
@@ -987,6 +1023,34 @@ function testReviewScreen(logger as Logger) as Boolean {
     var view = new BurpView(ACT_OPEN);
     view.onLayout(screen);
     var now = Time.now().value();
+    // a label takes the first of its sizes that fits its line (grown for
+    // the wrist, the fēnix 8's pixels, the size it had before), the last
+    // where none does, and is never said in other words: so a long one is
+    // never smaller than it was, and on the fēnix 8 at its default text
+    // size it is just as it was
+    var tall = settings.screenHeight;
+    var frac = BurpView.LABEL_EM * BurpView.ROBOTO;
+    var sizes = BurpView.sizes(tall, frac, BurpView.LABEL_MOST);
+    var grow = Lib.Size.grow(tall);
+    Test.assertEqualMessage(view.labelSize(screen, "SINCE FED"), sizes[0], "a short label grown");
+    var longest = view.labelSize(screen, BurpView.CARRYING);
+    Test.assertMessage(sizes.indexOf(longest) >= 0, "a long one in one of its sizes");
+    if (grow >= 1.0) {
+        Test.assertMessage(longest >= (tall * frac).toNumber(), "and never smaller than it was");
+    }
+    if (tall == 454 && grow == 1.0) {
+        Test.assertEqualMessage(longest, (tall * frac).toNumber(), "the fēnix 8's as it always was");
+    }
+    for (var k = 1; k < sizes.size(); k++) {
+        Test.assertMessage(sizes[k] < sizes[k - 1], "each size smaller than the one before it");
+    }
+    // the top button's word: grown with no timer beside it, the first size
+    // whose pill clears the timer's end, the size it had before where none does
+    var cues = BurpView.fonts("RobotoCondensedRegular", tall, BurpView.CUE_EM * BurpView.ROBOTO, BurpView.CUE_MOST, Graphics.FONT_XTINY);
+    var x = settings.screenWidth - 10;
+    Test.assertMessage(BurpView.cueFit(screen, cues, "BOTTLE", x, 0) == cues[0], "no timer: grown");
+    Test.assertMessage(BurpView.cueFit(screen, cues, "BOTTLE", x, x) == cues[cues.size() - 1], "a timer under it all: as it was");
+    Test.assertMessage(BurpView.cueFit(screen, cues, "BOTTLE", x, 1) == cues[0], "a timer well clear: grown");
     // a left-only feed a minute ago, carried on
     BurpLog.add(BurpTestKit.fed(now - 13 * 60, SIDE_LEFT, 12, 0));
     BurpLog.summarize();

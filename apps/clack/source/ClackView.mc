@@ -26,10 +26,12 @@ import Toybox.WatchUi;
 // plastic and ink each day (Choices.PERSONAS). The look's name stands in for
 // the date for a moment after a hold.
 //
-// The roll: awake, the face draws at twenty frames a second (a timer, started
-// only once the watch has shown it is in high power mode: onExitSleep, or the
-// system's own once-a-second updates; Timer.start in low power mode kills a
-// face) and the leaves flip as the mechanism does (Roll, Drops): the push off
+// The roll: awake, the face draws at twenty frames a second while a leaf
+// moves or is about to (a timer, started only once the watch has shown it is
+// in high power mode: onExitSleep, or the system's own once-a-second updates;
+// Timer.start in low power mode kills a face; stopped when the leaves are
+// still, the system's updates drawing the face each second until the next
+// minute nears) and the leaves flip as the mechanism does (Roll, Drops): the push off
 // the stop, the fall, the bounce; the next leaf in view behind the falling
 // flap from the moment it lifts, the flap's back bringing the new lower half
 // down. The flips keep the clock's time, not the frame count, so a slow frame
@@ -75,6 +77,12 @@ class ClackView extends WatchUi.WatchFace {
     private const QUICK = 1500;                  // ms: an update this soon after the last is the system's once-a-second one
     private const QUICK_RUN = 2;                 // quick gaps in a row that prove high power mode
     private const ASLEEP_GAP = 5000;             // ms without an update: low power mode, when nothing has said otherwise
+    // s before the minute the frames start again when the leaves are still:
+    // the minute's push starts Roll.CREEP_HI at most before it, the system's
+    // own updates come a second apart, and the second's fraction (toBoundary)
+    // needs a second of frames to be found, so the push begins from frames
+    // as it does when they never stopped
+    private const LEAD = 5.0;
 
     // Settings
     private var _style as Number = 1;
@@ -105,13 +113,28 @@ class ClackView extends WatchUi.WatchFace {
     private var _stackLines as Array<Array<Number>> = [[], [], [], []] as Array<Array<Number>>;
     private var _stacks as Boolean = false;
     private var _tint as Boolean = false;        // drawBitmap2 (its tint darkens the falling flap)
+    private var _scaled as Boolean = false;      // drawScaledBitmap (not on the Forerunner 165, 165 Music, 70)
     private var _xf as Graphics.AffineTransform? = null;   // the flap's foreshortening, one object reused
 
     // Fonts
     private var _digitFont as FontType = Graphics.FONT_NUMBER_HOT;
     private var _bitmapDigits as Boolean = false;
     private var _standbyFont as FontType? = null;
-    private var _small as FontType = Graphics.FONT_XTINY;
+    // The captions are words, sized for the wrist (Lib.Fmt.wordFont): the
+    // table's em as laid out (Layout SMALL, Roboto Condensed's height per em
+    // over it), grown on a smaller screen and for a larger text size, to no
+    // more than SMALL_MOST of the screen; each caption fitted to its room
+    // (on a leaf, by the rim) when its text changes, the fēnix 8's pixels
+    // (wordFloor) where the grown one runs over. The fēnix 8 is as it was.
+    private const SMALL_MOST = 0.075;            // the captions' line: well clear of the digits and the leaves' foot
+    private const LEAF_ROOM = 0.88;              // a caption on a lower flap keeps to this much of the leaf's width
+    private const RIM_PAD = 0.015;               // and one by the rim this far (of the width) from it
+    enum Caption { CAP_DATE, CAP_FLAG, CAP_TITLE }
+    private var _smalls as Array<FontType> = [Graphics.FONT_XTINY, Graphics.FONT_XTINY] as Array<FontType>;   // grown, then the floor
+    private var _tracks as Array<Float> = [2.0, 2.0] as Array<Float>;     // their letter spacing, px
+    private var _rooms as Array<Number> = [0, 0, 0] as Array<Number>;     // each caption's room (Caption), px
+    private var _fitText as Array<String?> = [null, null, null] as Array<String?>;   // the text each was last fitted to
+    private var _fit as Array<Number> = [0, 0, 0] as Array<Number>;       // and the font it got: 0 grown, 1 the floor
     private var _em as Float = 0.0;              // Roboto's em, when the digits are the vector font
     private var _laidOut as Boolean = false;
 
@@ -121,6 +144,12 @@ class ClackView extends WatchUi.WatchFace {
     private var _awake as Boolean = true;
     private var _powerKnown as Boolean = false;
     private var _burnIn as Boolean = false;
+    private var _proven as Boolean = false;      // high power mode shown (a wake, or the cadence): the timer may start
+    // When the face last woke, until the readings of the minute are taken
+    // again past Lib.Device.WAKE: the wake's first frames draw with the
+    // watch's settings as last asked, and one after asks afresh
+    private var _wokeAt as Number? = null;
+    private var _ask as Boolean = false;         // the minute's format was taken from the settings as last asked (format)
 
     // The once-a-minute state
     private var _minute as Number = -1;
@@ -137,7 +166,7 @@ class ClackView extends WatchUi.WatchFace {
     private var _nextTop as Array<BufferedBitmap?> = [null, null, null, null] as Array<BufferedBitmap?>;
     private var _nextBot as Array<BufferedBitmap?> = [null, null, null, null] as Array<BufferedBitmap?>;
     // The halves are held, not only their references: the pool purges a
-    // bitmap nothing holds, and get() then makes a blank one (pitfalls)
+    // bitmap nothing holds, and get() then makes a blank one
     private var _dirty as Boolean = true;        // the bitmaps need remaking (style, lamp or format changed)
     private var _made as Number = 8;             // the halves made since, in order, upper then lower, leaf by leaf (makeLeaves)
     private var _flat as Boolean = true;         // the next frame draws the leaves flat, none made yet: a start's first lights at once
@@ -262,6 +291,7 @@ class ClackView extends WatchUi.WatchFace {
         _w = dc.getWidth();
         _h = dc.getHeight();
         _tint = dc has :drawBitmap2;
+        _scaled = dc has :drawScaledBitmap;
         relayout();
         _laidOut = true;
     }
@@ -350,7 +380,45 @@ class ClackView extends WatchUi.WatchFace {
                 _standbyFont = WatchUi.loadResource(Rez.Fonts.RobotozoomStandby) as FontResource;
             }
         }
-        _small = Lib.Fmt.vectorFont("RobotoCondensedRegular", (t[Layout.SMALL] * EM_HEIGHT).toNumber(), Graphics.FONT_XTINY);
+        captionFonts(t);
+    }
+
+    // The captions' fonts, their letter spacing and each caption's room for
+    // this layout: the grown font (Lib.Fmt.wordFont, the table's size on the
+    // fēnix 8) and its floor, the fēnix 8's pixels, made apart only where the
+    // two differ (a smaller screen, a larger text size)
+    private function captionFonts(t as Array<Number>) as Void {
+        var frac = t[Layout.SMALL] * EM_HEIGHT / _h;
+        var g = Lib.Size.grow(_h);
+        var word = Lib.Fmt.wordFont("RobotoCondensedRegular", _h, frac, SMALL_MOST, Graphics.FONT_XTINY);
+        var floor = (g > 1.0) ? Lib.Fmt.wordFloor("RobotoCondensedRegular", _h, frac, SMALL_MOST, Graphics.FONT_XTINY) : word;
+        _smalls = [word, floor] as Array<FontType>;
+        // the letter spacing grows with the letters (on the fēnix 8, the table's own)
+        var grown = (frac * g > SMALL_MOST) ? SMALL_MOST / frac : g;
+        var least = (_h < 454) ? 454.0 / _h : 1.0;
+        var track = t[Layout.SMALL] * TRACK;
+        _tracks = [track * grown, track * ((least < grown) ? least : grown)] as Array<Float>;
+        // the rooms: on a lower flap (zoomed), the leaf; under the leaves
+        // (original), the rim's at the line's foot, the edge nearer it; the
+        // look's name across the face, the rim's
+        var foot = t[Layout.CAPTION_Y] + Lib.Size.wordSize(_h, frac, SMALL_MOST, g) / 2;
+        var across = Lib.Size.chord(_w, _h, foot, RIM_PAD);
+        if (_zoomed) {
+            var leaf = (_leafW * LEAF_ROOM).toNumber();
+            _rooms = [leaf, leaf, across] as Array<Number>;
+        } else {
+            _rooms = [byRim((_cx[2] + _cx[3]) / 2, across / 2), byRim((_cx[0] + _cx[1]) / 2, across / 2), across] as Array<Number>;
+        }
+        _fitText = [null, null, null] as Array<String?>;
+    }
+
+    // The room for a line centred on x between the rim's two sides, `half`
+    // either side of the middle
+    private function byRim(x as Number, half as Number) as Number {
+        var right = _w / 2 + half - x;
+        var left = x - (_w / 2 - half);
+        var room = 2 * ((right < left) ? right : left);
+        return (room > 0) ? room : 0;
     }
 
     // ------------------------------------------------------------ state
@@ -362,7 +430,7 @@ class ClackView extends WatchUi.WatchFace {
             return;
         }
         _minute = clock.min;
-        var is24 = Lib.Device.settings().is24Hour;
+        var is24 = format();
         var next = Lib.Sun.next(Lib.Sun.today());
         var night = next != null && next[0];
         if (is24 != _is24 || night != _dusk) {
@@ -377,6 +445,15 @@ class ClackView extends WatchUi.WatchFace {
         if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
             reloadSettings();                      // the next day's plastic and ink
         }
+    }
+
+    // The 12 or 24 hours from the watch's settings. While the frames run (the
+    // minute's push starts as it turns) the settings as last asked: an ask is
+    // 27 ms on the fēnix 8, most of a frame of the push; they are asked
+    // afresh in the first frame after with the leaves still (onUpdate)
+    private function format() as Boolean {
+        _ask = _running;
+        return (_running ? Lib.Device.last() : Lib.Device.settings()).is24Hour;
     }
 
     (:live)
@@ -556,10 +633,16 @@ class ClackView extends WatchUi.WatchFace {
         stop();
     }
 
-    // A wake: high power mode for certain, the timer may run
+    // A wake: high power mode for certain, the timer may run. The watch's
+    // settings are not asked in the wake's first frames (Lib.Device.woke:
+    // 27 ms a call on the fēnix 8, and 170 to 190 after a pause), but once
+    // the leaves are still past them (onUpdate)
     function onExitSleep() as Void {
+        Lib.Device.woke();
+        _wokeAt = System.getTimer();
         _awake = true;
         _powerKnown = true;
+        _proven = true;
         _minute = -1;
         _timing.wake();
         start("wake");
@@ -574,8 +657,10 @@ class ClackView extends WatchUi.WatchFace {
 
     // The frames' timer. Timer.start kills a watch face in low power mode
     // ("Permission Required: Symbol 'start' not available to 'Watch Face'"),
-    // so it is called only from onExitSleep, or once the system's own
-    // once-a-second updates have shown the face awake (cadence)
+    // so it is called only from onExitSleep, once the system's own
+    // once-a-second updates have shown the face awake (cadence), and in a
+    // frame after either, before onEnterSleep or onHide, while the display
+    // says it is in high power mode (pace)
     private function start(why as String) as Void {
         if (_running || _still) {
             return;
@@ -600,8 +685,36 @@ class ClackView extends WatchUi.WatchFace {
             log("timer off");
         }
         _running = false;
+        _proven = false;
         _quick = 0;
         settle();
+    }
+
+    // Frames while a leaf moves or is about to, none after: the timer runs
+    // while a flip moves, a step is queued or resting, a half or the lamp's
+    // pool is being made or the look's name shows, and from LEAD s before
+    // each minute; between, the system's once-a-second updates draw the face
+    private function pace(still as Boolean) as Void {
+        if (_still) {
+            return;
+        }
+        if (still && !_titled && toBoundary() > LEAD) {
+            var timer = _timer;
+            if (timer != null && _running) {
+                timer.stop();
+                log("timer off: still");
+            }
+            _running = false;
+        } else if (_proven && _awake && !_running && !dim()) {
+            start("moving");
+        }
+    }
+
+    // Whether the display has already left high power mode: going to sleep,
+    // the watch asks for frames in low power before it calls onEnterSleep,
+    // and a timer started in one of them kills the face
+    private function dim() as Boolean {
+        return (System has :getDisplayMode) && System.getDisplayMode() != System.DISPLAY_MODE_HIGH_POWER;
     }
 
     // A leaf caught mid-flip lands
@@ -625,11 +738,13 @@ class ClackView extends WatchUi.WatchFace {
 
     // A frame: the clock, the schedule, the flips on by the frames the clock
     // has passed since the last drawn frame (none when it came early, four
-    // at most: a stall skips motion rather than stretching the roll)
+    // at most: a stall skips motion rather than stretching the roll; one
+    // when the timer was stopped for still leaves, whose second passed
+    // nothing by)
     private function frame() as Void {
         var now = System.getTimer();
         var gap = now - _lastFrame;
-        if (_lastFrame == 0 || gap < 0 || gap > 2000) {
+        if (_lastFrame == 0 || gap < 0 || gap > 2000 || (_proven && !_running)) {
             gap = PERIOD;
         }
         _lastFrame = now;
@@ -848,8 +963,7 @@ class ClackView extends WatchUi.WatchFace {
     private function half(i as Number, digit as String, top as Boolean) as BufferedBitmap? {
         var w = _leafW;
         var hh = top ? _hinge - _y0 : _y0 + _leafH - _hinge;
-        var ref = Graphics.createBufferedBitmap({:width => w, :height => hh, :colorDepth => DEPTH});
-        var b = pool(ref);
+        var b = pool({:width => w, :height => hh, :colorDepth => DEPTH});
         if (b == null) {
             return null;
         }
@@ -899,7 +1013,7 @@ class ClackView extends WatchUi.WatchFace {
         if (!top && _zoomed) {
             var text = leafCaption(i);
             if (text != null) {
-                spaced(d, text, (w / 2).toFloat(), (_t[Layout.CAPTION_Y] - _hinge).toFloat(), pal[DATE]);
+                spaced(d, text, (i == 2) ? CAP_DATE : CAP_FLAG, (w / 2).toFloat(), (_t[Layout.CAPTION_Y] - _hinge).toFloat(), pal[DATE]);
             }
         }
         // the pivot pins, half in each half: a falling flap carries its
@@ -942,18 +1056,42 @@ class ClackView extends WatchUi.WatchFace {
                    Graphics.TEXT_JUSTIFY_LEFT);
     }
 
-    // Small spaced capitals centred on (cx, y)
-    private function spaced(d as Dc, text as String, cx as Float, y as Float, color as Number) as Void {
-        var track = _t[Layout.SMALL] * TRACK;
+    // Small spaced capitals centred on (cx, y): caption `which` (Caption),
+    // in the font that fits its room
+    private function spaced(d as Dc, text as String, which as Number, cx as Float, y as Float, color as Number) as Void {
+        var k = captionFit(d, text, which);
+        var font = _smalls[k];
+        var track = _tracks[k];
         var chars = text.toCharArray();
-        var width = d.getTextWidthInPixels(text, _small) + track * ((chars.size() > 1) ? chars.size() - 1 : 0);
+        var width = d.getTextWidthInPixels(text, font) + track * ((chars.size() > 1) ? chars.size() - 1 : 0);
         var x = cx - width / 2;
         ink(d, color);
         for (var i = 0; i < chars.size(); i++) {
             var ch = chars[i].toString();
-            d.drawText(x, y, _small, ch, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-            x += d.getTextWidthInPixels(ch, _small) + track;
+            d.drawText(x, y, font, ch, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            x += d.getTextWidthInPixels(ch, font) + track;
         }
+    }
+
+    // Which font caption `which` takes, 0 the grown or 1 the floor: the grown
+    // where `text`, spaced, fits the caption's room. Measured only when its
+    // text changes (or the layout), never a frame at a time
+    private function captionFit(d as Dc, text as String, which as Number) as Number {
+        var last = _fitText[which];
+        if (last != null && last.equals(text)) {
+            return _fit[which];
+        }
+        var k = 0;
+        if (_smalls[1] != _smalls[0]) {
+            var gaps = text.length() - 1;
+            var width = d.getTextWidthInPixels(text, _smalls[0]) + _tracks[0] * ((gaps > 0) ? gaps : 0);
+            if (width > _rooms[which]) {
+                k = 1;
+            }
+        }
+        _fitText[which] = text;
+        _fit[which] = k;
+        return k;
     }
 
     // ------------------------------------------------------------ drawing
@@ -961,6 +1099,19 @@ class ClackView extends WatchUi.WatchFace {
     function onUpdate(dc as Dc) as Void {
         var started = System.getTimer();
         cadence(started);
+        var woke = _wokeAt;
+        if (woke != null && _awake && !_running && (started - woke >= Lib.Device.WAKE || started < woke)) {
+            _wokeAt = null;                        // past a wake's first frames, the leaves still: the
+            _minute = -1;                          // watch's settings asked afresh (refresh)
+        }
+        if (_ask && _awake && !_running && _minute >= 0) {
+            _ask = false;                          // the leaves still after the minute's push: the
+            var is24 = Lib.Device.settings().is24Hour;   // format asked afresh
+            if (is24 != _is24) {
+                _is24 = is24;
+                _dirty = true;
+            }
+        }
         refresh();
         if (_shownMinute < 0) {
             _shownMinute = nowMinute();
@@ -980,7 +1131,9 @@ class ClackView extends WatchUi.WatchFace {
                 frame();
             }
             drawAwake(dc);
-            _timing.frame(started, settled());
+            var still = settled();
+            _timing.frame(started, still);
+            pace(still);
         }
         measure(started);
     }
@@ -1004,13 +1157,15 @@ class ClackView extends WatchUi.WatchFace {
             _quick = 0;
             if (gap > ASLEEP_GAP && !_powerKnown) {
                 _awake = false;
+                _proven = false;
             }
         }
-        if (_quick >= QUICK_RUN && !_running) {
+        if (_quick >= QUICK_RUN && !_proven) {
             if (!_powerKnown) {
                 _awake = true;
             }
             if (_awake) {
+                _proven = true;
                 start("cadence");
             }
         }
@@ -1138,10 +1293,10 @@ class ClackView extends WatchUi.WatchFace {
             // the captions under the leaves, before any fill tool is set
             var y = _t[Layout.CAPTION_Y].toFloat();
             if (_date) {
-                spaced(dc, _dateText, ((_cx[2] + _cx[3]) / 2).toFloat(), y, pal[DATE]);
+                spaced(dc, _dateText, CAP_DATE, ((_cx[2] + _cx[3]) / 2).toFloat(), y, pal[DATE]);
             }
             if (!_is24) {
-                spaced(dc, Roll.flag(_shownMinute, false), ((_cx[0] + _cx[1]) / 2).toFloat(), y, pal[DATE]);
+                spaced(dc, Roll.flag(_shownMinute, false), CAP_FLAG, ((_cx[0] + _cx[1]) / 2).toFloat(), y, pal[DATE]);
             }
         }
         if (_stacks) {
@@ -1165,7 +1320,7 @@ class ClackView extends WatchUi.WatchFace {
         }
         if (_titled) {
             paint(dc, pal[DATE]);
-            spaced(dc, Lib.Look.title(_look, Choices.NAMES), (_w / 2).toFloat(), _t[Layout.CAPTION_Y].toFloat(), pal[DATE]);
+            spaced(dc, Lib.Look.title(_look, Choices.NAMES), CAP_TITLE, (_w / 2).toFloat(), _t[Layout.CAPTION_Y].toFloat(), pal[DATE]);
         }
     }
 
@@ -1236,7 +1391,11 @@ class ClackView extends WatchUi.WatchFace {
                 xf.setToScale(1.0, fh.toFloat() / hT);
                 dc.drawBitmap2(x, _hinge - fh, top, {:tintColor => grey(1.0 - dark), :transform => xf});
             } else {
-                dc.drawScaledBitmap(x, _hinge - fh, w, fh, top);
+                if (_scaled) {
+                    dc.drawScaledBitmap(x, _hinge - fh, w, fh, top);
+                } else {
+                    dc.drawBitmap(x, _hinge - fh, top);
+                }
                 var alpha = (dark * 255).toNumber();
                 if (alpha > 0) {
                     shade(dc, alpha);
@@ -1253,7 +1412,23 @@ class ClackView extends WatchUi.WatchFace {
                 fh = 1;
             }
             var t = (theta - 90.0) / 90.0;
-            dc.drawScaledBitmap(x, _hinge, w, fh, nextBot as BufferedBitmap);
+            // the Forerunner 165, 165 Music and 70 have no drawScaledBitmap
+            // (their SDK device files): there it is drawBitmap2's transform,
+            // as the top flap. Every watch Clack lists has drawBitmap2; the
+            // last branch, the flap drawn whole, is for none of them
+            if (_scaled) {
+                dc.drawScaledBitmap(x, _hinge, w, fh, nextBot as BufferedBitmap);
+            } else if (_tint) {
+                var xf = _xf;
+                if (xf == null) {
+                    xf = new Graphics.AffineTransform();
+                    _xf = xf;
+                }
+                xf.setToScale(1.0, fh.toFloat() / hB);
+                dc.drawBitmap2(x, _hinge, nextBot as BufferedBitmap, {:transform => xf});
+            } else {
+                dc.drawBitmap(x, _hinge, nextBot as BufferedBitmap);
+            }
             if (_hinge + fh + 1 < _y0 + _leafH) {
                 var sh = (0.12 * _leafH * (1.0 - t) + 0.01 * _leafH).toNumber();
                 var a0 = 0.7 * (1.0 - t) + 0.1;
@@ -1316,11 +1491,13 @@ class ClackView extends WatchUi.WatchFace {
         pinsOn(dc, x, _hinge, pal);
     }
 
-    // The bitmap a reference holds, allocated in the graphics pool on the
-    // first get(): null when the pool has no room for it
-    private function pool(ref as BufferedBitmapReference) as BufferedBitmap? {
+    // A bitmap made and allocated in the graphics pool (on the reference's
+    // first get()): null when the pool has no room for it, or the making
+    // throws: the face then does without it (a leaf drawn flat, no lamp's
+    // pool) rather than stop
+    private function pool(options as {:width as Number, :height as Number, :colorDepth as Number}) as BufferedBitmap? {
         try {
-            var b = ref.get();
+            var b = Graphics.createBufferedBitmap(options).get();
             if (b instanceof BufferedBitmap) {
                 return b;
             }
@@ -1350,8 +1527,12 @@ class ClackView extends WatchUi.WatchFace {
     // Translucent black for the next fills: the fill tool (setFill takes
     // 0xAARRGGBB, the documented translucent fill). Costly on the watch, so
     // only where drawBitmap2's tint cannot darken instead
+    // (asked with `has`: the Forerunner 165, 165 Music and 70 have no setFill;
+    // they have drawBitmap2, so this is not reached there today)
     private function shade(dc as Dc, alpha as Number) as Void {
-        dc.setFill(Graphics.createColor(alpha, 0, 0, 0));
+        if (dc has :setFill) {
+            dc.setFill(Graphics.createColor(alpha, 0, 0, 0));
+        }
     }
 
     // Grey at f of white, opaque, as drawBitmap2's tint: it multiplies the
@@ -1374,7 +1555,7 @@ class ClackView extends WatchUi.WatchFace {
     private function pour(most as Number) as Void {
         var b = _pouring;
         if (b == null) {
-            b = pool(Graphics.createBufferedBitmap({:width => _w, :height => _h, :colorDepth => DEPTH}));
+            b = pool({:width => _w, :height => _h, :colorDepth => DEPTH});
             if (b == null) {
                 _noSpill = true;
                 return;

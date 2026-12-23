@@ -381,6 +381,23 @@ function testContourTurningOn(logger as Logger) as Boolean {
     return true;
 }
 
+// A wake's first frame takes the watch's settings as held, however old,
+// not asked again (170 ms and more after a pause): the face tells Lib.Device
+// it woke, first thing in onExitSleep
+(:test)
+function testContourWakeAsksNothing(logger as Logger) as Boolean {
+    var view = new ContourView();
+    Lib.Device.settings();
+    Lib.Device._at = System.getTimer() - Lib.Device.KEEP - 1;   // held, but long ago
+    Lib.Device._woke = null;
+    var asked = Lib.Device.asked;
+    view.onExitSleep();
+    Lib.Device.settings();
+    Test.assertMessage(Lib.Device.asked == asked, "the wake's first frame asked the watch for its settings");
+    Lib.Device._woke = null;                                    // no wake left for the tests after it
+    return true;
+}
+
 // The buffer of a set other than Topo lost (a graphics pool with no room):
 // the map is drawn in Topo's colours, not tried again every frame, and is
 // a minute on (designs/pro/REVIEW-1.md, fix 3)
@@ -518,7 +535,11 @@ function testContourReadings(logger as Logger) as Boolean {
     view.onUpdate(dc);
     view.onUpdate(dc);                       // a start's first frame sets them out, the next draws them
     for (var k = 0; k < 2; k++) {
-        Test.assertMessage(Lib.Readings.forms[k] == Lib.Readings.FULL, "reading " + k + " drawn whole");
+        // whole: at the full size on the fēnix 8; on a smaller screen,
+        // where the words grow and the pair is then fitted to the round
+        // screen at its foot, at the smaller size too
+        var form = Lib.Readings.forms[k];
+        Test.assertMessage(form == Lib.Readings.FULL || (w < 454 && form == Lib.Readings.SMALL), "reading " + k + " drawn whole");
         Test.assertMessage(Lib.Readings.lefts[k] > 0 && Lib.Readings.rights[k] < w, "reading " + k + " on the screen");
     }
     // the third is the Sun: Contour's own, the count in the map's head, and
@@ -540,7 +561,8 @@ function testContourReadings(logger as Logger) as Boolean {
     ContourTest.at(view, 10, 37);
     view.onUpdate(dc);
     view.onUpdate(dc);
-    Test.assertMessage(Lib.Readings.forms[Lib.Readings.LINE] == Lib.Readings.FULL && (Lib.Readings._rowNow - Lib.Readings.ROW_Y * w).abs() < 0.5,
+    var line = Lib.Readings.forms[Lib.Readings.LINE];
+    Test.assertMessage((line == Lib.Readings.FULL || (w < 454 && line == Lib.Readings.SMALL)) && (Lib.Readings._rowNow - Lib.Readings.ROW_Y * w).abs() < 0.5,
                        "steps: the line under the row, the row in its place");
     Test.assertMessage(Lib.Readings.slotAt(w / 2, (Lib.Readings.LINE_Y * w).toNumber()) == 3, "a tap on the line selects the third");
     // the Sun's dot gives way to that line: on the rim due south it would lie on it, in the south-west it is clear

@@ -115,10 +115,10 @@ class EdgeView extends WatchUi.WatchFace {
     private const MOST_FRAMES = 4;     // a stall moves the strike on by this many at most
     private const DATE = 4;            // the date's place among the hidden, and its seed
 
-    private var _w as Number;
-    private var _t as Array<Number>;              // Layout's table for this screen
-    private var _adv as Array<Number>;            // the digits' advances
-    private var _letterAdv as Array<Number>;      // the lettering's
+    private var _w as Number = 0;                 // the screen's width (onLayout: the watch's settings are 27 ms to ask)
+    private var _t as Array<Number> = [] as Array<Number>;            // Layout's table for this screen
+    private var _adv as Array<Number> = [] as Array<Number>;          // the digits' advances
+    private var _letterAdv as Array<Number> = [] as Array<Number>;    // the lettering's
     private var _hours as String = "";
     private var _minutes as String = "";
     private var _date as String = "";
@@ -145,7 +145,7 @@ class EdgeView extends WatchUi.WatchFace {
     private var _waking as Boolean = false;
     private var _met as Boolean = false;          // this wake's first frame was drawn before the changed numerals' pictures were made
     private var _is24 as Boolean = false;
-    private var _ask as Number = 0;               // a wake: 2 until its first frame (drawn with the settings as last known), 1 until they are asked for afresh
+    private var _ask as Number = 0;               // a wake: 2 until its first frame (drawn with the settings as last known), 1 until they are asked for afresh (a start's first frame too)
     private var _tubes as Array<EdgeTube> = [] as Array<EdgeTube>;    // struck or dying now
     private var _hidden as Array<Boolean> = [false, false, false, false, false] as Array<Boolean>;   // left out of the bitmap: they are _tubes
     private var _until as Number = 0;             // the motion clock when the strike is over
@@ -185,10 +185,6 @@ class EdgeView extends WatchUi.WatchFace {
         WatchFace.initialize();
         _burnIn = Lib.Aod.required();
         _pacer = new Lib.Motion.Pacer(FRAME, MOST_FRAMES);
-        _w = Lib.Device.settings().screenWidth;
-        _t = Layout.table(_w);
-        _adv = Layout.advances(_w);
-        _letterAdv = Layout.letters(_w);
         reloadSettings();
     }
 
@@ -208,6 +204,10 @@ class EdgeView extends WatchUi.WatchFace {
     }
 
     function onLayout(dc as Dc) as Void {
+        _w = dc.getWidth();
+        _t = Layout.table(_w);
+        _adv = Layout.advances(_w);
+        _letterAdv = Layout.letters(_w);
         _late = true;
         _dirty = true;
     }
@@ -237,12 +237,17 @@ class EdgeView extends WatchUi.WatchFace {
             // what it said a minute ago (Lib.Device)
             _ask = 1;
             set = Lib.Device.last();
+        } else if (set == null && _late) {
+            // A start's first frame: 12 or 24 hours as the last run kept
+            // it (Lib.Device.flag), and asked afresh in a frame after, as
+            // a wake's are
+            _ask = 1;
         } else if (set == null) {
             // Asleep, as last known too: asked after a pause the watch took
             // 170 to 190 ms to answer, and standby asked every minute
             set = _awake ? Lib.Device.settings() : Lib.Device.last();
         }
-        _is24 = set.is24Hour;
+        _is24 = (set != null) ? set.is24Hour : Lib.Device.flag(Lib.Device.IS24);
         if (_is24) {
             _hours = hour.format("%02d");
         } else {
@@ -416,6 +421,7 @@ class EdgeView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();        // the wake's first frame draws with the settings held, asking nothing
         _awake = true;
         _waking = true;
         _met = false;

@@ -21,16 +21,31 @@ module BurpList {
     const LABEL_EM = 0.068;
     const SUB_EM = 0.050;
     const SMALL_EM = 0.042;     // a line too long for the card at SUB_EM
+    // Words sized for the wrist (Lib.Fmt.wordFont): grown on a smaller
+    // screen and for larger text to no more than these, of the screen, so
+    // the two lines keep apart in the card (the smaller line's own room)
+    const LABEL_MOST = 0.11;
+    const SUB_MOST = 0.08;
 
-    // What every item of a menu draws with, made once when it opens
+    // What every item of a menu draws with, made once when it opens: the
+    // fonts a label may take, largest first, and the fonts the second line
+    // may take, largest first; each line takes the first that fits its card
+    // and the last where none does. A label had its own size, or the second
+    // line's when it was too long for the card: now each of those in its
+    // sizes (BurpView.sizes: grown, at its least, as it was before). The
+    // second line had its own size, or SMALL_EM's: now every one of their
+    // sizes, largest first, down to SMALL_EM's as it was before, so a long
+    // line ('12 feeds · 330 ml given · 240 ml pumped') is never smaller than
+    // it was nor runs past the card where it did not. On the fēnix 8 at its
+    // default text size each is the two fonts it always was.
     class Style {
         var ink as Number;
         var quiet as Number;
         var card as Number;
         var edge as Number;
-        var label as FontType;
-        var sub as FontType;
-        var small as FontType;
+        var sub as FontType;        // the second line's own, grown: the title's
+        var labels as Array<FontType>;
+        var subs as Array<FontType>;
 
         function initialize(width as Number) {
             var c = BurpService.night() ? BurpView.NIGHT : BurpView.DAY;
@@ -38,9 +53,29 @@ module BurpList {
             quiet = c[5] as Number;
             edge = c[1] as Number;
             card = BurpRing.mix(c[4] as Number, 0x000000, 0.62);
-            label = Lib.Fmt.vectorFont("RobotoCondensedBold", (width * LABEL_EM * BurpView.ROBOTO).toNumber(), Graphics.FONT_SMALL);
-            sub = Lib.Fmt.vectorFont("RobotoCondensedRegular", (width * SUB_EM * BurpView.ROBOTO).toNumber(), Graphics.FONT_XTINY);
-            small = Lib.Fmt.vectorFont("RobotoCondensedRegular", (width * SMALL_EM * BurpView.ROBOTO).toNumber(), Graphics.FONT_XTINY);
+            labels = BurpView.fonts("RobotoCondensedBold", width, LABEL_EM * BurpView.ROBOTO, LABEL_MOST, Graphics.FONT_SMALL);
+            var ownFonts = BurpView.fonts("RobotoCondensedRegular", width, SUB_EM * BurpView.ROBOTO, SUB_MOST, Graphics.FONT_XTINY);
+            labels.addAll(ownFonts);
+            // the second line's sizes and SMALL_EM's, largest first, each once
+            var own = BurpView.sizes(width, SUB_EM * BurpView.ROBOTO, SUB_MOST);
+            var small = BurpView.sizes(width, SMALL_EM * BurpView.ROBOTO, SUB_MOST);
+            var smallFonts = BurpView.fonts("RobotoCondensedRegular", width, SMALL_EM * BurpView.ROBOTO, SUB_MOST, Graphics.FONT_XTINY);
+            subs = [] as Array<FontType>;
+            var i = 0;
+            var j = 0;
+            while (i < own.size() || j < small.size()) {
+                if (j >= small.size() || (i < own.size() && own[i] >= small[j])) {
+                    if (j < small.size() && small[j] == own[i]) {
+                        j++;    // the same size twice: once
+                    }
+                    subs.add(ownFonts[i]);
+                    i++;
+                } else {
+                    subs.add(smallFonts[j]);
+                    j++;
+                }
+            }
+            sub = subs[0];
         }
     }
 
@@ -58,13 +93,30 @@ module BurpList {
         return s;
     }
 
+    // The screen's width and height, asked of the watch once (they never
+    // change, and the asking is 27 ms on the fēnix 8): every menu, item and
+    // tap takes them from here
     var _screen as Number = 0;
+    var _tall as Number = 0;
 
     function screen() as Number {
         if (_screen == 0) {
-            _screen = System.getDeviceSettings().screenWidth;
+            measure();
         }
         return _screen;
+    }
+
+    function tall() as Number {
+        if (_tall == 0) {
+            measure();
+        }
+        return _tall;
+    }
+
+    function measure() as Void {
+        var s = Lib.Device.settings();
+        _screen = s.screenWidth;
+        _tall = s.screenHeight;
     }
 
     function menu(title as String) as Menu {
@@ -80,7 +132,7 @@ module BurpList {
         private var _title as String;
 
         function initialize(title as String) {
-            var h = System.getDeviceSettings().screenHeight;
+            var h = BurpList.tall();
             CustomMenu.initialize((h * ITEM).toNumber(), Graphics.COLOR_BLACK,
                 {:titleItemHeight => (h * TITLE).toNumber(), :theme => null});
             _title = title;
@@ -101,6 +153,11 @@ module BurpList {
 
         private var _label as String;
         private var _sub as String?;
+        // each line's font as fitted to the card, kept until the line or
+        // the style changes (a measure is 0.24 ms on the fēnix 8)
+        private var _fitStyle as Style? = null;
+        private var _labelFont as FontType? = null;
+        private var _subFont as FontType? = null;
 
         function initialize(label as String, sub as String?, id as Object?) {
             CustomMenuItem.initialize(id, {});
@@ -111,6 +168,7 @@ module BurpList {
         // (the delegates change a setting's value in place)
         function setSubLabel(sub as String or ResourceId or Null) as Void {
             _sub = (sub instanceof String) ? sub : null;
+            _subFont = null;
             WatchUi.requestUpdate();
         }
 
@@ -148,13 +206,26 @@ module BurpList {
             var room = cw - 2 * (w * PAD).toNumber();
             var sub = _sub;
             var two = sub != null && sub.length() > 0;
+            if (_fitStyle != s) {
+                _fitStyle = s;
+                _labelFont = null;
+                _subFont = null;
+            }
+            var font = _labelFont;
+            if (font == null) {
+                font = Lib.Fmt.fitFont(dc, _label, s.labels, room);
+                _labelFont = font;
+            }
             dc.setColor(s.ink, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, (h * (two ? 0.35 : 0.5)).toNumber(),
-                (dc.getTextWidthInPixels(_label, s.label) <= room) ? s.label : s.sub, _label, centre);
+            dc.drawText(x, (h * (two ? 0.35 : 0.5)).toNumber(), font, _label, centre);
             if (two) {
+                font = _subFont;
+                if (font == null) {
+                    font = Lib.Fmt.fitFont(dc, sub as String, s.subs, room);
+                    _subFont = font;
+                }
                 dc.setColor(s.quiet, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(x, (h * 0.68).toNumber(),
-                    (dc.getTextWidthInPixels(sub as String, s.sub) <= room) ? s.sub : s.small, sub as String, centre);
+                dc.drawText(x, (h * 0.68).toNumber(), font, sub as String, centre);
             }
         }
     }

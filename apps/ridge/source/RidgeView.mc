@@ -60,7 +60,15 @@ class RidgeView extends WatchUi.WatchFace {
 
     private var _timeFont as FontType = Graphics.FONT_NUMBER_THAI_HOT;
     private var _readFont as FontType = Graphics.FONT_XTINY;
+    private var _readEm as Float = 26.0;       // its em, px: READ_EM grown (Lib.Readings.wordEm)
+    private var _readFloor as FontType = Graphics.FONT_XTINY;   // the same words at the fēnix 8's pixels, where that is
+    private var _readFloorEm as Float = 26.0;  // less: the Sun's count where the grown one runs out of room
+    private var _countRoom as Float = 0.0;     // the widest the count may be at its place beside the arc, px
     private var _peakFont as FontType = Graphics.FONT_XTINY;
+    private var _peakEm as Float = 22.0;
+    // the high point's smaller sizes, each made the first time it is tried:
+    // at the fēnix 8's pixels, and as it was before words were sized for the wrist
+    private var _peakLess as Array<FontType?> = [null, null] as Array<FontType?>;
     private var _layers as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;   // the scenery's outlines, far to near
     private var _xs as Array<Number> = [] as Array<Number>;
     private var _tops as Array<Number> = [] as Array<Number>;    // the mountain's line, px: its upper edge
@@ -73,8 +81,8 @@ class RidgeView extends WatchUi.WatchFace {
     private var _wordsDue as Boolean = true;
     private var _titled as Boolean = false;    // whether a hold's look name stood at the last update
     private var _here as Array? = null;        // your height now: [text, its right edge, its top, its box]
-    private var _peak as Array? = null;        // the day's high point: [text, its middle, its top]
-    private var _count as Array? = null;       // the Sun's count: [text, whether it rises, its left edge, the text's top, its box]
+    private var _peak as Array? = null;        // the day's high point: [text, its middle, its top, its font, its em]
+    private var _count as Array? = null;       // the Sun's count: [text, whether it rises, its left edge, the text's top, its box, its font, its em]
 
     // The moment
     private var _now as Number = 0;
@@ -154,11 +162,26 @@ class RidgeView extends WatchUi.WatchFace {
         var since = System.getTimer();
         w = dc.getWidth();
         h = dc.getHeight();
-        labelEm = Scene.LABEL_EM * w;
+        // words sized for the wrist: the fēnix 8's ems, grown on a smaller
+        // screen to their room (Lib.Size.grow), the count's floor made only
+        // where it is less
         labelFace = Lib.Ink.resolve(Lib.Ink.CONDENSED_BOLD);
-        labelFont = Lib.Ink.font(labelFace, labelEm, Graphics.FONT_XTINY);
-        _readFont = Lib.Ink.font(labelFace, Scene.READ_EM * w, Graphics.FONT_XTINY);
-        _peakFont = Lib.Ink.font(labelFace, Scene.PEAK_EM * w, Graphics.FONT_XTINY);
+        labelEm = Lib.Readings.wordEm(w, Scene.LABEL_EM * w, Lib.Readings.LINE_MOST * w);
+        labelFont = Lib.Ink.wordFont(labelFace, w, Scene.LABEL_EM * w, Lib.Readings.LINE_MOST * w, Graphics.FONT_XTINY);
+        _readEm = Lib.Readings.wordEm(w, Scene.READ_EM * w, Scene.READ_MOST * w);
+        _readFont = Lib.Ink.wordFont(labelFace, w, Scene.READ_EM * w, Scene.READ_MOST * w, Graphics.FONT_XTINY);
+        var read = Scene.READ_EM * w;
+        var least = (w < 454) ? read * 454.0 / w : read;   // as Lib.Ink.wordFloor works it out
+        _readFloorEm = (least < _readEm) ? least : _readEm;
+        _readFloor = (_readFloorEm < _readEm)
+            ? Lib.Ink.wordFloor(labelFace, w, Scene.READ_EM * w, Scene.READ_MOST * w, Graphics.FONT_XTINY) : _readFont;
+        // the count stands COUNT_X from the middle, under it: its half is
+        // the screen's half-width at its foot, less that and a margin
+        _countRoom = Lib.Size.chord(w, h, (Scene.COUNT_Y * w + Lib.Ink.height(labelFace, _readEm) / 2.0).toNumber(), Scene.COUNT_MARGIN)
+                     - 2.0 * Scene.COUNT_X * w;
+        _peakEm = Lib.Readings.wordEm(w, Scene.PEAK_EM * w, Scene.PEAK_MOST * w);
+        _peakFont = Lib.Ink.wordFont(labelFace, w, Scene.PEAK_EM * w, Scene.PEAK_MOST * w, Graphics.FONT_XTINY);
+        _peakLess = [null, null] as Array<FontType?>;
         _timeFont = WatchUi.loadResource(Rez.Fonts.Time) as WatchUi.FontResource;
         var fontsTook = System.getTimer() - since;
         since = System.getTimer();
@@ -207,7 +230,11 @@ class RidgeView extends WatchUi.WatchFace {
         WatchUi.requestUpdate();
     }
 
+    // First thing: the wake's first frame takes the watch's settings as held
+    // (Lib.Device), not asked again (170 ms and more after a pause); standby's
+    // minutes do too, the display in low power
     function onExitSleep() as Void {
+        Lib.Device.woke();
         _awake = true;
         _onSince = System.getTimer();
         _onWhy = "wake";
@@ -262,7 +289,7 @@ class RidgeView extends WatchUi.WatchFace {
                 WatchUi.requestUpdate();
             } else {
                 _placeKey = _now / 60;
-                var settings = Lib.Device.settings();
+                var settings = Lib.Device.settings();   // asked awake, as held in standby and a wake's first frame
                 is24 = settings.is24Hour;
                 _feet = settings.elevationUnits == System.UNIT_STATUTE;
                 where = Lib.Location.get();
@@ -722,7 +749,7 @@ class RidgeView extends WatchUi.WatchFace {
         if (c != null && c.size() == Climb.CONTROLS) {
             // your height now, over the dot: right-aligned with it and clear of the line
             var text = height(c[Climb.CONTROLS - 1]) + (_feet ? " FT" : " M");
-            var em = Scene.READ_EM * w;
+            var em = _readEm;
             var tw = dc.getTextWidthInPixels(text, _readFont);
             var ch = Lib.Ink.height(labelFace, em);
             var right = hx + Scene.DOT_R * w;
@@ -762,22 +789,48 @@ class RidgeView extends WatchUi.WatchFace {
             }
             if (hi - lo >= Climb.LEAST && hi - c[Climb.CONTROLS - 1] >= Climb.LEAST / 3.0 && pk > Land.NEAR_FROM && pk < Land.NEAR_TO - 4) {
                 var high = height(hi);
-                var pem = Scene.PEAK_EM * w;
-                var pw = dc.getTextWidthInPixels(high, _peakFont);
-                var ph = Lib.Ink.height(labelFace, pem);
                 var thick = pen(Scene.CREST_PEN);
-                var left = xs[pk] - pw / 2.0 - 0.012 * w;
-                var rightmost = xs[pk] + pw / 2.0 + 0.012 * w;
                 var gap = w / (n - 1.0);
-                var top = tops[pk] + thick + 0.012 * w;
-                for (var i = from(xs, left - gap); i < n && xs[i] <= rightmost + gap; i++) {   // under the line all the way across it, and a point's width more
-                    if (tops[i] + thick + 0.008 * w > top) {
-                        top = tops[i] + thick + 0.008 * w;
+                // The first of its sizes that has room there: grown, at the
+                // fēnix 8's pixels, then the size it had before words were
+                // sized for the wrist. A wider word reaches further down the
+                // slopes beside the summit and is pushed lower by them, and
+                // a taller one ends lower still: on 390 px the sample day's
+                // "1,420", grown to 26 px, ended 4 px into the room kept
+                // over the readings and was left out, where it had always
+                // stood; at the fēnix 8's 22.7 px it ends 3 px clear of it.
+                // So it is left out only where it was then.
+                var last = 0.0;
+                for (var k = 0; k < 3 && _peak == null; k++) {
+                    var pem = peakEm(k);
+                    if (k > 0 && pem >= last) {
+                        continue;                  // no smaller than the last tried
                     }
-                }
-                var pbox = [(xs[pk] - pw / 2.0).toFloat(), top.toFloat(), (xs[pk] + pw / 2.0).toFloat(), (top + ph).toFloat()] as Array<Float>;
-                if (top + ph < (Lib.Readings.ROW_Y - 0.045) * w && !Scene.hits(pbox, hereBox, 0.01 * w)) {
-                    _peak = [high, xs[pk], Lib.Ink.top(labelFace, _peakFont, top + ph / 2.0, pem)];
+                    last = pem;
+                    var pf = peakFont(k);
+                    var pw = dc.getTextWidthInPixels(high, pf);
+                    var ph = Lib.Ink.height(labelFace, pem);
+                    var left = xs[pk] - pw / 2.0 - 0.012 * w;
+                    var rightmost = xs[pk] + pw / 2.0 + 0.012 * w;
+                    var top = tops[pk] + thick + 0.012 * w;
+                    for (var i = from(xs, left - gap); i < n && xs[i] <= rightmost + gap; i++) {   // under the line all the way across it, and a point's width more
+                        if (tops[i] + thick + 0.008 * w > top) {
+                            top = tops[i] + thick + 0.008 * w;
+                        }
+                    }
+                    var pbox = [(xs[pk] - pw / 2.0).toFloat(), top.toFloat(), (xs[pk] + pw / 2.0).toFloat(), (top + ph).toFloat()] as Array<Float>;
+                    // and inside the round screen at its foot: a five-figure
+                    // height under a summit near the left end, pushed down
+                    // by the slopes beside it, could run past the glass.
+                    // Not asked of the size it had, which stands where it
+                    // always stood (on the fēnix 8 at the default text size
+                    // that is its only size)
+                    var reach = Lib.Size.chord(w, h, (top + ph).toNumber(), 0.0) / 2.0;
+                    var had = pem <= Scene.PEAK_EM * w;
+                    if (top + ph < (Lib.Readings.ROW_Y - 0.045) * w && !Scene.hits(pbox, hereBox, 0.01 * w)
+                        && (had || (xs[pk] - w / 2.0).abs() + pw / 2.0 <= reach)) {
+                        _peak = [high, xs[pk], Lib.Ink.top(labelFace, pf, top + ph / 2.0, pem), pf, pem];
+                    }
                 }
             }
         }
@@ -788,9 +841,18 @@ class RidgeView extends WatchUi.WatchFace {
         var words = sunCount();
         var box = null;
         if (words != null && s != null && Extras.sunIsOwn() && !Lib.Look.shown()) {
-            var em = Scene.READ_EM * w;
+            var em = _readEm;
+            var font = _readFont;
             var icon = em * Scene.ICON;
-            var total = icon + em * Scene.ICON_GAP + dc.getTextWidthInPixels(words, _readFont);
+            var total = icon + em * Scene.ICON_GAP + dc.getTextWidthInPixels(words, font);
+            if (total > _countRoom && _readFloorEm < em) {
+                // grown, it runs out of room beside the arc: at the fēnix
+                // 8's pixels (a smaller screen only; the least it may be)
+                em = _readFloorEm;
+                font = _readFloor;
+                icon = em * Scene.ICON;
+                total = icon + em * Scene.ICON_GAP + dc.getTextWidthInPixels(words, font);
+            }
             var ch = Lib.Ink.height(labelFace, em);
             var tall = (ch > icon) ? ch : icon;
             var side = (s.nextIsRise ? -1 : 1) * (s.north ? -1 : 1);
@@ -805,9 +867,40 @@ class RidgeView extends WatchUi.WatchFace {
                 }
                 side = -side;
             }
-            _count = [words, s.nextIsRise, x0, Lib.Ink.top(labelFace, _readFont, Scene.COUNT_Y * w, em), box];
+            _count = [words, s.nextIsRise, x0, Lib.Ink.top(labelFace, font, Scene.COUNT_Y * w, em), box, font, em];
         }
         Lib.Readings.own((box != null) ? [box[0].toNumber(), box[1].toNumber(), box[2].toNumber(), box[3].toNumber()] as Array<Number> : null);
+    }
+
+    // The em, px, of the high point's size `k`: 0 grown (a smaller screen, a
+    // larger text size), 1 at the fēnix 8's pixels where that is less, 2 as
+    // it was before words were sized for the wrist, PEAK_EM of this screen
+    private function peakEm(k as Number) as Float {
+        var e = Scene.PEAK_EM * w;
+        if (k == 0) {
+            return _peakEm;
+        }
+        if (k == 2) {
+            return e;
+        }
+        var least = (w < 454) ? e * 454.0 / w : e;   // as Lib.Ink.wordFloor works it out
+        return (least < _peakEm) ? least : _peakEm;
+    }
+
+    // Its font: the smaller two are made the first time they are tried (the
+    // word's floor; for the size it had, held to that size)
+    private function peakFont(k as Number) as FontType {
+        if (k == 0) {
+            return _peakFont;
+        }
+        var f = _peakLess[k - 1];
+        if (f == null) {
+            var e = Scene.PEAK_EM * w;
+            var made = Lib.Ink.wordFloor(labelFace, w, e, (k == 1) ? Scene.PEAK_MOST * w : e, Graphics.FONT_XTINY);
+            _peakLess[k - 1] = made;
+            return made;
+        }
+        return f;
     }
 
     // The first of the places across (in order, left to right) at or right of
@@ -1147,16 +1240,16 @@ class RidgeView extends WatchUi.WatchFace {
         var peak = _peak;
         if (peak != null) {
             dc.setColor(Scene.scale(_land[5], Scene.PEAK_INK), Graphics.COLOR_TRANSPARENT);
-            dc.drawText(peak[1] as Number, peak[2] as Numeric, _peakFont, peak[0] as String, Graphics.TEXT_JUSTIFY_CENTER);
+            dc.drawText(peak[1] as Number, peak[2] as Numeric, peak[3] as FontType, peak[0] as String, Graphics.TEXT_JUSTIFY_CENTER);
         }
         var count = _count;
         if (count != null) {
-            var em = Scene.READ_EM * w;
+            var em = count[6] as Float;
             var icon = em * Scene.ICON;
             var x0 = count[2] as Float;
             dc.setColor(Scene.AMBER, Graphics.COLOR_TRANSPARENT);
             Lib.Icons.sun(dc, x0 + icon / 2.0, Scene.COUNT_Y * w - em * Scene.ICON_LIFT, icon, count[1] as Boolean);
-            dc.drawText(x0 + icon + em * Scene.ICON_GAP, count[3] as Numeric, _readFont, count[0] as String, Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(x0 + icon + em * Scene.ICON_GAP, count[3] as Numeric, count[5] as FontType, count[0] as String, Graphics.TEXT_JUSTIFY_LEFT);
             dc.setPenWidth(1);
         }
     }

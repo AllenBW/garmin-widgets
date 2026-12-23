@@ -38,6 +38,7 @@ class BurpView extends WatchUi.View {
     static const NEW_FEED = 5 * 60; // a break this long after both breasts, and a latch is a new feed (a cluster)
     static const UNDO_FOR = 10;     // seconds an ended feed can be taken back
     static const NOTE_FOR = 20;     // seconds a cue's words stay up
+    static const CARRYING = "CARRYING ON THE LAST FEED";   // the note when a feed is carried on
     static const DOUBLE = 600;      // ms: two taps this close while feeding are a burp
     static const SETTLE_MS = 800;   // ms: touches ignored after the screen changes
     static const WORDS_FOR = 4;     // seconds the buttons' words show after a change, a touch or a press; their arcs stay
@@ -61,7 +62,25 @@ class BurpView extends WatchUi.View {
     static const HAD_EM = 0.042;
     static const FOOT_Y = 0.935;
     static const FOOT_EM = 0.046;
+    static const CUE_EM = 0.046;    // the buttons' words
     static const TRACK = 0.005;
+
+    // Words are sized for the wrist (Lib.Fmt.wordFont): the fractions
+    // above as laid out for the fēnix 8, grown on a smaller screen and for
+    // larger text, to no more than these, the room each line has, of the
+    // screen. The time of day between the rim and the label; the label
+    // between it and the timer; the unit beside the timer's digits, smaller
+    // than they are; the word over a letter between the timer and the
+    // letters; a button's word in its pill inside the ring. At these the
+    // time of day, the units and the words over the letters fit their room
+    // on every screen (measured from 360 to 454 px); the label, the foot's
+    // word and the top button's word, which the timer reaches under, are
+    // fitted (sizes, cueFit).
+    static const CLOCK_MOST = 0.08;
+    static const LABEL_MOST = 0.08;
+    static const UNIT_MOST = 0.12;
+    static const HAD_MOST = 0.07;
+    static const CUE_MOST = 0.075;
     static const SPLIT = 0.5;       // touch: Left of this, Right beyond it
     static const GUTTER = 0.05;     // touch: this close to the split, the picked thing
     static const TOP = 0.40;        // touch: above this, the picked thing (Undo just after a save)
@@ -121,16 +140,46 @@ class BurpView extends WatchUi.View {
     private var _w as Number = 454;
     private var _h as Number = 454;
     private var _clockFont as FontType = Graphics.FONT_XTINY;
-    private var _labelFont as FontType = Graphics.FONT_XTINY;
     private var _heroFont as FontType = Graphics.FONT_NUMBER_HOT;
     private var _unitFont as FontType = Graphics.FONT_SMALL;
     private var _letterFont as FontType = Graphics.FONT_NUMBER_THAI_HOT;
-    private var _hadFont as FontType = Graphics.FONT_XTINY;
-    private var _cueFont as FontType = Graphics.FONT_XTINY;
-    // the small capitals' two fonts, and each one's letters' widths as measured
+    // the buttons' words in each of their sizes (cueFit), and where this
+    // frame's timer ends on the right: 0 none, -1 _heroOne's, measured
+    // only while the words show
+    private var _cueFonts as Array<FontType> = [Graphics.FONT_XTINY] as Array<FontType>;
+    private var _heroRight as Number = 0;
+    private var _heroOne as String = "";
+    // the small capitals' two fonts (the label's and the words over the
+    // letters, which the foot's pill uses too) in each of their sizes
+    // (sizes: grown, at their least, as they were before), each one's
+    // letters' widths as measured, and each one's size in pixels; and the
+    // two as a fraction of this screen made them before. A size no smaller
+    // than the one before it (the fēnix 8 at its default text size) is the
+    // same font, with the same kept widths.
     enum { CAP_LABEL, CAP_HAD }
-    private var _capFonts as Array<FontType> = [Graphics.FONT_XTINY, Graphics.FONT_XTINY] as Array<FontType>;
-    private var _capWidths as Array<Dictionary<Char, Number> > = [{}, {}] as Array<Dictionary<Char, Number> >;
+    static const LEAST = 2;     // + a CAP_: the next of its sizes (at its least, then as before)
+    private var _capFonts as Array<FontType> = [Graphics.FONT_XTINY, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
+        Graphics.FONT_XTINY, Graphics.FONT_XTINY, Graphics.FONT_XTINY] as Array<FontType>;
+    private var _capWidths as Array<Dictionary<Char, Number> > = [{}, {}, {}, {}, {}, {}] as Array<Dictionary<Char, Number> >;
+    private var _capPx as Array<Number> = [0, 0, 0, 0, 0, 0] as Array<Number>;
+    private var _capPlain as Array<Number> = [0, 0] as Array<Number>;
+    // Words drawn larger than this screen's own fraction (a screen smaller
+    // than the fēnix 8's, or larger text): the foot's line is then raised
+    // to keep its word clear of the rim. Not where it is false (the fēnix 8
+    // at its default text size).
+    private var _grown as Boolean = false;
+    private var _labelRoom as Array<Number> = [0, 0, 0] as Array<Number>;    // the label's line across, in each of its sizes
+    private var _pillY as Number = 424;     // the foot's line: the pill's, and BOTTLE's in the bar
+    private var _barY as Number = 424;
+    private var _barCap as Number = CAP_LABEL;  // and which of _capFonts BOTTLE is in the bar
+    // The label and the foot's word as last fitted (only when they change):
+    // what was asked and in which of _capFonts it is drawn
+    private var _fitFor as String = "";
+    private var _fitPad as Number = 0;
+    private var _fitCap as Number = CAP_LABEL;
+    private var _footFor as String = "";
+    private var _footCap as Number = CAP_HAD;
+    private var _footY as Number = 424;
 
     function initialize(act as Object?) {
         View.initialize();
@@ -148,15 +197,107 @@ class BurpView extends WatchUi.View {
     function onLayout(dc as Dc) as Void {
         _w = dc.getWidth();
         _h = dc.getHeight();
-        _clockFont = Lib.Fmt.vectorFont("RobotoCondensedBold", em(CLOCK_EM, ROBOTO), Graphics.FONT_XTINY);
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", em(LABEL_EM, ROBOTO), Graphics.FONT_XTINY);
+        var h = _h;
+        _clockFont = Lib.Fmt.wordFont("RobotoCondensedBold", h, CLOCK_EM * ROBOTO, CLOCK_MOST, Graphics.FONT_XTINY);
         _heroFont = Lib.Fmt.vectorFont("BionicBold", em(HERO_EM, BIONIC), Graphics.FONT_NUMBER_HOT);
-        _unitFont = Lib.Fmt.vectorFont("RobotoCondensedBold", em(UNIT_EM, ROBOTO), Graphics.FONT_SMALL);
+        _unitFont = Lib.Fmt.wordFont("RobotoCondensedBold", h, UNIT_EM * ROBOTO, UNIT_MOST, Graphics.FONT_SMALL);
         _letterFont = Lib.Fmt.vectorFont("BionicBold", em(LETTERS_EM, BIONIC), Graphics.FONT_NUMBER_THAI_HOT);
-        _hadFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", em(HAD_EM, ROBOTO), Graphics.FONT_XTINY);
-        _cueFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", em(0.046, ROBOTO), Graphics.FONT_XTINY);
-        _capFonts = [_labelFont, _hadFont] as Array<FontType>;
-        _capWidths = [{}, {}] as Array<Dictionary<Char, Number> >;
+        _cueFonts = fonts("RobotoCondensedRegular", h, CUE_EM * ROBOTO, CUE_MOST, Graphics.FONT_XTINY);
+        // the small capitals in each of their sizes; past the last a size
+        // is the one before it
+        _capWidths = [{}, {}, {}, {}, {}, {}] as Array<Dictionary<Char, Number> >;
+        var fracs = [LABEL_EM * ROBOTO, HAD_EM * ROBOTO] as Array<Float>;
+        var mosts = [LABEL_MOST, HAD_MOST] as Array<Float>;
+        for (var k = CAP_LABEL; k <= CAP_HAD; k++) {
+            var all = sizes(h, fracs[k], mosts[k]);
+            var made = fonts("RobotoCondensedRegular", h, fracs[k], mosts[k], Graphics.FONT_XTINY);
+            _capPlain[k] = (h * fracs[k]).toNumber();
+            for (var i = 0; i <= 2; i++) {
+                var which = k + i * LEAST;
+                if (i < all.size()) {
+                    _capFonts[which] = made[i];
+                    _capPx[which] = all[i];
+                } else {
+                    _capFonts[which] = _capFonts[which - LEAST];
+                    _capWidths[which] = _capWidths[which - LEAST];
+                    _capPx[which] = _capPx[which - LEAST];
+                }
+            }
+        }
+        _grown = _capPx[CAP_LABEL] > _capPlain[CAP_LABEL];
+        // the label's line across at its capitals' top, inside the ring's
+        // inner edge as the foot's pill keeps (a margin of the screen's
+        // width at each end, as Lib.Size.chord takes, is narrower than the
+        // ring's band this high: a label it let through reached the ring)
+        var inner = BurpRing.radius(dc) - BurpRing.pen(dc) / 2 - 1;
+        for (var i = 0; i <= 2; i++) {
+            var dy = _h / 2 - px(LABEL_Y) + capHalf(CAP_LABEL + i * LEAST);
+            _labelRoom[i] = (dy < inner) ? 2 * Math.sqrt((inner * inner - dy * dy).toFloat()).toNumber() : 0;
+        }
+        _fitFor = "";
+        _footFor = "";
+        foot(dc);
+    }
+
+    // A word's sizes in pixels, largest first, each smaller than the one
+    // before it: grown for the wrist (Lib.Size.wordSize, as Lib.Fmt.wordFont
+    // makes it), at its least (the fēnix 8's pixels, Lib.Size.floorSize, as
+    // Lib.Fmt.wordFloor), and the size it had before words were sized for
+    // the wrist (the plain fraction of the screen). A word that is fitted
+    // takes the first that fits its room, and the last where none does: so
+    // it never runs further past its room than it did before, nor is it
+    // smaller than it was, and it is never said in other words. On the
+    // fēnix 8 at its default text size the three are one. The menus, the
+    // buttons' words (cueFit) and the amount's buttons are fitted by these
+    // too.
+    static function sizes(h as Number, frac as Float, most as Float) as Array<Number> {
+        var word = Lib.Size.wordSize(h, frac, most, Lib.Size.grow(h));
+        var out = [word] as Array<Number>;
+        var least = Lib.Size.floorSize(h, frac);
+        if (least < word) {
+            out.add(least);
+        }
+        var plain = (h * frac).toNumber();
+        if (plain < out[out.size() - 1]) {
+            out.add(plain);
+        }
+        return out;
+    }
+
+    // Those sizes' fonts in `face`, one for each, in the same order: grown
+    // (Lib.Fmt.wordFont), at its least (wordFloor), and as it was before
+    // (standbyFont, which is the plain fraction of the screen)
+    static function fonts(face as String, h as Number, frac as Float, most as Float, fallback as FontType) as Array<FontType> {
+        var all = sizes(h, frac, most);
+        var least = Lib.Size.floorSize(h, frac);
+        var out = [Lib.Fmt.wordFont(face, h, frac, most, fallback)] as Array<FontType>;
+        for (var i = 1; i < all.size(); i++) {
+            out.add((all[i] == least) ? Lib.Fmt.wordFloor(face, h, frac, most, fallback)
+                                      : Lib.Fmt.standbyFont(face, h, frac, fallback));
+        }
+        return out;
+    }
+
+    // A button's word in the first of its fonts (fonts: grown, at its
+    // least, as it was before) whose black pill (BurpRing.word, its right
+    // edge at x) begins no further left than `right`, where the timer beside
+    // it ends (0: no timer); else the last, the size it had before, which
+    // covers the timer's end as far as it always did (on the fēnix 8 BOTTLE
+    // covers the last of a running m:ss, as it always has). The timer
+    // reaches under the top button's word on every screen; the grown words
+    // ran further over it (BURP over a running feed's last digit on 390 and
+    // 360 px, where it had cleared it).
+    static function cueFit(dc as Dc, fonts as Array<FontType>, word as String, x as Number, right as Number) as FontType {
+        if (right <= 0) {
+            return fonts[0];
+        }
+        var pad = (dc.getWidth() * 0.011).toNumber() + 1;   // BurpRing.word's
+        for (var i = 0; i < fonts.size() - 1; i++) {
+            if (x - dc.getTextWidthInPixels(word, fonts[i]) - pad >= right) {
+                return fonts[i];
+            }
+        }
+        return fonts[fonts.size() - 1];
     }
 
     // A vector font's size is its whole height (ascent and descent), not
@@ -166,6 +307,54 @@ class BurpView extends WatchUi.View {
 
     private function em(frac as Float, height as Float) as Number {
         return (_w * frac * height).toNumber();
+    }
+
+    // Half a small capital's height in one of _capFonts
+    private function capHalf(which as Number) as Number {
+        return (_capPx[which] * BurpRing.CAP / 2).toNumber();
+    }
+
+    // The foot's line. Where the words grew, BOTTLE at its size would reach
+    // the ring (in its pill) or the black band the bottle's bar ends in (in
+    // the bar) at FOOT_Y: so it is raised as far as that needs, never above
+    // the touch line FOOT (the pill) or the bar's top (the bar); in the bar
+    // it takes the first of its sizes that is then inside the band, else the
+    // last, as high as it may go. Elsewhere it is FOOT_Y, as it was.
+    private function foot(dc as Dc) as Void {
+        _pillY = px(FOOT_Y);
+        _barY = px(FOOT_Y);
+        _barCap = CAP_LABEL;
+        if (!_grown) {
+            return;
+        }
+        var mid = _h / 2;
+        // the pill: the centres of its round ends inside the ring's inner edge by half its height
+        var ph = pillHeight(CAP_HAD);
+        var half = (capsWidth(dc, CAP_HAD, "BOTTLE") + 2 * px(0.035) - ph) / 2;
+        var r = BurpRing.radius(dc) - BurpRing.pen(dc) / 2 - 1 - ph / 2;
+        var y = (r > half) ? mid + Math.sqrt((r * r - half * half).toFloat()).toNumber() : 0;
+        var top = px(FOOT) + ph / 2 + 1;
+        if (y < _pillY) {
+            _pillY = (y > top) ? y : top;
+        }
+        // the bar: the word's lower corners inside the black band
+        r = _w / 2 - BurpRing.band(dc) - 1;
+        for (var i = 0; i <= 2; i++) {
+            _barCap = CAP_LABEL + i * LEAST;
+            half = wide(dc, _barCap, "BOTTLE") / 2;
+            y = (r > half) ? mid + Math.sqrt((r * r - half * half).toFloat()).toNumber() - capHalf(_barCap) : 0;
+            top = px(FOOT + 0.01) + capHalf(_barCap) + 1;
+            _barY = (y < top) ? top : ((y < px(FOOT_Y)) ? y : px(FOOT_Y));
+            if (y >= top) {
+                return;
+            }
+        }
+    }
+
+    // A pill's height round a word in one of _capFonts: as laid out for
+    // the fēnix 8, and taller by as much as its capitals grew
+    private function pillHeight(which as Number) as Number {
+        return px(0.06) + ((_capPx[which] - _capPlain[which % LEAST]) * BurpRing.CAP).toNumber();
     }
 
     function onShow() as Void {
@@ -567,7 +756,7 @@ class BurpView extends WatchUi.View {
         }
         Storage.deleteValue(BurpStore.UPRIGHT);
         _undoUntil = 0;
-        _note = carried ? "CARRYING ON THE LAST FEED" : "";
+        _note = carried ? CARRYING : "";
         _noteUntil = t + 6;
         // one, two or three short pulses: left, right, a bottle
         var pulses = [100, 100] as Array<Number>;
@@ -823,10 +1012,86 @@ class BurpView extends WatchUi.View {
         return dc.getTextWidthInPixels(s, _capFonts[which]) + (_w * TRACK * (s.length() - 1)).toNumber();
     }
 
+    // The small capitals' width as caps sets them, from the kept widths
+    private function wide(dc as Dc, which as Number, s as String) as Number {
+        var chars = s.toCharArray();
+        var known = _capWidths[which];
+        var total = _w * TRACK * (chars.size() - 1);
+        for (var i = 0; i < chars.size(); i++) {
+            var w = known[chars[i]];
+            if (w == null) {
+                w = dc.getTextWidthInPixels(chars[i].toString(), _capFonts[which]);
+                known[chars[i]] = w;
+            }
+            total += w;
+        }
+        return total.toNumber();
+    }
+
+    // The label in the first of its sizes that fits its line, else in the
+    // last, the size it had before: a label too long for the screen on the
+    // fēnix 8 (CARRYING, the bottle's note, the other watch's with a long
+    // name) runs past its line there as it always has, and on a smaller
+    // screen by no more than it did before. Always in its own words.
+    // `pad` is a pill's ends round it. Fitted when the label changes, from
+    // the kept widths, so a label that is the same is not measured again.
+    private function fitLabel(dc as Dc, label as String, pad as Number) as Void {
+        if (label.equals(_fitFor) && pad == _fitPad) {
+            return;
+        }
+        _fitFor = label;
+        _fitPad = pad;
+        for (var i = 0; i <= 2; i++) {
+            _fitCap = CAP_LABEL + i * LEAST;
+            if (wide(dc, _fitCap, label) + pad <= _labelRoom[i]) {
+                return;
+            }
+        }
+    }
+
+    // The size in pixels the label's line draws `label` in (the tests)
+    function labelSize(dc as Dc, label as String) as Number {
+        fitLabel(dc, label, 0);
+        return _capPx[_fitCap];
+    }
+
+    // The foot's word (BOTTLE, or the leftover's) in the first of its sizes
+    // whose pill keeps inside the ring at the foot's line, else in the last,
+    // the size it had before. A leftover's pill is wider than the foot has
+    // room for on every watch (on the fēnix 8 its ends reach the rim, as
+    // they always have): where the words grew, its line rises, no higher
+    // than the touch line, until its letters at least are inside the ring.
+    private function fitFoot(dc as Dc, word as String) as Void {
+        if (word.equals(_footFor)) {
+            return;
+        }
+        _footFor = word;
+        _footY = _pillY;
+        var dy = _pillY - _h / 2;
+        var r = BurpRing.radius(dc) - BurpRing.pen(dc) / 2 - 1;
+        for (var i = 0; i <= 2; i++) {
+            _footCap = CAP_HAD + i * LEAST;
+            var ph = pillHeight(_footCap);
+            var ends = (capsWidth(dc, _footCap, word) + 2 * px(0.035) - ph) / 2;
+            if (ends * ends + dy * dy <= (r - ph / 2) * (r - ph / 2)) {
+                return;
+            }
+        }
+        if (!_grown) {
+            return;
+        }
+        var half = wide(dc, _footCap, word) / 2;
+        var y = (r > half) ? _h / 2 + Math.sqrt((r * r - half * half).toFloat()).toNumber() - capHalf(_footCap) : 0;
+        var top = px(FOOT) + pillHeight(_footCap) / 2 + 1;
+        if (y < _footY) {
+            _footY = (y > top) ? y : top;
+        }
+    }
+
     // An outlined pill round a word that can be touched
     private function pill(dc as Dc, y as Number, which as Number, s as String, color as Number) as Void {
         var w = capsWidth(dc, which, s) + 2 * px(0.035);
-        var h = px(0.06);
+        var h = pillHeight(which);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(px(0.004) + 1);
         dc.drawRoundedRectangle(px(X) - w / 2, y - h / 2, w, h, h / 2);
@@ -837,6 +1102,8 @@ class BurpView extends WatchUi.View {
     private function hero(dc as Dc, parts as Array, color as Number) as Void {
         var y = px(HERO_Y);
         if (parts.size() == 1) {
+            _heroRight = -1;    // measured by cue, if its word shows
+            _heroOne = parts[0] as String;
             dc.setColor(color, Graphics.COLOR_TRANSPARENT);
             dc.drawText(px(X), y, _heroFont, parts[0] as String, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
@@ -863,6 +1130,7 @@ class BurpView extends WatchUi.View {
         // on one baseline: the digits centred on HERO_Y, the unit's foot on theirs
         var base = y + (Graphics.getFontAscent(_heroFont) - Graphics.getFontDescent(_heroFont)) / 2;   // where VCENTER puts the baseline
         var x = px(X) - total / 2;
+        _heroRight = x + total;
         for (var i = 0; i < parts.size(); i++) {
             var s = parts[i] as String;
             var font = (i % 2 == 0) ? _heroFont : _unitFont;
@@ -922,6 +1190,7 @@ class BurpView extends WatchUi.View {
 
         // the label and the timer
         var label = "";
+        var pilled = false;
         var labelInk = _quiet;
         var parts = [] as Array;
         var heroInk = _ink;
@@ -933,7 +1202,7 @@ class BurpView extends WatchUi.View {
             } else if (t < _undoUntil) {
                 label = "SAVED · UNDO";
                 labelInk = _ink;
-                pill(dc, px(LABEL_Y), CAP_LABEL, label, _dim);
+                pilled = true;
                 parts = span(_saved);
             } else if (last == null) {
                 label = "NO FEEDS YET";
@@ -989,7 +1258,12 @@ class BurpView extends WatchUi.View {
             label = "STILL FEEDING? TAP";     // until answered: left alone it ends the feed where it was asked
             labelInk = _ink;
         }
-        caps(dc, px(X), px(LABEL_Y), CAP_LABEL, label, labelInk, false);
+        fitLabel(dc, label, pilled ? 2 * px(0.035) : 0);
+        if (pilled) {
+            pill(dc, px(LABEL_Y), _fitCap, label, _dim);
+        }
+        caps(dc, px(X), px(LABEL_Y), _fitCap, label, labelInk, false);
+        _heroRight = 0;
         if (parts.size() > 0) {
             hero(dc, parts, heroInk);
         }
@@ -1019,7 +1293,7 @@ class BurpView extends WatchUi.View {
             var half = px(Math.sqrt(0.25 - (y0 - 0.5) * (y0 - 0.5)).toFloat() - 0.03);
             dc.setColor(_milk, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(_w / 2 - half, px(y0), 2 * half, _h, px(0.04));
-            caps(dc, _w / 2, px(FOOT_Y), CAP_LABEL, "BOTTLE", Graphics.COLOR_BLACK, false);
+            caps(dc, _w / 2, _barY, _barCap, "BOTTLE", Graphics.COLOR_BLACK, false);
             BurpRing.clear(dc);     // the bar ends short of the ring, which is drawn after it
         } else if (s.phase != PHASE_FEED) {
             var word = "BOTTLE";
@@ -1028,8 +1302,9 @@ class BurpView extends WatchUi.View {
                 word = "LEFTOVER " + ((last[4] - t) / 60).toString() + " MIN";   // what is left in the last bottle, and for how long
             }
             var ink = (choice == SIDE_BOTTLE) ? _milk : _dim;
-            pill(dc, px(FOOT_Y), CAP_HAD, word, ink);
-            caps(dc, px(X), px(FOOT_Y), CAP_HAD, word, (choice == SIDE_BOTTLE) ? _milk : _quiet, false);
+            fitFoot(dc, word);
+            pill(dc, _footY, _footCap, word, ink);
+            caps(dc, px(X), _footY, _footCap, word, (choice == SIDE_BOTTLE) ? _milk : _quiet, false);
         }
 
         ring(dc, t);
@@ -1089,15 +1364,24 @@ class BurpView extends WatchUi.View {
     // bearing), always, and for WORDS_FOR seconds the word, set as the
     // preview sets it (its right edge 0.02 short of the point at r 0.455
     // on the button's bearing), edged in black since the centred letters
-    // reach under it
+    // reach under it; the top one's in the first of its sizes that keeps
+    // clear of the timer (cueFit), the bottom one's grown (the ring is its
+    // room)
     private function cue(dc as Dc, angle as Number, word as String, arc as Number) as Void {
         BurpRing.button(dc, angle, Lib.Cues.SPAN, arc);
         if (now() >= _wordsUntil || word.length() == 0) {
             return;
         }
         var a = Math.toRadians(angle);
-        BurpRing.word(dc, _w / 2 + (_w * 0.455 * Math.sin(a)).toNumber() - px(0.02),
-            _h / 2 - (_h * 0.455 * Math.cos(a)).toNumber(), _cueFont, word, _cue);
+        var x = _w / 2 + (_w * 0.455 * Math.sin(a)).toNumber() - px(0.02);
+        var right = 0;
+        if (angle == Lib.Cues.START && _cueFonts.size() > 1) {
+            right = _heroRight;
+            if (right < 0) {
+                right = px(X) + dc.getTextWidthInPixels(_heroOne, _heroFont) / 2;
+            }
+        }
+        BurpRing.word(dc, x, _h / 2 - (_h * 0.455 * Math.cos(a)).toNumber(), cueFit(dc, _cueFonts, word, x, right), word, _cue);
     }
 }
 

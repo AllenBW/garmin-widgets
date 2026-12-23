@@ -1,8 +1,11 @@
+import Toybox.Application;
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.System;
 import Toybox.Test;
 import Toybox.Time;
+import Toybox.Time.Gregorian;
 
 // Run No Evil tests for the Lib barrel: scripts/test.sh field [device].
 // Everything annotated (:test) is left out of normal builds.
@@ -153,6 +156,76 @@ function testAodOffsets(logger as Logger) as Boolean {
     return true;
 }
 
+// Words grow on a smaller screen, never below the fēnix 8's pixels, and fit
+// the round screen's width (Lib.Size; Lib.Fmt.wordFont and wordFloor)
+(:test)
+function testFmtWordSizes(logger as Logger) as Boolean {
+    Test.assertMessage(((Lib.Size.screenGrow(454)) - 1.0).abs() < 0.0005, "the fēnix 8 is the measure");
+    Test.assertMessage(((Lib.Size.screenGrow(466)) - 1.0).abs() < 0.0005, "a larger screen does not shrink");
+    Test.assertMessage(((Lib.Size.screenGrow(390)) - 1.35).abs() < 0.0005, "the Venu 4 41 mm at the cap");
+    Test.assertMessage(((Lib.Size.screenGrow(360)) - 1.35).abs() < 0.0005, "the Forerunner 265S at the cap");
+    var g416 = Lib.Size.screenGrow(416);
+    Test.assertMessage(g416 > 1.18 && g416 < 1.2, "the 416 px watches 19 %");
+    // at the default text size, never smaller in pixels than on the fēnix 8,
+    // unless its room is smaller still
+    var sizes = [416, 390, 360] as Array<Number>;
+    for (var i = 0; i < sizes.size(); i++) {
+        var h = sizes[i];
+        Test.assertMessage(Lib.Size.wordSize(h, 0.036, 0.06, Lib.Size.screenGrow(h)) >= Lib.Size.floorSize(h, 0.036),
+            "a word on " + h + " px is no smaller than on the fēnix 8");
+        Test.assertEqualMessage(Lib.Size.floorSize(h, 0.036), (454 * 0.036).toNumber(), "the floor is the fēnix 8's pixels");
+    }
+    Test.assertEqualMessage(Lib.Size.floorSize(466, 0.036), (466 * 0.036).toNumber(), "a larger screen's own fraction");
+    Test.assertEqualMessage(Lib.Size.wordSize(390, 0.036, 0.045, 1.35), (390 * 0.045).toNumber(), "held to its room");
+    Test.assertEqualMessage(Lib.Size.wordSize(454, 0.036, 0.05, 1.0), (454 * 0.036).toNumber(), "unchanged on 454 px");
+    Test.assertEqualMessage(Lib.Size.chord(454, 454, 227, 0.0), 454, "the middle is the whole width");
+    Test.assertEqualMessage(Lib.Size.chord(454, 454, 0, 0.0), 0, "the top has no room");
+    Test.assertEqualMessage(Lib.Size.chord(454, 454, -5, 0.0), 0, "above the screen has none");
+    Test.assertEqualMessage(Lib.Size.chord(454, 454, 227, 0.6), 0, "margins wider than the screen leave none");
+    Test.assertMessage(Lib.Size.chord(390, 390, 60, 0.05) < Lib.Size.chord(390, 390, 120, 0.05), "narrower nearer the rim");
+    // grow() on this watch: its screen's growth (an AMOLED one) times the
+    // wearer's text size, both as Lib.Device keeps them
+    var s = System.getDeviceSettings();
+    var h = s.screenHeight;
+    var want = (Lib.Device.flag(Lib.Device.BURN_IN) ? Lib.Size.screenGrow(h) : 1.0) * Lib.Device.scaleOf(s);
+    Test.assertMessage(((Lib.Size.grow(h)) - want).abs() < 0.0005, "grow() is the screen's growth times the text size");
+    Test.assertMessage(Lib.Device.flag(Lib.Device.BURN_IN), "the check watches are AMOLED");
+    // the fonts themselves, by their heights
+    var f = "RobotoCondensedBold";
+    var plain = Graphics.getFontHeight(Lib.Fmt.vectorFont(f, (h * 0.036).toNumber(), Graphics.FONT_XTINY));
+    var word = Graphics.getFontHeight(Lib.Fmt.wordFont(f, h, 0.036, 0.06, Graphics.FONT_XTINY));
+    var least = Graphics.getFontHeight(Lib.Fmt.wordFloor(f, h, 0.036, 0.06, Graphics.FONT_XTINY));
+    var standby = Graphics.getFontHeight(Lib.Fmt.standbyFont(f, h, 0.036, Graphics.FONT_XTINY));
+    Test.assertMessage(least <= word, "the floor is never more than the word");
+    Test.assertEqualMessage(standby, plain, "standby keeps the plain fraction");
+    var scale = Lib.Device.textScale();
+    logger.debug("text scale " + scale + ", grow " + Lib.Size.grow(h) + " on " + h + " px");
+    if (h < 454 && scale >= 1.0) {
+        Test.assertMessage(least > plain && word >= least, "on a smaller screen: past the fraction, at least the fēnix 8's pixels");
+    } else if (h == 454 && (scale - 1.0).abs() < 0.005) {
+        Test.assertMessage(word == plain && least == plain, "the fēnix 8 unchanged at the default text size");
+    }
+    // a wearer who chose smaller text (kept as 80 hundredths): the floor
+    // follows the word down rather than pushing a larger font last
+    Application.Storage.setValue(Lib.Device.QUICK, [s.is24Hour, false, true, true, true, 80] as Array<Application.Storage.ValueType>);
+    Lib.Device._held = null;
+    Lib.Device._kept = null;
+    Lib.Device._keptSince = -1;
+    Test.assertMessage((Lib.Device.textScale() - 0.8).abs() < 0.005, "the kept text size is read");
+    var smallWord = Graphics.getFontHeight(Lib.Fmt.wordFont(f, h, 0.036, 0.06, Graphics.FONT_XTINY));
+    var smallLeast = Graphics.getFontHeight(Lib.Fmt.wordFloor(f, h, 0.036, 0.06, Graphics.FONT_XTINY));
+    Test.assertMessage(smallLeast <= smallWord, "smaller text: the floor no more than the word");
+    // a room smaller than the floor: the floor gives way to it as well
+    var roomWord = Graphics.getFontHeight(Lib.Fmt.wordFont(f, h, 0.036, 0.03, Graphics.FONT_XTINY));
+    var roomLeast = Graphics.getFontHeight(Lib.Fmt.wordFloor(f, h, 0.036, 0.03, Graphics.FONT_XTINY));
+    Test.assertMessage(roomLeast <= roomWord, "a small room: the floor no more than the word");
+    Application.Storage.deleteValue(Lib.Device.QUICK);
+    Lib.Device._held = null;
+    Lib.Device._kept = null;
+    Lib.Device._keptSince = -1;
+    return true;
+}
+
 (:test)
 function testFmt(logger as Logger) as Boolean {
     Test.assertEqualMessage(Lib.Fmt.thousands(0), "0", "zero");
@@ -200,5 +273,105 @@ function testFmt(logger as Logger) as Boolean {
     Test.assertEqualMessage(Lib.Fmt.compact(123456), "123k", "six digits in whole thousands");
     Test.assertEqualMessage(Lib.Fmt.compact(-15000), "-15.0k", "below zero too");
     Test.assertEqualMessage(Lib.Fmt.temperatureWithUnit(-40), metric ? "-40°C" : "-40°F", "minus forty is the same in both");
+    return true;
+}
+
+// Asleep (the display in low power) and in a wake's first WAKE ms, the
+// settings held answer however old; a frame after the wake's first asks
+// afresh, and with nothing held the watch is always asked
+(:test)
+function testDeviceAsksLateOnWaking(logger as Logger) as Boolean {
+    Lib.Device._woke = null;
+    Lib.Device.settings();
+    var asked = Lib.Device.asked;
+    var low = Lib.Device.lowPower();
+    logger.debug("the display in low power: " + low);
+    Lib.Device._at = System.getTimer() - 60000;          // as after a minute asleep
+    Lib.Device.woke();
+    Lib.Device.settings();
+    Lib.Device.settings();
+    Test.assertEqualMessage(Lib.Device.asked, asked, "the frame that lights a wake asks the watch nothing");
+    Test.assertMessage(Lib.Device.resting(System.getTimer()), "the settings held answer");
+    Lib.Device._woke = System.getTimer() - Lib.Device.WAKE - 1;
+    Lib.Device.settings();
+    Test.assertEqualMessage(Lib.Device.asked, low ? asked : asked + 1, "a frame after it asks afresh, awake");
+    asked = Lib.Device.asked;
+    Lib.Device.settings();
+    Test.assertEqualMessage(Lib.Device.asked, asked, "and then holds them KEEP ms");
+    Lib.Device.woke();
+    Lib.Device.forget();
+    Lib.Device.settings();
+    Test.assertEqualMessage(Lib.Device.asked, asked + 1, "nothing held: asked, even waking");
+    Lib.Device._woke = System.getTimer() + 10000;        // a timer that went back: no wake
+    Test.assertEqualMessage(Lib.Device.resting(System.getTimer()), low, "a wake still to come is none");
+    Lib.Device._woke = null;
+    Test.assertEqualMessage(Lib.Device.resting(System.getTimer()), low, "nor is none at all");
+    return true;
+}
+
+// A look chosen in the watch's own menu is taken as a hold takes it: the
+// phone's setting moved to it, so choosing there the look it moved away
+// from is a change the face takes up
+(:test)
+function testLookChosenOnTheWatch(logger as Logger) as Boolean {
+    var look = Application.Storage.getValue(Lib.Look.KEY);
+    var phone = Application.Properties.getValue(Lib.Look.KEY);
+    var seen = Application.Storage.getValue(Lib.Look.SEEN);
+    var source = Application.Storage.getValue(Lib.Config.SOURCE);
+    Application.Properties.setValue(Lib.Look.KEY, Lib.Look.YOURS);
+    Application.Storage.setValue(Lib.Look.KEY, Lib.Look.YOURS);
+    Application.Storage.setValue(Lib.Look.SEEN, Lib.Look.YOURS);
+    var entry = ["LOOK", null, ["YOURS", "HI-VIS", "LOW"] as Array<String>,
+                 [Lib.Look.YOURS, Lib.Look.BRIGHT, Lib.Look.LOW] as Array<Number>] as Lib.WatchMenu.Entry;
+    var held = Lib.Look.changedAt;
+    Lib.WatchMenu.choose(entry, 2);
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the look chosen is on");
+    Test.assertEqualMessage(Lib.WatchMenu.current(entry), 2, "and the menu says so");
+    Test.assertEqualMessage(Application.Properties.getValue(Lib.Look.KEY), Lib.Look.LOW, "the phone's setting moved to it");
+    Test.assertEqualMessage(Application.Storage.getValue(Lib.Look.SEEN) as Number, Lib.Look.LOW, "and taken as seen");
+    Test.assertMessage(Lib.Look.changedAt == held, "the menu shows no name over the face");
+    Application.Properties.setValue(Lib.Look.KEY, Lib.Look.YOURS);    // the phone chooses the old look again
+    Lib.Config.changedOnPhone();
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "the old look chosen on the phone is on");
+    if (look instanceof Number) {
+        Application.Storage.setValue(Lib.Look.KEY, look as Number);
+    } else {
+        Application.Storage.deleteValue(Lib.Look.KEY);
+    }
+    Application.Properties.setValue(Lib.Look.KEY, (phone instanceof Number) ? phone as Number : Lib.Look.YOURS);
+    if (seen instanceof Number) {
+        Application.Storage.setValue(Lib.Look.SEEN, seen as Number);
+    } else {
+        Application.Storage.deleteValue(Lib.Look.SEEN);
+    }
+    if (source instanceof String) {
+        Application.Storage.setValue(Lib.Config.SOURCE, source as String);
+    } else {
+        Application.Storage.deleteValue(Lib.Config.SOURCE);
+    }
+    return true;
+}
+
+// The daily look's day is the date where the wearer is: Monday 9 November
+// 2026 is day 20766 (from which the muted weeks run) at half past midnight
+// and half past eleven, east of UTC as west, whether the zone's offset
+// counts summer time or not
+(:test)
+function testLookTodayIsTheLocalDate(logger as Logger) as Boolean {
+    // [the zone's offset, UTC seconds, the wall clock's seconds since midnight]
+    var at = [[3600, 1794180600, 1800], [3600, 1794263400, 84600], [-21600, 1794205800, 1800],
+              [-21600, 1794288600, 84600], [50400, 1794133800, 1800], [-36000, 1794303000, 84600],
+              [0, 1794182400, 0], [0, 1794268799, 86399], [19800, 1794164400, 1800]] as Array<Array<Number>>;
+    for (var i = 0; i < at.size(); i++) {
+        var a = at[i];
+        Test.assertEqualMessage(Lib.Look.dayAt(a[1], a[2], a[0]), 20766, "Monday at " + a[2] + " s, UTC " + a[0] / 3600.0);
+        Test.assertEqualMessage(Lib.Look.dayAt(a[1], a[2], a[0] - 3600), 20766, "summer time left out of the offset");
+    }
+    Test.assertEqualMessage(Lib.Look.dayAt(1794180600, 1800, 3600) - (1794180600 - 1800) / 86400, 1,
+                            "local midnight in UTC seconds is the day before, east of UTC");
+    var info = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+    var date = Gregorian.moment({:year => info.year, :month => info.month as Number, :day => info.day,
+                                 :hour => 0, :minute => 0, :second => 0});
+    Test.assertEqualMessage(Lib.Look.today(), date.value() / 86400, "today is the watch's own date");
     return true;
 }

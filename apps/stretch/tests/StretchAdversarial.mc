@@ -338,29 +338,28 @@ function testBadData(logger as Logger) as Boolean {
 }
 
 // Measuring: the width the round screen leaves at a line's top and bottom,
-// and whether a line runs into a button word
+// and whether a line runs into a button word. Each line's own size: the
+// words grow on a smaller screen, and not all of them alike.
 (:test)
 class Fit {
     var w as Number;
     var h as Number;
     var dc as Dc;
-    var ink as Number;
+    var ink as Number;              // the running screen's top lines', for the figures
     var label as FontType;
-    var cap as Number;
     var ringed as Boolean = true;   // the running screen has the bezel ring to stay inside
     var problems as Number = 0;
 
-    function initialize(context as Dc, labelFont as FontType, small as Number) {
+    function initialize(context as Dc, labelFont as FontType, runFont as FontType) {
         dc = context;
         w = context.getWidth();
         h = context.getHeight();
-        ink = (small * 0.38).toNumber();
-        cap = (small * 0.33).toNumber();
+        ink = (context.getFontHeight(runFont) * 0.38).toNumber();
         label = labelFont;
     }
 
-    function chord(y as Number) as Number {
-        var d = (y - h / 2).abs() + cap;
+    function chord(y as Number, font as FontType) as Number {
+        var d = (y - h / 2).abs() + (dc.getFontHeight(font) * 0.33).toNumber();
         var r = ringed ? w / 2 - (h * 0.022).toNumber() - 4 : w / 2 - 4;
         return d >= r ? 0 : (2 * Math.sqrt(r * r - d * d)).toNumber();
     }
@@ -376,18 +375,30 @@ class Fit {
     }
 
     function line(what as String, t as String, font as FontType, yf as Float, cues as Array<Array<Number> >) as Void {
+        at(what, t, font, (h * yf).toNumber(), cues);
+    }
+
+    // A line fitted to its room as the view fits it: the font it chose, measured
+    function fitted(view as StretchView, what as String, t as String, yf as Float,
+                    fonts as Array<FontType>, cues as Array<Array<Number> >) as Void {
         var y = (h * yf).toNumber();
+        at(what, t, view.fitted(dc, 0, t, y, fonts), y, cues);
+    }
+
+    function at(what as String, t as String, font as FontType, y as Number, cues as Array<Array<Number> >) as Void {
         var wd = dc.getTextWidthInPixels(t, font);
-        var room = chord(y);
+        var room = chord(y, font);
         if (wd > room) {
             problems++;
-            System.println("CLIPPED " + what + " '" + t + "' " + wd + " > " + room + " at " + yf);
+            System.println("CLIPPED " + what + " '" + t + "' " + wd + " > " + room + " at " + y);
         }
+        // the line's ink and the button word's, about 0.38 of each one's size from its middle
+        var near = (0.38 * (dc.getFontHeight(font) + dc.getFontHeight(label))).toNumber();
         for (var i = 0; i < cues.size(); i++) {
             var c = cues[i];
-            if ((c[2] - y).abs() < 2 * ink && w / 2 + wd / 2 > c[0] && w / 2 - wd / 2 < c[1]) {
+            if ((c[2] - y).abs() < near && w / 2 + wd / 2 > c[0] && w / 2 - wd / 2 < c[1]) {
                 problems++;
-                System.println("CUE HIT " + what + " '" + t + "' at " + yf);
+                System.println("CUE HIT " + what + " '" + t + "' at " + y);
             }
         }
     }
@@ -399,15 +410,17 @@ function testEveryWordFits(logger as Logger) as Boolean {
     var w = set.screenWidth;
     var h = set.screenHeight;
     var dc = (Graphics.createBufferedBitmap({:width => w, :height => h}).get() as Graphics.BufferedBitmap).getDc();
-    var small = (h * 0.083).toNumber();
-    var floor = Graphics.getFontHeight(Graphics.FONT_XTINY);
-    small = small < floor ? floor : small;
-    var band = Lib.Fmt.vectorFont("RobotoCondensedBold", small, Graphics.FONT_SMALL);
-    var name = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.10).toNumber(), Graphics.FONT_MEDIUM);
-    var reg = Lib.Fmt.vectorFont("RobotoCondensedRegular", small, Graphics.FONT_SMALL);
-    var fit = new Fit(dc, band, small);
     var view = new StretchView();
     view.onLayout(dc);
+    // the view's own fonts: the running screen's top lines, the titles, the
+    // lines, the coach and the button words; a line near the rim is fitted
+    var fonts = view.fonts();
+    var band = fonts[0];
+    var name = fonts[1];
+    var reg = fonts[2];
+    var coach = fonts[3];
+    // the running screen's button words as laid out, the others grown
+    var fit = new Fit(dc, band, band);
 
     var pause = fit.cue(Lib.Cues.START, "PAUSE");
     var skip = fit.cue(Lib.Cues.BACK, "SKIP");
@@ -430,7 +443,7 @@ function testEveryWordFits(logger as Logger) as Boolean {
         fit.line("side", view.sideLine(dc, "NEXT · ", word, ""), band, 0.205, running);
         fit.line("side", view.sideLine(dc, "", word, " · 2 OF 3"), band, 0.205, running);
     }
-    fit.line("coach", "Not saving to Connect", reg, 0.62, running);
+    fit.line("coach", "Not saving to Connect", coach, 0.62, running);
     var said = {} as Dictionary<String, Boolean>;
     for (var r = 0; r < StretchRoutines.COUNT; r++) {
         for (var p = 0; p < 2; p++) {
@@ -447,50 +460,52 @@ function testEveryWordFits(logger as Logger) as Boolean {
     var count = 0;
     for (var i = 0; i < lines.size(); i++) {
         var t = lines[i] as String;
-        var parts = view.wrap(dc, t, reg, (w * 0.80).toNumber());
+        var parts = view.wrap(dc, t, coach, (w * 0.80).toNumber());
         count++;
         if (parts.size() == 1) {
-            fit.line("coach", parts[0], reg, 0.62, running);
+            fit.line("coach", parts[0], coach, 0.62, running);
         } else {
-            fit.line("coach1", parts[0], reg, 0.585, running);
-            fit.line("coach2", parts[1], reg, 0.66, running);
+            fit.line("coach1", parts[0], coach, 0.585, running);
+            fit.line("coach2", parts[1], coach, 0.66, running);
         }
     }
 
     // the opening card, and every screen after it, have no ring
     fit.ringed = false;
+    fit.label = fonts[4];
     var go = fit.cue(Lib.Cues.START, "GO");
     var more = fit.cue(Lib.Cues.UP, "MORE");
     var idle = [go, more] as Array<Array<Number> >;
     var whys = ["GOOD MORNING", "WIND DOWN", "TIME TO MOVE", "REST DAY", "QUICK STRETCH",
                 "AFTER YOUR RUN", "AFTER YOUR HIKE", "AFTER YOUR RIDE", "AFTER TRAINING"] as Array<String>;
     for (var i = 0; i < whys.size(); i++) {
-        fit.line("why", whys[i], band, 0.13, idle);
+        fit.fitted(view, "why", whys[i], 0.13, view.bandFit(), idle);
     }
     for (var r = 0; r < StretchRoutines.COUNT; r++) {
         var steps = StretchData.STEPS[r].size() / 3;
         fit.line("idle name", StretchRoutines.NAMES[r], name, 0.235, idle);
         fit.line("idle minutes", StretchPlan.minutes(r) + " · " + StretchText.stretches(steps), reg, 0.34, idle);
-        fit.line("idle about", StretchRoutines.ABOUT[r], reg, 0.72, idle);
+        fit.fitted(view, "idle about", StretchRoutines.ABOUT[r], 0.72, view.lineFit(), idle);
     }
     var streaks = ["None yet this week", "12-day streak", "14 this week"] as Array<String>;
     for (var i = 0; i < streaks.size(); i++) {
-        fit.line("idle streak", streaks[i], reg, 0.81, idle);
+        fit.fitted(view, "idle streak", streaks[i], 0.81, view.lineFit(), idle);
     }
 
     // the done screen
     var done = [fit.cue(Lib.Cues.START, "OK"), fit.cue(Lib.Cues.BACK, "EXIT")] as Array<Array<Number> >;
-    fit.line("done", "WELL STRETCHED", band, 0.15, done);
+    fit.fitted(view, "done", "WELL STRETCHED", 0.15, view.bandFit(), done);
     for (var r = 0; r < StretchRoutines.COUNT; r++) {
         fit.line("done name", StretchRoutines.NAMES[r], name, 0.255, done);
     }
     fit.line("done count", "59:59 · 12 stretches", reg, 0.35, done);
     fit.line("done count", "59:59 · skipped ahead", reg, 0.35, done);
-    fit.line("done days", "days of stretching", reg, 0.60, done);
+    fit.at("done days", "days of stretching", reg, view.doneY(0.60), done);
+    fit.at("done week", "14 this week", reg, view.doneY(0.69), done);
     var notes = ["Saved to Connect", "Not saved to Connect", "Too short to save", "Not recorded",
                  "Start easy, then build", "Try Deep holds next"] as Array<String>;
     for (var i = 0; i < notes.size(); i++) {
-        fit.line("done note", notes[i], reg, 0.82, done);
+        fit.fitted(view, "done note", notes[i], 0.82, view.lineFit(), done);
     }
 
     // the tutorial
@@ -498,10 +513,16 @@ function testEveryWordFits(logger as Logger) as Boolean {
     for (var i = 0; i < StretchBuzz.GUIDE.size(); i++) {
         var b = StretchBuzz.GUIDE[i];
         fit.line("buzz name", StretchBuzz.name(b), name, 0.355, guide);
+        // one line on the fēnix 8; where the words grew, it may take two
         var parts = view.wrap(dc, StretchBuzz.meaning(b), reg, (w * 0.80).toNumber());
-        Test.assertEqualMessage(parts.size(), 1, StretchBuzz.meaning(b) + " on one line");
-        fit.line("buzz says", parts[0], reg, 0.605, guide);
+        if (parts.size() == 1) {
+            fit.line("buzz says", parts[0], reg, 0.605, guide);
+        } else {
+            fit.at("buzz says", parts[0], reg, view.paraY(0.575, 0), guide);
+            fit.at("buzz says", parts[1], reg, view.paraY(0.575, 1), guide);
+        }
     }
+    fit.fitted(view, "page", "BUZZ 8 OF 8", 0.14, view.bandFit(), guide);
     for (var r = 0; r < StretchRoutines.COUNT; r++) {
         fit.line("guide end", StretchRoutines.NAMES[r], name, 0.355, guide);
     }
@@ -512,14 +533,17 @@ function testEveryWordFits(logger as Logger) as Boolean {
     for (var i = 0; i < titles.size(); i++) {
         fit.line("page title", titles[i], name, 0.355, read);
     }
-    fit.line("page", "STRETCH SAFELY", band, 0.14, read);
-    fit.line("page", "BEFORE YOU START", band, 0.14, read);
-    var pageLines = [["Mild tension only. Stop", 0.475], ["for sharp pain, dizziness,", 0.55], ["numbness or tingling", 0.625],
-                     ["Injured, pregnant or", 0.475], ["after surgery? Check", 0.55], ["with a clinician", 0.625],
-                     ["Each buzz means", 0.475], ["one thing, so you can", 0.55], ["stretch without looking", 0.625],
-                     ["Feel them again", 0.49], ["any time under MORE", 0.565]] as Array<Array>;
+    var tops = ["STRETCH SAFELY", "BEFORE YOU START", "REFRESHER", "READY"] as Array<String>;
+    for (var i = 0; i < tops.size(); i++) {
+        fit.fitted(view, "page", tops[i], 0.14, view.bandFit(), read);
+    }
+    // a paragraph: its first line, and the line's place in it
+    var pageLines = [["Mild tension only. Stop", 0.475, 0], ["for sharp pain, dizziness,", 0.475, 1], ["numbness or tingling", 0.475, 2],
+                     ["Injured, pregnant or", 0.475, 0], ["after surgery? Check", 0.475, 1], ["with a clinician", 0.475, 2],
+                     ["Each buzz means", 0.475, 0], ["one thing, so you can", 0.475, 1], ["stretch without looking", 0.475, 2],
+                     ["Feel them again", 0.49, 0], ["any time under MORE", 0.49, 1]] as Array<Array>;
     for (var i = 0; i < pageLines.size(); i++) {
-        fit.line("page", pageLines[i][0] as String, reg, pageLines[i][1] as Float, read);
+        fit.at("page", pageLines[i][0] as String, reg, view.paraY(pageLines[i][1] as Float, pageLines[i][2] as Number), read);
     }
 
     // the figures against the words round them

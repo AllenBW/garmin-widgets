@@ -92,6 +92,21 @@ function testModelHeavyDay(logger as Logger) as Boolean {
     Test.assertMessage(line.find(" -19%") != null, "the heavy day's drain: " + line);
     Test.assertMessage(line.find("2h activity") != null, "activity hours are mentioned: " + line);
     Test.assertEqualMessage(BatteryText.heavyLine(s, null, 0.0), "", "no heavy day, no line");
+    // its hours walk the watch's activities: once for the day, and not on
+    // the charger, which shows a new summary every ten seconds
+    var view = new BatteryView();
+    view.show(s);
+    view.show(BatteryModel.summarize(log, now, 50));
+    Test.assertEqualMessage(view.walks, 1, "the activities walked once for the heavy day");
+    var plugged = BatteryModel.summarize(log, now, 50);
+    BatteryModel.plugIn(plugged, now, 50.0, true, BatteryCharge.blank());
+    Test.assertMessage(BatteryModel.heavyDay(plugged) != null, "on the charger the log still has its heavy day");
+    var charging = new BatteryView();
+    charging.show(plugged);
+    charging.show(plugged);
+    Test.assertEqualMessage(charging.walks, 0, "and not on the charger");
+    charging.show(s);
+    Test.assertEqualMessage(charging.walks, 1, "until it is off it");
     return true;
 }
 

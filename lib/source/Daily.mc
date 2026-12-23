@@ -39,7 +39,10 @@ module Lib {
         // The heart rate over the last `window` seconds in `bins` equal
         // slices, oldest first: the mean of the logged samples in each
         // slice, or null where there are none. The newest slice takes the
-        // live reading when the log has nothing there yet.
+        // live reading when the log has nothing there yet. No face draws it
+        // now and only a test asks for it, so it is in development builds
+        // alone: the store's (release) builds carry none of its 400 bytes.
+        (:debug)
         function heartRateTrace(bins as Number, window as Number) as Array<Number?> {
             var sums = [] as Array<Number>;
             var counts = [] as Array<Number>;
@@ -79,14 +82,33 @@ module Lib {
             return trace;
         }
 
-        // The outside temperature from the phone's weather, in Celsius;
-        // null until the phone has synced.
-        function temperatureCelsius() as Float? {
-            if (!(Toybox has :Weather)) {
+        const STALE = 3 * 3600;   // seconds: the phone's weather older than this is not shown as now
+
+        // The phone's weather as last synced, or null when there is none or
+        // it is STALE old: the watch keeps the last it was sent for as long
+        // as the phone is away, and a reading of it is a reading of then.
+        // Each of the weather's readings here is from it, so none is shown
+        // beside another's dashes (Lib.Slots.conditions keeps the same age)
+        function conditions() as Weather.CurrentConditions? {
+            var c = (Toybox has :Weather) ? Weather.getCurrentConditions() : null;
+            if (c == null) {
                 return null;
             }
-            var conditions = Weather.getCurrentConditions();
-            var celsius = (conditions != null) ? conditions.temperature : null;
+            var seen = c.observationTime;
+            return (seen == null || !stale(seen.value(), Time.now().value())) ? c : null;
+        }
+
+        // Whether weather observed at `seen` is STALE old at `now`, both
+        // seconds since 1970
+        function stale(seen as Number, now as Number) as Boolean {
+            return now - seen >= STALE;
+        }
+
+        // The outside temperature from the phone's weather, in Celsius;
+        // null until the phone has synced, and once that is hours old
+        function temperatureCelsius() as Float? {
+            var cc = conditions();
+            var celsius = (cc != null) ? cc.temperature : null;
             return (celsius != null) ? celsius.toFloat() : null;
         }
 
@@ -112,25 +134,26 @@ module Lib {
         }
 
         // The phone's weather now: chance of rain and relative humidity in
-        // percent, wind in metres a second; null until the phone has synced
+        // percent, wind in metres a second; null until the phone has synced,
+        // and once that is hours old
         function rainChance() as Number? {
-            var conditions = (Toybox has :Weather) ? Weather.getCurrentConditions() : null;
-            return (conditions != null) ? conditions.precipitationChance : null;
+            var cc = conditions();
+            return (cc != null) ? cc.precipitationChance : null;
         }
 
         function humidity() as Number? {
-            var conditions = (Toybox has :Weather) ? Weather.getCurrentConditions() : null;
-            return (conditions != null) ? conditions.relativeHumidity : null;
+            var cc = conditions();
+            return (cc != null) ? cc.relativeHumidity : null;
         }
 
         function windSpeed() as Float? {
-            var conditions = (Toybox has :Weather) ? Weather.getCurrentConditions() : null;
-            var speed = (conditions != null) ? conditions.windSpeed : null;
+            var cc = conditions();
+            var speed = (cc != null) ? cc.windSpeed : null;
             return (speed != null) ? speed.toFloat() : null;
         }
 
         // Wind in the watch's distance unit: [value, "mph" or "km/h"], or
-        // ["--", unit] with no weather yet
+        // ["--", unit] with no weather yet, or only hours old
         function wind() as [String, String] {
             var metric = Lib.Fmt.distanceUnit().equals("km");
             var unit = metric ? "km/h" : "mph";
@@ -141,9 +164,26 @@ module Lib {
             return [Math.round(speed * (metric ? 3.6 : 2.23694)).toNumber().toString(), unit];
         }
 
-        // Steps today, or null
+        // Steps today, or null. In wheelchair mode the steps and their goal
+        // are zeroes and the pushes hold the day's count instead (the SDK),
+        // as a Steps reading of Lib.Slots shows them; only the watches with
+        // that mode (the Venu 3 and 4, the vívoactive 6) have the pushes
         function steps() as Number? {
-            return ActivityMonitor.getInfo().steps;
+            var info = ActivityMonitor.getInfo();
+            var count = info.steps;
+            if ((info has :pushes) && (info has :pushGoal) && wheeled(count, info.stepGoal, info.pushes, info.pushGoal)) {
+                count = info.pushes;
+            }
+            return count;
+        }
+
+        // Whether the day's count is the pushes (wheelchair mode): the steps
+        // and their goal zeroes, and the pushes or their goal counted. The
+        // same test as Lib.Slots.wheeled, here too because a face with these
+        // readings may link no slots
+        function wheeled(steps as Number?, goal as Number?, pushes as Number?, pushGoal as Number?) as Boolean {
+            return (steps == null || steps == 0) && (goal == null || goal == 0)
+                && ((pushes != null && pushes > 0) || (pushGoal != null && pushGoal > 0));
         }
 
         // The watch's own battery, 0 to 100

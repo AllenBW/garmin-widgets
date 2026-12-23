@@ -109,15 +109,21 @@ module StretchPlan {
         return false;
     }
 
-    // [routine, why, sport] for this moment on this watch
-    function now() as Array<Number> {
-        var nowUnix = Time.now().value();
-        var info = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-        var clock = info.hour * 3600 + info.min * 60 + info.sec;
+    // The latest activity's end and sport, [end, sport] ([0, -1] for
+    // none), from a walk of up to HISTORY_MAX of the watch's activities,
+    // which can take a second on some watches: kept WALK_KEEP seconds, so
+    // the app's idle screen, shown again after each menu, walks once
+    const WALK_KEEP = 60;
+    var _walked as Array<Number>? = null;
+    var _walkedAt as Number = 0;
+
+    function latest(rows as Array<Array<Number> >, nowUnix as Number) as Array<Number> {
+        var kept = _walked;
+        if (kept != null && nowUnix - _walkedAt < WALK_KEEP && nowUnix >= _walkedAt) {
+            return kept;
+        }
         var sport = -1;
-        var ago = -1;
         var lastEnd = 0;
-        var rows = StretchHistory.rows();
         if (UserProfile has :getUserActivityHistory) {
             try {
                 var it = UserProfile.getUserActivityHistory();
@@ -136,12 +142,25 @@ module StretchPlan {
                     }
                     a = it.next();
                 }
-                if (lastEnd > 0) {
-                    ago = nowUnix - lastEnd;
-                }
             } catch (e) {
             }
         }
+        kept = [lastEnd, sport] as Array<Number>;
+        _walked = kept;
+        _walkedAt = nowUnix;
+        return kept;
+    }
+
+    // [routine, why, sport] for this moment on this watch
+    function now() as Array<Number> {
+        var nowUnix = Time.now().value();
+        var info = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        var clock = info.hour * 3600 + info.min * 60 + info.sec;
+        var rows = StretchHistory.rows();
+        var walked = latest(rows, nowUnix);
+        var lastEnd = walked[0];
+        var sport = walked[1];
+        var ago = (lastEnd > 0) ? nowUnix - lastEnd : -1;
         var wake = WAKE_DEFAULT;
         var sleep = SLEEP_DEFAULT;
         try {

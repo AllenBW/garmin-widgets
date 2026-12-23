@@ -46,6 +46,8 @@ from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+sys.path.insert(0, str(HERE))                                   # run with -I
+from colors import NEON_SETS  # noqa: E402  the daily look's sets, whose names Lib.Neon.title shows
 APP = ROOT / "apps" / "noir"
 WIDTHS = [466, 454, 416, 390, 360]   # fenix 9 Pro 51 mm; fenix 8 47/51 mm; fenix 8 43 mm; Venu 4 41 mm; Forerunner 265S
 SS = 4                               # the masks are drawn at four times the scale
@@ -76,6 +78,10 @@ TEXT_REACH = 0.050         # the lettering's halo is faded out by here (see cell
 DATE_R = 0.235             # the date's centre from the dial's, at 3, else 9, else 6 o'clock
 BLOCK = 25.0               # a hand within this many degrees of a place takes it
 TITLE_Y = 0.345            # the look's name: this far below the centre, or above while the minute hand is below
+DATE_INNER = 0.100         # the date's near end no nearer the centre than this, where the hands' loops begin (text_scale)
+TITLE_ROOM = 0.025         # the look's name keeps this much from the rim and from the twelve's strokes (text_scale)
+# The look's names the dial letters for a moment after a hold (Lib.Neon.title), in one line
+TITLES = ("YOUR LOOK", "HI-VIS RED", "HI-VIS BLUE", "HI-VIS GREEN", "LOW LIGHT") + tuple(NEON_SETS)
 
 # The transition: on a wake a hand sweeps to where it is now in SWEEP ms and up to SWEEP_FAR more the
 # further it has to go (half a turn at most), after Lib.Motion's push of 70 ms; a minute turning takes TICK
@@ -189,6 +195,38 @@ def text_width(s):
     return sum(SPACE if c == " " else LETTERS[c][0] for c in s) + TEXT_GAP * (len(s) - 1)
 
 
+def wrist(w):
+    """How much larger words are baked on a screen `w` px wide (Lib.Size.screenGrow):
+    the round AMOLED watches all have about 326 pixels to the inch, so lettering
+    taken as a fraction of a smaller screen is a smaller word on the wrist. It
+    grows by the square of 454 over the screen, at most 35 %, none at 454 and over,
+    so the fenix 8 is as it was. Baked into pictures, it can't follow the wearer's
+    own text size as Lib.Size.grow does."""
+    return 1.0 if w >= 454 else min((454 / w) ** 2, 1.35)
+
+
+def text_scale(w):
+    """How far the date's and the look's name's lettering grows on a screen `w`
+    px wide, tube and halo with it: as words do (wrist), as far as the date
+    (the day of the month, at three, nine or six o'clock) keeps its near end
+    DATE_INNER from the centre, where the hands' loops begin, and the widest
+    look's name at TITLE_Y, below the centre or above it, keeps TITLE_ROOM
+    from the rim and from the twelve's strokes; never under the fenix 8's
+    pixels"""
+    if w >= 454:
+        return 1.0
+    date = max(text_width("%d" % n) for n in range(1, 32))
+    name = max(text_width(t) for t in TITLES)
+    s = 2 * (DATE_R - DATE_INNER) / (date * TEXT_H + TEXT_T)
+    while s > 1.0:
+        edge = TITLE_Y + s * (TEXT_H + TEXT_T) / 2              # the name's edge nearer the rim
+        if (math.hypot(s * (name * TEXT_H + TEXT_T) / 2, edge) <= 0.5 - TITLE_ROOM
+                and edge <= TWELVE["r0"] - TWELVE["t"] / 2 - TITLE_ROOM):
+            break
+        s -= 0.001
+    return max(min(wrist(w), s), 454 / w)
+
+
 # ---------------------------------------------------------------- masks
 
 def blur(a, sigma):
@@ -299,19 +337,21 @@ def core_cell(w):
 
 def sheet(chars, w, lit, cols, seed):
     """A sheet of letters, one cell each: the halo (its far reach faded
-    out inside the cell, so no cell has an edge) or the core."""
-    cw, ch, m = cell(w) if lit else core_cell(w)
+    out inside the cell, so no cell has an edge) or the core. Drawn as on a
+    screen text_scale(w) times as wide: the lettering grown, tube and halo too."""
+    ws = w * text_scale(w)
+    cw, ch, m = cell(ws) if lit else core_cell(ws)
     rows = (len(chars) + cols - 1) // cols
     out = Image.new("L", (cw * cols, ch * rows), 0)
-    h = TEXT_H * w
+    h = TEXT_H * ws
     ramp = np.clip(np.minimum(np.arange(cw) + 0.5, cw - np.arange(cw) - 0.5) / (0.45 * m), 0, 1)
     rampy = np.clip(np.minimum(np.arange(ch) + 0.5, ch - np.arange(ch) - 0.5) / (0.45 * m), 0, 1)
     window = np.outer(rampy * rampy * (3 - 2 * rampy), ramp * ramp * (3 - 2 * ramp))
     for i, c in enumerate(chars):
-        paths = [[(x * h / w, y * h / w) for x, y in p] for p in LETTERS[c][1]]
-        a = draw(paths, TEXT_T, (cw, ch), (m, m), w)
+        paths = [[(x * h / ws, y * h / ws) for x, y in p] for p in LETTERS[c][1]]
+        a = draw(paths, TEXT_T, (cw, ch), (m, m), ws)
         if lit:
-            a = dither(halo(a, w, TEXT_GLOW, False) * window, (seed * 100 + i) * 1000 + w, 1.0)
+            a = dither(halo(a, ws, TEXT_GLOW, False) * window, (seed * 100 + i) * 1000 + w, 1.0)
         a8 = np.clip(np.rint(a * 255), 0, 255).astype(np.uint8)
         out.paste(Image.fromarray(a8), ((i % cols) * cw, (i // cols) * ch))
     return out
@@ -331,8 +371,8 @@ def parts(w):
     for n, (name, chars, cols) in enumerate((("Digits", DIGITS, len(DIGITS)), ("Letters", ALPHA, COLS))):
         images[name + "Halo"] = sheet(chars, w, True, cols, 5 + n)
         images[name + "Core"] = sheet(chars, w, False, cols, 0)
-    layout["haloCell"] = list(cell(w))
-    layout["coreCell"] = list(core_cell(w))
+    layout["haloCell"] = list(cell(w * text_scale(w)))
+    layout["coreCell"] = list(core_cell(w * text_scale(w)))
     return images, layout
 
 
@@ -364,7 +404,7 @@ def layout_mc():
         "    const HOUR_HALF = %s;        // the loop's centre line from its axis" % f(half(HOUR)),
         "    const MINUTE_R1 = %s;" % f(MINUTE["r1"]),
         "    const MINUTE_HALF = %s;" % f(half(MINUTE)),
-        "    const TEXT_H = %s;           // the lettering's height" % f(TEXT_H),
+        "    const TEXT_H = %s;           // the lettering's height, on the fenix 8 (textH: on this screen)" % f(TEXT_H),
         "    const TEXT_GAP = %s;         // between letters, in heights" % f(TEXT_GAP),
         "    const SPACE = %s;" % f(SPACE),
         "    const DATE_R = %s;           // the date's centre from the dial's" % f(DATE_R),
@@ -381,7 +421,23 @@ def layout_mc():
     ]
     for i in range(0, len(adv), 12):
         lines.append("        " + ", ".join("%d" % v for v in adv[i:i + 12]) + ("," if i + 12 < len(adv) else ""))
-    lines += ["    ] as Array<Number>;", "}", ""]
+    lines += ["    ] as Array<Number>;",
+              "",
+              "    // The lettering's height on each screen, of its width: TEXT_H, grown on a",
+              "    // smaller screen as far as its room allows (designs/gen_noir.py, text_scale),",
+              "    // as the pictures are baked",
+              "    const SCREENS = [%s] as Array<Number>;" % ", ".join("%d" % v for v in WIDTHS),
+              "    const TEXT_HS = [%s] as Array<Float>;" % ", ".join(f(TEXT_H * text_scale(v)) for v in WIDTHS),
+              "",
+              "    function textH(width as Number) as Float {",
+              "        for (var i = 0; i < SCREENS.size(); i++) {",
+              "            if (SCREENS[i] <= width) {",
+              "                return TEXT_HS[i];",
+              "            }",
+              "        }",
+              "        return TEXT_HS[TEXT_HS.size() - 1];",
+              "    }",
+              "}", ""]
     return "\n".join(lines)
 
 

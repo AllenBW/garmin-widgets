@@ -1351,7 +1351,8 @@ TEMPLATES = ["TextureApp.mc", "TextureDelegate.mc", "TextureView.mc", "Wake.mc",
 # Lib.Look's looks: (string, the phone list's name, Lib.Look's number), in the order a hold steps through them
 LOOK_NAMES = [("Yours", "Your colouring below", 0), ("Bright", "High visibility, orange", 1), ("BrightBlue", "High visibility, blue", 4),
               ("BrightGreen", "High visibility, green", 5), ("Low", "Low light", 2), ("Daily", "A new colouring each day", 3)]
-ANNOTATIONS = "aod;look;watchmenu;timing;motion"
+# fmt and size: the look's name after a hold, a word sized for the wrist (TextureView.nameFonts)
+ANNOTATIONS = "aod;look;watchmenu;timing;motion;fmt;size"
 SHOTS = [("sample", "restshot", "12:38 at rest, as set"),
          ("sample-standby", "standbyshot", "12:38 in standby"),
          ("sample-flutter", "fluttershot", "12:38, part way through a flutter from the colouring it opens in to the next"),
@@ -1522,13 +1523,15 @@ module Face {{
 
 
 def describe(key):
-    """A face's settings: strings [(id, text)], props [(comment, id, default)], lists [(property, title,
-    [(value, string)], prompt or None)] for the phone app, menu [(title, property or None for the look,
-    [strings], [values])] for the watch, styles [strings] for the editor, and editor, more of the
-    editor's own. A face with more settings adds them (its "more")."""
+    """A face's settings: strings [(id, text)], props [(comment, id, default)] (a number, or True or False
+    for a switch), lists [(property, title, [(value, string)] or "boolean" for a switch, prompt or None)]
+    for the phone app, menu [(title, property or None for the look, [strings], [values])] for the watch,
+    styles [strings] for the editor, editor, more of the editor's own, and choices, more of the watch
+    menu's module (Choices.mc). A face with more settings adds them (its "more")."""
     face = FACES[key]
     looks = [n for n, _ in face["looks"]]
-    d = dict(strings=[], props=[], lists=[], menu=[], styles=[f"Colour{i}" for i in range(len(looks))], editor="", editor_note="")
+    d = dict(strings=[], props=[], lists=[], menu=[], styles=[f"Colour{i}" for i in range(len(looks))], editor="", editor_note="",
+             choices="")
     d["strings"] += [("AppName", face["name"]), ("LookTitle", "Look"),
                      ("LookPrompt", "Or press and hold the face on the watch: the texture flutters into its next colouring, and after the colourings into each look.")]
     d["strings"] += [("Look" + k, n) for k, n, _ in LOOK_NAMES]
@@ -1561,10 +1564,13 @@ def describe(key):
 def choices_mc(key):
     face = FACES[key]
     rows = []
-    for title, prop, strings, values in describe(key)["menu"]:
+    d = describe(key)
+    for title, prop, strings, values in d["menu"]:
         ids = ", ".join(f"Rez.Strings.{sid}" for sid in strings)
+        switch = all(isinstance(v, bool) for v in values)        # a switch: the values are true and false
+        shown = "[" + ", ".join(str(v).lower() for v in values) + "] as Array<Boolean>" if switch else f"{values} as Array<Number>"
         rows.append(f"            [load(Rez.Strings.{title}), {'null' if prop is None else chr(34) + prop + chr(34)}, "
-                    f"strings([{ids}] as Array<ResourceId>), {values} as Array<Number>]")
+                    f"strings([{ids}] as Array<ResourceId>), {shown}]")
     return f"""// {NOTE}
 import Toybox.Lang;
 import Toybox.WatchUi;
@@ -1579,7 +1585,7 @@ module Choices {{
         ] as Array<Lib.WatchMenu.Entry>;
     }}
 
-    function load(id as ResourceId) as String {{
+{d["choices"]}    function load(id as ResourceId) as String {{
         return WatchUi.loadResource(id) as String;
     }}
 
@@ -1610,14 +1616,18 @@ def resources(key):
     out["resources/strings/strings.xml"] = (
         HEAD.format("strings") + f"    <!-- {NOTE} -->\n"
         + "".join(f'    <string id="{sid}">{esc(text)}</string>\n' for sid, text in d["strings"]) + "</strings>\n")
+    def prop(comment, pid, default):
+        kind, text = ("boolean", str(default).lower()) if isinstance(default, bool) else ("number", default)
+        return f'    <!-- {comment} -->\n    <property id="{pid}" type="{kind}">{text}</property>\n'
     out["resources/settings/properties.xml"] = (
-        HEAD.format("properties") + f"    <!-- {NOTE} -->\n"
-        + "".join(f'    <!-- {comment} -->\n    <property id="{pid}" type="number">{default}</property>\n' for comment, pid, default in d["props"])
-        + "</properties>\n")
+        HEAD.format("properties") + f"    <!-- {NOTE} -->\n" + "".join(prop(*p) for p in d["props"]) + "</properties>\n")
     rows = ""
     for prop, title, choices, prompt in d["lists"]:
-        rows += (f'    <setting propertyKey="@Properties.{prop}" title="@Strings.{title}"' + (f' prompt="@Strings.{prompt}"' if prompt else "") + '>\n'
-                 '        <settingConfig type="list">\n'
+        rows += f'    <setting propertyKey="@Properties.{prop}" title="@Strings.{title}"' + (f' prompt="@Strings.{prompt}"' if prompt else "") + '>\n'
+        if choices == "boolean":                        # a switch: the phone app's settings have no button
+            rows += '        <settingConfig type="boolean"/>\n    </setting>\n'
+            continue
+        rows += ('        <settingConfig type="list">\n'
                  + "".join(f'            <listEntry value="{v}">@Strings.{sid}</listEntry>\n' for v, sid in choices)
                  + "        </settingConfig>\n    </setting>\n")
     out["resources/settings/settings.xml"] = HEAD.format("settings") + f"    <!-- {NOTE} -->\n" + rows + "</settings>\n"

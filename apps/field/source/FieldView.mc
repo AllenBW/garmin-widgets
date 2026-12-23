@@ -79,6 +79,7 @@ class FieldView extends WatchUi.WatchFace {
     private const PRESSURE_EVERY = 10;       // minutes between reads of the three hours' history
 
     private var _awake as Boolean = true;
+    private var _low as Boolean = false;     // the last frame since the face woke was asked in low power (or off)
     private var _burnIn as Boolean = false;
 
     // Settings
@@ -97,9 +98,31 @@ class FieldView extends WatchUi.WatchFace {
     // by drawActive so the delegate can map a press to a slot.
     private var _slotBoxes as Array<Array<Number>> = [] as Array<Array<Number>>;
 
-    // Slot labels: a 22 px condensed vector font (XTINY, the smallest system
-    // font, is 37 px and too wide for "BODY BATT" in a 118 px column).
+    // Slot labels: a condensed vector font, 0.048 of the screen on the fēnix 8
+    // (21 px; XTINY, the smallest system font, is 37 px and too wide for "BODY
+    // BATT" in a 118 px column), grown for the wrist on a smaller screen
+    // (Lib.Size: 25 px on the Venu 4 41 mm, 23 on the Forerunner 265S) to at
+    // most LABEL_MOST, the room between the time and the values. The three
+    // share one font: the grown one where the row fits it (rowFits), else
+    // the fēnix 8's pixels (_labelFloor), worked out when the slots or the
+    // layout change, never each frame.
+    private const LABEL = 0.048;
+    private const LABEL_MOST = 0.065;
+    private const LABEL_PITCH = 0.26;     // between the columns' centres, of the screen's width
+    private const LABEL_GAP = 0.02;       // the least between two neighbours' labels
+    private const LABEL_MARGIN = 0.06;    // the ring and a gap inside it, each side of the screen's chord
     private var _labelFont as FontType = Graphics.FONT_XTINY;
+    // The fēnix 8's pixels, where the grown label is larger (null where the
+    // two are the same, as on the fēnix 8 at the default text size)
+    private var _labelFloor as FontType? = null;
+    private var _labelRow as FontType? = null;   // the row's font as fitted (null: to be fitted)
+    // The labels' sizes in pixels: as laid out for the fēnix 8 (the fraction
+    // of this screen), grown, and the floor; and how much the row grew, for
+    // the sun drawn in a label's place, which grows with the labels
+    private var _labelPlain as Number = 1;
+    private var _labelGrown as Number = 1;
+    private var _labelLeast as Number = 1;
+    private var _labelGrow as Float = 1.0;
 
     // Signals are refreshed once a minute, not on every redraw
     private var _signalMinute as Number = -1;
@@ -112,8 +135,8 @@ class FieldView extends WatchUi.WatchFace {
 
     // What the history and the forecast give, kept rather than read on
     // every update: the slots' Body Battery,
-    // stress and the day's high and low, and the footer's current
-    // conditions, read again each minute; the pressure history every
+    // stress, the day's high and low and the sun's times, and the footer's
+    // current conditions, read again each minute; the pressure history every
     // PRESSURE_EVERY minutes
     (:live) private var _slotText as Array<String?> = [null, null, null] as Array<String?>;
     (:live) private var _weather as [String, String]? = null;   // the footer's [temperature and sky, temperature]
@@ -131,7 +154,17 @@ class FieldView extends WatchUi.WatchFace {
     }
 
     function onLayout(dc as Dc) as Void {
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (dc.getWidth() * 0.048).toNumber(), Graphics.FONT_XTINY);
+        var h = dc.getHeight();
+        var face = "RobotoCondensedRegular";
+        _labelFont = Lib.Fmt.wordFont(face, h, LABEL, LABEL_MOST, Graphics.FONT_XTINY);
+        var plain = (h * LABEL).toNumber();
+        var grown = Lib.Size.wordSize(h, LABEL, LABEL_MOST, Lib.Size.grow(h));
+        var least = Lib.Size.floorSize(h, LABEL);
+        _labelPlain = (plain > 0) ? plain : 1;
+        _labelGrown = grown;
+        _labelLeast = (least < grown) ? least : grown;
+        _labelFloor = (grown > least) ? Lib.Fmt.wordFloor(face, h, LABEL, LABEL_MOST, Graphics.FONT_XTINY) : null;
+        _labelRow = null;
         Lib.Icons.setWidth(dc.getWidth());       // the sun icon's line weights
     }
 
@@ -167,6 +200,7 @@ class FieldView extends WatchUi.WatchFace {
             _time = p[1];
         }
         _signalMinute = -1;
+        _labelRow = null;       // the slots' labels fitted again
         forget();
     }
 
@@ -182,6 +216,7 @@ class FieldView extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Dc) as Void {
+        displayMode();           // first: a wake it finds is timed from here
         var started = System.getTimer();
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
@@ -199,15 +234,44 @@ class FieldView extends WatchUi.WatchFace {
         }
     }
 
+    // Lit or standby from the display itself, where the watch can say: it
+    // asks for frames before it calls onEnterSleep and onExitSleep. A frame
+    // asked in low power (or off) is drawn standby whatever the callbacks
+    // said (a lit face in always-on can make the watch turn always-on off
+    // until the face restarts), and one asked lit straight after one in low
+    // power is the wake, come before onExitSleep. One asked lit after
+    // onEnterSleep, with none in low power between, stays standby as the
+    // callback said.
+    private function displayMode() as Void {
+        if (!(System has :getDisplayMode)) {
+            return;
+        }
+        var lit = System.getDisplayMode() == System.DISPLAY_MODE_HIGH_POWER;
+        if (!lit) {
+            _awake = false;
+        } else if (_low && !_awake) {
+            wake();
+        }
+        _low = !lit;
+    }
+
     function onEnterSleep() as Void {
         _awake = false;
         WatchUi.requestUpdate();
     }
 
     function onExitSleep() as Void {
-        _awake = true;
-        _log.wake();
+        if (!_awake) {           // not woken already by a frame asked lit
+            wake();
+        }
         WatchUi.requestUpdate();
+    }
+
+    private function wake() as Void {
+        Lib.Device.woke();       // the wake's first frame takes the phone and do not disturb as held
+        _awake = true;
+        _low = false;            // a low-power frame before this wake is not one before the next sleep
+        _log.wake();
     }
 
     // The slot kind under (x, y), or null if the point is outside every slot.
@@ -264,15 +328,16 @@ class FieldView extends WatchUi.WatchFace {
         var labelY = (h * 0.655).toNumber();
         var valueY = (h * 0.735).toNumber();
         var boxes = [] as Array<Array<Number>>;
+        var labelFont = labelRow(dc, w, h, labelY);
         for (var i = 0; i < 3; i++) {
             var kind = _slots[i];
             var x = xs[i].toNumber();
             dc.setColor(_label, Graphics.COLOR_TRANSPARENT);
             var sun = Slots.sunIcon(kind);
             if (sun != 0) {
-                Lib.Icons.sun(dc, x.toFloat(), labelY.toFloat(), w * SUN_SIZE, sun > 0);
+                Lib.Icons.sun(dc, x.toFloat(), labelY.toFloat(), w * SUN_SIZE * _labelGrow, sun > 0);
             } else {
-                dc.drawText(x, labelY, _labelFont, Slots.label(kind), center);
+                dc.drawText(x, labelY, labelFont, Slots.label(kind), center);
             }
             dc.setColor(Slots.color(kind), Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, valueY, Graphics.FONT_SMALL, slotValue(i, kind), center);
@@ -298,6 +363,41 @@ class FieldView extends WatchUi.WatchFace {
                 dc.drawText(cx, footerY, Graphics.FONT_XTINY, text, center);
             }
         }
+    }
+
+    // The slots' labels' font: the grown one, or where the row does not fit
+    // it, the fēnix 8's pixels. Measured only when the slots or the layout
+    // change, and not at all where the two are the same (the fēnix 8 at the
+    // default text size).
+    private function labelRow(dc as Dc, w as Number, h as Number, labelY as Number) as FontType {
+        var font = _labelRow;
+        if (font == null) {
+            font = _labelFont;
+            var size = _labelGrown;
+            var floor = _labelFloor;
+            if (floor != null && !rowFits(dc, w, h, labelY, font)) {
+                font = floor;
+                size = _labelLeast;
+            }
+            _labelRow = font;
+            _labelGrow = size.toFloat() / _labelPlain;
+        }
+        return font;
+    }
+
+    // Whether the three labels fit their row in `font`: each two neighbours'
+    // halves and a gap within the columns' pitch, and the outer two inside
+    // the ring, at the labels' foot (Lib.Size.chord). One long label beside
+    // short ones keeps the grown size ("BODY BATT" by "STEPS"); two side by
+    // side ("NEXT EVENT", "BODY BATT") take the floor.
+    private function rowFits(dc as Dc, w as Number, h as Number, labelY as Number, font as FontType) as Boolean {
+        var a = dc.getTextWidthInPixels(Slots.label(_slots[0]), font);
+        var b = dc.getTextWidthInPixels(Slots.label(_slots[1]), font);
+        var c = dc.getTextWidthInPixels(Slots.label(_slots[2]), font);
+        var pitch = (w * LABEL_PITCH).toNumber();
+        var most = pitch - (w * LABEL_GAP).toNumber();
+        var room = Lib.Size.chord(w, h, labelY + dc.getFontHeight(font) / 2, LABEL_MARGIN);
+        return (a + b) / 2 <= most && (b + c) / 2 <= most && 2 * pitch + ((a > c) ? a : c) <= room;
     }
 
     // A 24 h dial with noon at the top: night in navy, daylight in the accent
@@ -569,7 +669,7 @@ class FieldView extends WatchUi.WatchFace {
             if (Toybox has :Weather) {
                 var cc = Weather.getCurrentConditions();
                 var celsius = (cc != null) ? cc.temperature : null;
-                if (cc != null && celsius != null) {
+                if (cc != null && celsius != null && !Slots.stale(cc)) {      // none of hours ago shown as now
                     var temp = Lib.Fmt.temperature(celsius);
                     var sky = WeatherText.describe(cc.condition);
                     weather = [sky.length() > 0 ? temp + " " + sky : temp, temp] as [String, String];
@@ -718,17 +818,19 @@ class FieldView extends WatchUi.WatchFace {
         return long ? "FRI 31 OCT" : "FRI 31";
     }
 
-    // The slot's value: the history and forecast readings kept for the
-    // minute, the rest (heart rate, steps) as they are
+    // The slot's value: the history and forecast readings and the sun's
+    // times kept for the minute, the rest (heart rate, steps) as they are
     (:live)
     private function slotValue(i as Number, kind as Number) as String {
-        if (kind != Slots.BODY_BATTERY && kind != Slots.STRESS && kind != Slots.HIGH_LOW) {
+        var sun = Slots.sunIcon(kind);
+        if (sun == 0 && kind != Slots.BODY_BATTERY && kind != Slots.STRESS && kind != Slots.HIGH_LOW) {
             return Slots.value(kind);
         }
         fresh();
         var text = _slotText[i];
         if (text == null) {
-            text = Slots.value(kind);
+            // a sunrise or sunset from the minute's times the dial keeps (sunTimes)
+            text = (sun != 0) ? Slots.sunText(sunTimes()[(sun > 0) ? 0 : 1]) : Slots.value(kind);
             _slotText[i] = text;
             reads++;
         }

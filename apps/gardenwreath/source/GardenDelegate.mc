@@ -7,7 +7,7 @@ import Toybox.WatchUi;
 // look (Lib.Look), its name standing in the date's place for a moment,
 // unless the garden takes it for something of its own under the finger
 // (Bed.pressed: nothing, in a face with no readings). In the watch face
-// editor each edit redraws.
+// editor a tap on a reading picks its slot, and each edit redraws.
 class GardenDelegate extends WatchUi.WatchFaceDelegate {
 
     private var _view as GardenView;
@@ -36,6 +36,18 @@ class GardenDelegate extends WatchUi.WatchFaceDelegate {
         _view.bed().editorChanged();
         _view.reloadSettings();
         WatchUi.requestUpdate();
+    }
+
+    // In the editor: a tap on a reading selects its slot (Bed.slotAt: none
+    // in a face with no readings)
+    function onTap(clickEvent as ClickEvent) as Boolean {
+        var at = clickEvent.getCoordinates();
+        var slot = _view.bed().slotAt(at[0], at[1]);
+        if (slot == null) {
+            return false;
+        }
+        setSelectedComplication(slot);
+        return true;
     }
 
     // The firmware calls this when onUpdate takes too long in low power mode

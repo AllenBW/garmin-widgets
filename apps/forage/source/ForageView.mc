@@ -69,11 +69,37 @@ class ForageView extends WatchUi.WatchFace {
     private var _windText as String = "";
     private var _date as String = "";
     private var _dayOfYear as Number = 1;
+
+    // Words sized for the wrist (Lib.Fmt.wordFont): each a fraction of the
+    // screen as laid out for the fēnix 8, grown on a smaller screen to at
+    // most the room its line has (the _MOST, a fraction of h; an hour's
+    // number to about its cell's radius, 0.044 w, which keeps the fēnix 8's
+    // 16 px on the 360 px watch), and each line that could run out of room
+    // fitted to it when its words change
+    private const VERDICT = 0.072;
+    private const VERDICT_MOST = 0.098;
+    private const SMALL = 0.057;
+    private const SMALL_MOST = 0.077;
+    private const LABEL = 0.054;
+    private const LABEL_MOST = 0.073;
+    private const CELL_FONT = 0.036;
+    private const CELL_MOST = 0.045;
+    private const DATE_Y = 0.176;
+    private const VERDICT_Y = 0.496;
+    private const WINDOW_Y = 0.577;
+    private const SEASON_Y = 0.85;
+
     private var _timeFont as FontType = Graphics.FONT_NUMBER_MEDIUM;
-    private var _verdictFont as FontType = Graphics.FONT_TINY;
-    private var _smallFont as FontType = Graphics.FONT_XTINY;
-    private var _labelFont as FontType = Graphics.FONT_XTINY;
+    private var _verdictFonts as Array<FontType> = [Graphics.FONT_TINY, Graphics.FONT_TINY] as Array<FontType>;   // grown, least
+    private var _smallFonts as Array<FontType> = [Graphics.FONT_XTINY, Graphics.FONT_XTINY] as Array<FontType>;
+    private var _labelFonts as Array<FontType> = [Graphics.FONT_XTINY, Graphics.FONT_XTINY] as Array<FontType>;
+    private var _standbyFont as FontType = Graphics.FONT_XTINY;   // the always-on line, ungrown
     private var _cellFont as FontType = Graphics.FONT_XTINY;
+    // Each fitted line: [its words, its font, its room], kept until its words change
+    private var _dateFit as Array = ["", Graphics.FONT_XTINY, 0];
+    private var _verdictFit as Array = ["", Graphics.FONT_TINY, 0, ""];   // and the reading beside the words
+    private var _windowFit as Array = ["", Graphics.FONT_XTINY, 0];
+    private var _seasonFit as Array = ["", Graphics.FONT_XTINY, 0];
 
     // How quickly the face lights, for the watch's log
     private var _log as Lib.Timing.Log;
@@ -138,13 +164,56 @@ class ForageView extends WatchUi.WatchFace {
     }
 
     function onLayout(dc as Dc) as Void {
+        var w = dc.getWidth();
         var h = dc.getHeight();
         // getVectorFont sizes a font by its whole height, about 1.17 ems
         _timeFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.33).toNumber(), Graphics.FONT_NUMBER_HOT);
-        _verdictFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.072).toNumber(), Graphics.FONT_TINY);
-        _smallFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.057).toNumber(), Graphics.FONT_XTINY);
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.054).toNumber(), Graphics.FONT_XTINY);
-        _cellFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.036).toNumber(), Graphics.FONT_XTINY);
+        // Each as grown, and its least; where no word grew (the fēnix 8 at
+        // the default text size) they are one font, and the always-on
+        // line's is the hive line's, the plain fraction both
+        var g = Lib.Size.grow(h);
+        var verdict = Lib.Fmt.wordFont("RobotoCondensedBold", h, VERDICT, VERDICT_MOST, Graphics.FONT_TINY);
+        var small = Lib.Fmt.wordFont("RobotoCondensedRegular", h, SMALL, SMALL_MOST, Graphics.FONT_XTINY);
+        var label = Lib.Fmt.wordFont("RobotoCondensedRegular", h, LABEL, LABEL_MOST, Graphics.FONT_XTINY);
+        _verdictFonts = [verdict, verdict] as Array<FontType>;
+        _smallFonts = [small, small] as Array<FontType>;
+        _labelFonts = [label, label] as Array<FontType>;
+        _standbyFont = small;
+        if (g > 1.0) {
+            _verdictFonts[1] = Lib.Fmt.wordFloor("RobotoCondensedBold", h, VERDICT, VERDICT_MOST, Graphics.FONT_TINY);
+            _smallFonts[1] = Lib.Fmt.wordFloor("RobotoCondensedRegular", h, SMALL, SMALL_MOST, Graphics.FONT_XTINY);
+            _labelFonts[1] = Lib.Fmt.wordFloor("RobotoCondensedRegular", h, LABEL, LABEL_MOST, Graphics.FONT_XTINY);
+        }
+        if (g != 1.0) {
+            _standbyFont = Lib.Fmt.standbyFont("RobotoCondensedRegular", h, SMALL, Graphics.FONT_XTINY);
+        }
+        _cellFont = Lib.Fmt.wordFont("RobotoCondensedBold", h, CELL_FONT, CELL_MOST, Graphics.FONT_XTINY);
+
+        // Each line's room, the screen's width at its edge nearer the rim;
+        // the season's, inside the year on the bezel
+        var verdictH = dc.getFontHeight(_verdictFonts[0]) / 2;
+        var smallH = dc.getFontHeight(_smallFonts[0]) / 2;
+        var labelH = dc.getFontHeight(_labelFonts[0]) / 2;
+        _dateFit = ["", _labelFonts[0], Lib.Size.chord(w, h, (h * DATE_Y).toNumber() - labelH, 0.04)];
+        _verdictFit = ["", _verdictFonts[0], Lib.Size.chord(w, h, (h * VERDICT_Y).toNumber() - verdictH, 0.04), ""];
+        _windowFit = ["", _smallFonts[0], Lib.Size.chord(w, h, (h * WINDOW_Y).toNumber() + smallH, 0.04)];
+        var year = w * 0.476 - ((w * 0.011).toNumber() + 1) / 2.0 - w * 0.01;   // the year's inner edge, less a gap
+        var dy = (h * SEASON_Y).toNumber() + labelH - h / 2;
+        _seasonFit = ["", _labelFonts[0], (dy < year) ? (2 * Math.sqrt(year * year - dy * dy)).toNumber() : 0];
+    }
+
+    // The font `fit` keeps for `text`: the first of `fonts` that fits its
+    // room, measured again only when the words change, not every frame, and
+    // never where the fonts are one (nothing grew)
+    private function fitted(dc as Dc, fit as Array, text as String, fonts as Array<FontType>) as FontType {
+        if (fonts[0] == fonts[1]) {
+            return fonts[0];
+        }
+        if (!text.equals(fit[0] as String)) {
+            fit[0] = text;
+            fit[1] = Lib.Fmt.fitFont(dc, text, fonts, fit[2] as Number);
+        }
+        return fit[1] as FontType;
     }
 
     function onUpdate(dc as Dc) as Void {
@@ -170,6 +239,7 @@ class ForageView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();     // the wake's first frame takes the units as held
         _awake = true;
         _log.wake();
         WatchUi.requestUpdate();
@@ -328,19 +398,21 @@ class ForageView extends WatchUi.WatchFace {
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
 
         dc.setColor(_gray, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.176).toNumber(), _labelFont, Lib.Look.shown() ? Lib.Look.title(_look, DAY_NAMES) : _date, center);
+        var date = Lib.Look.shown() ? Lib.Look.title(_look, DAY_NAMES) : _date;
+        dc.drawText(cx, (h * DATE_Y).toNumber(), fitted(dc, _dateFit, date, _labelFonts), date, center);
         dc.setColor(_time, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * 0.335).toNumber(), _timeFont, ForageModel.clock24(clockSeconds()), center);
 
-        drawVerdict(dc, cx, (h * 0.496).toNumber(), w);
+        drawVerdict(dc, cx, (h * VERDICT_Y).toNumber(), w);
         var window = ForageModel.windowText(_outlook);
         if (window.length() > 0) {
             dc.setColor(_gray, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 0.577).toNumber(), _smallFont, window, center);
+            dc.drawText(cx, (h * WINDOW_Y).toNumber(), fitted(dc, _windowFit, window, _smallFonts), window, center);
         }
         drawComb(dc, cx, (h * 0.709).toNumber(), w * 0.044);
         dc.setColor(_gray, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.85).toNumber(), _labelFont, ForageModel.season(_dayOfYear), center);
+        var season = ForageModel.season(_dayOfYear);
+        dc.drawText(cx, (h * SEASON_Y).toNumber(), fitted(dc, _seasonFit, season, _labelFonts), season, center);
         drawYear(dc, w, h);
     }
 
@@ -351,13 +423,23 @@ class ForageView extends WatchUi.WatchFace {
         var extra = (_now == BEES_WIND) ? _windText : _temp;
         var bee = (w * 0.058).toNumber();
         var gap = (w * 0.022).toNumber();
-        var total = dc.getTextWidthInPixels(words, _verdictFont);
-        if (flying) {
-            total += bee + gap;
+        // The whole line, bee and reading too, fitted to its room when its
+        // words change: the first font it fits in, else the least
+        if (_verdictFonts[0] == _verdictFonts[1]) {   // one font where nothing grew
+            _verdictFit[1] = _verdictFonts[0];
+        } else if (!words.equals(_verdictFit[0] as String) || !extra.equals(_verdictFit[3] as String)) {
+            _verdictFit[0] = words;
+            _verdictFit[3] = extra;
+            _verdictFit[1] = _verdictFonts[_verdictFonts.size() - 1];
+            for (var i = 0; i < _verdictFonts.size(); i++) {
+                if (verdictWidth(dc, words, extra, flying, _verdictFonts[i], bee, gap) <= (_verdictFit[2] as Number)) {
+                    _verdictFit[1] = _verdictFonts[i];
+                    break;
+                }
+            }
         }
-        if (extra.length() > 0) {
-            total += gap + dc.getTextWidthInPixels(extra, _verdictFont);
-        }
+        var font = _verdictFit[1] as FontType;
+        var total = verdictWidth(dc, words, extra, flying, font, bee, gap);
         var x = cx - total / 2;
         var left = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
         if (flying) {
@@ -365,12 +447,25 @@ class ForageView extends WatchUi.WatchFace {
             x += bee + gap;
         }
         dc.setColor(flying ? _wax : _gray, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, _verdictFont, words, left);
-        x += dc.getTextWidthInPixels(words, _verdictFont) + gap;
+        dc.drawText(x, y, font, words, left);
+        x += dc.getTextWidthInPixels(words, font) + gap;
         if (extra.length() > 0) {
             dc.setColor(_cream, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, y, _verdictFont, extra, left);
+            dc.drawText(x, y, font, extra, left);
         }
+    }
+
+    // The verdict line's width in `font`: the bee when flying, the words, the reading
+    private function verdictWidth(dc as Dc, words as String, extra as String, flying as Boolean,
+                                  font as FontType, bee as Number, gap as Number) as Number {
+        var total = dc.getTextWidthInPixels(words, font);
+        if (flying) {
+            total += bee + gap;
+        }
+        if (extra.length() > 0) {
+            total += gap + dc.getTextWidthInPixels(extra, font);
+        }
+        return total;
     }
 
     // A bee seen from above, `size` wide: two pale wings, a striped body
@@ -492,6 +587,6 @@ class ForageView extends WatchUi.WatchFace {
         }
         var flying = _now == BEES_FLY || _now == BEES_OPEN || _now == BEES_CLEANSE;
         dc.setColor(flying ? _dimHoney : DIM, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 0.542).toNumber() + off[1], _smallFont, line, center);
+        dc.drawText(cx, (h * 0.542).toNumber() + off[1], _standbyFont, line, center);
     }
 }

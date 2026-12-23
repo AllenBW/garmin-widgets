@@ -11,6 +11,9 @@ module StretchHistory {
 
     const KEY = "h";
     const KEEP = 30;
+    // Counts this process's changes to the history, so the glance, which
+    // keeps the streak line a minute, knows to read it again
+    var changes as Number = 0;
     const UNIX = 0;
     const ROUTINE = 1;
     const SECONDS = 2;
@@ -39,10 +42,12 @@ module StretchHistory {
             r = r.slice(r.size() - KEEP, null);
         }
         Application.Storage.setValue(KEY, r as Array<Application.Storage.ValueType>);
+        changes++;
     }
 
     function clear() as Void {
         Application.Storage.deleteValue(KEY);
+        changes++;
     }
 
     // Local day number of a moment, for counting days in a row

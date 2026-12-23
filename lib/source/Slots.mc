@@ -16,8 +16,9 @@ module Lib {
     // slots hold any complication on the watch, other apps' included; the
     // Garmin ones the faces know get their own icon, number and bar, read from
     // the watch's own APIs where they are steadier than the complication, and
-    // anything else shows its short label, its value as it comes and the bar
-    // its declared range gives. Uses Daily, Fmt and Sun, so a
+    // anything else shows its short label, its value as it comes (in the
+    // watch's units where the complication says what its value is in) and
+    // the bar its declared range gives. Uses Daily, Fmt and Sun, so a
     // face links those too.
     (:slots)
     module Slots {
@@ -47,6 +48,7 @@ module Lib {
         const TREND_WINDOW = 3 * 3600;   // seconds of barometer history the trend looks at
         const TREND = 100.0;             // pascals over the window that make a trend: 1 hPa
         const CLIMB = 10.0;              // metres: more than this in the window, no trend
+        const STALE = 3 * 3600;          // seconds: the phone's weather older than this is not shown as now
 
         enum Kind {
             HEART, STEPS, BATTERY, BODY, STRESS, TEMPERATURE, CALORIES, FLOORS, INTENSITY,
@@ -102,13 +104,27 @@ module Lib {
                     return [dashes(hr), "", heartFraction(hr), null, 0];
                 }
                 case STEPS: {
-                    var info = ActivityMonitor.getInfo();
-                    var bar = fraction(info.steps, info.stepGoal);
+                    var info = monitor();
+                    var steps = info.steps;
+                    var goal = info.stepGoal;
+                    var cm = info.distance;
+                    // In wheelchair mode the steps and their goal are zeroes
+                    // and the pushes hold the day's count and goal instead
+                    // (the SDK); only the watches with that mode (the Venu 3
+                    // and 4, the vívoactive 6) have the pushes
+                    if ((info has :pushes) && (info has :pushGoal) && (info has :pushDistance)
+                        && wheeled(steps, goal, info.pushes, info.pushGoal)) {
+                        steps = info.pushes;
+                        goal = info.pushGoal;
+                        if (cm == null || cm == 0) {
+                            cm = info.pushDistance;
+                        }
+                    }
+                    var bar = fraction(steps, goal);
                     if (distance) {
-                        var cm = info.distance;
                         return [(cm != null) ? Lib.Fmt.distanceValue(cm) : "--", Lib.Fmt.distanceUnit().toUpper(), bar, null, 0];
                     }
-                    return [dashes(info.steps), "", bar, null, 0];
+                    return [dashes(steps), "", bar, null, 0];
                 }
                 case BATTERY: {
                     var level = Lib.Daily.watchBattery();
@@ -119,7 +135,7 @@ module Lib {
                     return [dashes(body), "", fraction(body, 100), null, 0];
                 }
                 case STRESS: {
-                    var info = ActivityMonitor.getInfo();
+                    var info = monitor();
                     var stress = (info has :stressScore) ? info.stressScore : null;
                     if (stress == null) {
                         stress = number(id);
@@ -129,15 +145,15 @@ module Lib {
                 case TEMPERATURE:
                     return temperature();
                 case CALORIES:
-                    return [dashes(ActivityMonitor.getInfo().calories), "", null, null, 0];
+                    return [dashes(monitor().calories), "", null, null, 0];
                 case FLOORS: {
-                    var info = ActivityMonitor.getInfo();
+                    var info = monitor();
                     var floors = (info has :floorsClimbed) ? info.floorsClimbed : null;
                     var goal = (info has :floorsClimbedGoal) ? info.floorsClimbedGoal : null;
                     return [dashes(floors), "", fraction(floors, goal), null, 0];
                 }
                 case INTENSITY: {
-                    var info = ActivityMonitor.getInfo();
+                    var info = monitor();
                     var week = (info has :activeMinutesWeek) ? info.activeMinutesWeek : null;
                     var total = (week != null) ? week.total : null;
                     var goal = (info has :activeMinutesWeekGoal) ? info.activeMinutesWeekGoal : null;
@@ -150,7 +166,7 @@ module Lib {
                     return [dashes(spo2), (spo2 != null) ? "%" : "", fraction(spo2, 100), null, 0];
                 }
                 case BREATH: {
-                    var info = ActivityMonitor.getInfo();
+                    var info = monitor();
                     var rate = (info has :respirationRate) ? info.respirationRate : null;
                     return [dashes((rate != null) ? rate : number(id)), "", null, null, 0];
                 }
@@ -159,9 +175,10 @@ module Lib {
                 case NOTIFICATIONS:
                     return [Device.settings().notificationCount.toString(), "", null, null, 0];
                 case RECOVERY: {
-                    // a field the Venu 3 has no symbol for: `has`, or a crash
-                    var info = ActivityMonitor.getInfo();
-                    var hours = (info has :timeToRecovery) ? info.timeToRecovery : null;
+                    // a field the Venu 3 has no symbol for: `has`, or a crash;
+                    // there the slot's own complication, which counts minutes
+                    var info = monitor();
+                    var hours = (info has :timeToRecovery) ? info.timeToRecovery : hoursOf(number(id));
                     return [dashes(hours), (hours != null) ? "H" : "", null, null, 0];
                 }
                 case PRESSURE:
@@ -177,6 +194,41 @@ module Lib {
                 return vo2;
             }
             return other(id, kind == OTHER);
+        }
+
+        // The activity monitor's day as asked for at most once in
+        // MONITOR_KEEP ms: each asking is 2.7 ms on the fēnix 8, however
+        // often it is asked, and a face reads several slots at once (six on
+        // some), each of which asked afresh
+        const MONITOR_KEEP = 1000;
+        var _monitor as ActivityMonitor.Info? = null;
+        var _monitorAt as Number = 0;
+
+        function monitor() as ActivityMonitor.Info {
+            var now = System.getTimer();
+            var held = _monitor;
+            if (held == null || now - _monitorAt > MONITOR_KEEP || now < _monitorAt) {
+                held = ActivityMonitor.getInfo();
+                _monitor = held;
+                _monitorAt = now;
+            }
+            return held;
+        }
+
+        // Whether the day's count is the pushes (wheelchair mode): the steps
+        // and their goal zeroes, and the pushes or their goal counted
+        function wheeled(steps as Number?, goal as Number?, pushes as Number?, pushGoal as Number?) as Boolean {
+            return (steps == null || steps == 0) && (goal == null || goal == 0)
+                && ((pushes != null && pushes > 0) || (pushGoal != null && pushGoal > 0));
+        }
+
+        // Minutes left to recover as the whole hours a slot shows, rounded
+        // up (a minute left is an hour to go), or null
+        function hoursOf(minutes as Number?) as Number? {
+            if (minutes == null) {
+                return null;
+            }
+            return (minutes > 0) ? (minutes + 59) / 60 : 0;
         }
 
         // A reading's value as a face that spells only the value spells it:
@@ -307,8 +359,9 @@ module Lib {
             return null;
         }
 
-        // A complication shown as it comes: its value, its range as the bar,
-        // and for OTHER its short label in place of an icon
+        // A complication shown as it comes: its value (in the watch's units
+        // where it says what it is in: converted), its range as the bar, and
+        // for OTHER its short label in place of an icon
         function other(id as Complications.Id, labelled as Boolean) as Reading {
             var c = complication(id);
             if (c == null) {
@@ -324,21 +377,93 @@ module Lib {
             if (name == null) {
                 name = label(c.longLabel);
             }
+            var tag = labelled ? ((name != null) ? name : "?") : null;
             var unit = c.unit;
-            return [text(value), (unit instanceof String && unit.length() <= 3) ? unit : "", bar,
-                    labelled ? ((name != null) ? name : "?") : null, 0];
+            var shown = (value instanceof Number || value instanceof Float || value instanceof Double || value instanceof Long)
+                ? converted(id.getType(), unit, value as Numeric) : null;
+            if (shown != null) {
+                return [shown[0], shown[1], bar, tag, 0];
+            }
+            return [text(value), (unit instanceof String && unit.length() <= 3) ? unit : "", bar, tag, 0];
         }
 
-        // How far the heart rate sits from resting towards the maximum
+        // A complication's number in the watch's units, [value, unit], or
+        // null to show it as it comes. A value given with one of
+        // Complications' units is in metres, metres a second, degrees
+        // Celsius or grams, and it is the face's to convert it to the
+        // watch's settings (the SDK); some of Garmin's own come in one with
+        // no unit given: the weekly distances in metres, the race
+        // predictions in seconds and their paces in metres a second. A unit
+        // given as text means the value is as it is to be shown.
+        function converted(type as Complications.Type, unit as Object?, value as Numeric) as [String, String]? {
+            if (unit instanceof String) {
+                return null;
+            }
+            var v = value.toFloat();
+            // the race predictions (the 5K to the marathon) are four types
+            // in a row, and their paces the four after them
+            if (type >= Complications.COMPLICATION_TYPE_RACE_PREDICTOR_5K && type <= Complications.COMPLICATION_TYPE_RACE_PREDICTOR_MARATHON) {
+                return [race(Math.round(v).toNumber()), ""];
+            }
+            if (type >= Complications.COMPLICATION_TYPE_RACE_PACE_PREDICTOR_5K && type <= Complications.COMPLICATION_TYPE_RACE_PACE_PREDICTOR_MARATHON) {
+                // the time a kilometre or a mile takes, as the watch is set
+                return [(v > 0.0) ? race(Math.round((Device.flag(Device.DISTANCE_METRIC) ? 1000.0 : 1609.344) / v).toNumber()) : "--", ""];
+            }
+            if (type == Complications.COMPLICATION_TYPE_WEEKLY_RUN_DISTANCE || type == Complications.COMPLICATION_TYPE_WEEKLY_BIKE_DISTANCE) {
+                unit = Complications.UNIT_DISTANCE;
+            }
+            if (unit == Complications.UNIT_DISTANCE) {
+                return [Lib.Fmt.distanceValue(Math.round(v * 100.0).toNumber()), Lib.Fmt.distanceUnit().toUpper()];
+            }
+            if (unit == Complications.UNIT_ELEVATION || unit == Complications.UNIT_HEIGHT) {
+                var feet = Device.flag(Device.FEET);   // the same setting as altitude
+                return [text(feet ? v * 3.28084 : v), feet ? "FT" : "M"];
+            }
+            if (unit == Complications.UNIT_SPEED) {
+                var metric = Device.flag(Device.DISTANCE_METRIC);
+                return [text(v * (metric ? 3.6 : 2.23694)), metric ? "KM/H" : "MPH"];
+            }
+            if (unit == Complications.UNIT_TEMPERATURE) {
+                return [Lib.Fmt.temperatureValue(v) + "°", ""];
+            }
+            if (unit == Complications.UNIT_WEIGHT) {
+                var kg = Device.settings().weightUnits == System.UNIT_METRIC;
+                return [text(kg ? v / 1000.0 : v / 453.59237), ""];
+            }
+            return null;
+        }
+
+        // Seconds as a race's time: "25:34", or "3:45:12" from an hour
+        function race(seconds as Number) as String {
+            var s = (seconds < 0) ? 0 : seconds;
+            var hours = s / 3600;
+            var tail = ((s / 60) % 60).format((hours > 0) ? "%02d" : "%d") + ":" + (s % 60).format("%02d");
+            return (hours > 0) ? hours.toString() + ":" + tail : tail;
+        }
+
+        // How far the heart rate sits from resting towards the maximum. The
+        // resting rate and the zones are kept for PROFILE_EVERY ms: they
+        // change a day at a time, and the asking is two calls every reading
+        const PROFILE_EVERY = 600000;
+        var _profileAt as Number? = null;    // System.getTimer() at the last asking
+        var _resting as Number = 40;
+        var _most as Number? = null;
+
         function heartFraction(hr as Number?) as Float? {
             if (hr == null || !(Toybox has :UserProfile)) {
                 return null;
             }
-            var profile = UserProfile.getProfile();
-            var resting = profile.restingHeartRate;
-            var zones = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC);
-            var max = (zones != null && zones.size() > 0) ? zones[zones.size() - 1] : null;
-            return between(hr, (resting != null && resting > 0) ? resting : 40, max);
+            var now = System.getTimer();
+            var at = _profileAt;
+            if (at == null || now - at < 0 || now - at >= PROFILE_EVERY) {
+                var profile = UserProfile.getProfile();
+                var resting = profile.restingHeartRate;
+                var zones = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC);
+                _resting = (resting != null && resting > 0) ? resting : 40;
+                _most = (zones != null && zones.size() > 0) ? zones[zones.size() - 1] : null;
+                _profileAt = now;
+            }
+            return between(hr, _resting, _most);
         }
 
         // The newest Body Battery sample, else the complication
@@ -352,15 +477,27 @@ module Lib {
             return number(id);
         }
 
+        // The phone's weather as last synced, or null when there is none or
+        // it is STALE old: the watch keeps the last it was sent for as long
+        // as the phone is away, and a reading of it is a reading of then
+        function conditions() as Weather.CurrentConditions? {
+            var c = (Toybox has :Weather) ? Weather.getCurrentConditions() : null;
+            if (c == null) {
+                return null;
+            }
+            var seen = c.observationTime;
+            return (seen == null || Time.now().value() - seen.value() < STALE) ? c : null;
+        }
+
         // The temperature in the watch's unit with a degree sign; the bar is
         // where it sits between today's forecast low and high
         function temperature() as Reading {
-            var conditions = (Toybox has :Weather) ? Weather.getCurrentConditions() : null;
-            var now = (conditions != null) ? conditions.temperature : null;
+            var cc = conditions();
+            var now = (cc != null) ? cc.temperature : null;
             if (now == null) {
                 return ["--", "", null, null, 0];
             }
-            var today = conditions as Weather.CurrentConditions;
+            var today = cc as Weather.CurrentConditions;
             return [Lib.Fmt.temperatureValue(now) + "°", "", between(now, today.lowTemperature, today.highTemperature), null, 0];
         }
 
@@ -408,7 +545,8 @@ module Lib {
         // else whatever the complication says
         function pressure(id as Complications.Id) as Reading {
             var info = Activity.getActivityInfo();
-            var pa = (info != null) ? info.meanSeaLevelPressure : null;
+            // not on the vívoactive 6 (no barometer): asked with `has`
+            var pa = (info != null && info has :meanSeaLevelPressure) ? info.meanSeaLevelPressure : null;
             if (pa == null) {
                 // the complication's value, in pascals (the simulator's) or hectopascals
                 var c = complication(id);

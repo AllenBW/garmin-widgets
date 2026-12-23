@@ -4,6 +4,7 @@ import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.SensorHistory;
+import Toybox.Time;
 import Toybox.Weather;
 
 // What a slot on the Field face can show. The numbers are the values stored
@@ -23,6 +24,8 @@ module Slots {
     const RECOVERY = 10;
     const SLEEP = 11;
     const HIGH_LOW = 12;
+
+    const STALE = 3 * 3600;     // seconds: the phone's weather older than this is not shown as now
 
     // The words over a slot's value; "" for a sunrise or sunset, which has a
     // rising or setting sun drawn there instead (sunIcon), never the word
@@ -140,7 +143,11 @@ module Slots {
 
     // Today's sunrise (index 0) or sunset (index 1) as a clock time.
     function sunTime(index as Number) as String {
-        var seconds = Lib.Sun.today()[index];
+        return sunText(Lib.Sun.today()[index]);
+    }
+
+    // A sunrise or sunset (seconds since midnight) as a clock time, "--" for none
+    function sunText(seconds as Number?) as String {
         return (seconds != null) ? Lib.Fmt.clock(seconds) : "--";
     }
 
@@ -151,9 +158,10 @@ module Slots {
         return (hours != null) ? hours.toString() + "h" : "--";
     }
 
-    // Today's forecast high and low, "18/9°"
+    // Today's forecast high and low, "18/9°": not when the phone's weather
+    // it came with is STALE old, when its first day may be a day gone
     function highLow() as String {
-        if (!(Toybox has :Weather) || !(Weather has :getDailyForecast)) {
+        if (!(Toybox has :Weather) || !(Weather has :getDailyForecast) || stale(Weather.getCurrentConditions())) {
             return "--";
         }
         var days = Weather.getDailyForecast();
@@ -166,6 +174,14 @@ module Slots {
             return "--";
         }
         return Lib.Fmt.temperatureValue(high) + "/" + Lib.Fmt.temperature(low);
+    }
+
+    // Whether the phone's weather is STALE old: the watch keeps the last it
+    // was sent for as long as the phone is away, and a reading of it is a
+    // reading of then. Weather that says no time is taken as now.
+    function stale(conditions as Weather.CurrentConditions?) as Boolean {
+        var seen = (conditions != null) ? conditions.observationTime : null;
+        return seen != null && Time.now().value() - seen.value() >= STALE;
     }
 
     // A complication's value as text (a Number or a String), or "--".

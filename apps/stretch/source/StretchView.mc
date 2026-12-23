@@ -56,33 +56,71 @@ class StretchView extends WatchUi.View {
     private var _ringPen as Number = 10;
     private var _w as Number = 454;
     private var _h as Number = 454;
-    private var _bandFont as FontType = Graphics.FONT_SMALL;
+    private var _runFont as FontType = Graphics.FONT_SMALL;    // the running screen's top lines, as laid out
     private var _bigFont as FontType = Graphics.FONT_NUMBER_MEDIUM;
     private var _nameFont as FontType = Graphics.FONT_MEDIUM;
     private var _lineFont as FontType = Graphics.FONT_SMALL;
+    private var _coachFont as FontType = Graphics.FONT_SMALL;  // the coach, as laid out
     private var _labelFont as FontType = Graphics.FONT_XTINY;
+    private var _bandFit as Array<FontType> = [Graphics.FONT_SMALL] as Array<FontType>;   // the top line's sizes, largest first
+    private var _lineFit as Array<FontType> = [Graphics.FONT_SMALL] as Array<FontType>;   // a low line's
+    private var _pitch as Number = 34;        // between the lines of a paragraph
+    private var _spread as Float = 1.0;       // how much further apart the done screen's lines are, as its words grew
+    private var _fitText as Array<String> = ["", "", "", "", "", ""] as Array<String>;   // each fitted line's words (FIT_*),
+    private var _fitFont as Array<FontType> = [Graphics.FONT_SMALL, Graphics.FONT_SMALL, Graphics.FONT_SMALL,
+                                               Graphics.FONT_SMALL, Graphics.FONT_SMALL, Graphics.FONT_SMALL] as Array<FontType>;   // and its font
+    private const FIT_WHY = 0;      // the opening card's top line
+    private const FIT_ABOUT = 1;    // what the routine is for
+    private const FIT_STREAK = 2;   // the streak under it
+    private const FIT_DONE = 3;     // the done screen's top line
+    private const FIT_NOTE = 4;     // and its note at the foot
+    private const FIT_PAGE = 5;     // the safety pages' and the tutorial's top line
     private var _wrapped as String = "";                  // the coach line last wrapped,
+    private var _wrappedFont as FontType? = null;         // in this font,
     private var _lines as Array<String> = [] as Array<String>;   // and its lines
 
     function initialize() {
         View.initialize();
     }
 
+    // Words sized for the wrist (Lib.Size): on a smaller screen the words
+    // grow, as far as each screen has room. The top line grows the most,
+    // fitted to the round edge for its words; the titles, the lines and the
+    // button words by up to 15 %, the paragraphs' lines further apart with
+    // them. The running screen is full (the name, the side, the figure, the
+    // coach and the time between four button words): its top lines, the
+    // coach and its button words stay as they were. On the fēnix 8 every
+    // size is as it was.
     function onLayout(dc as Dc) as Void {
         var h = dc.getHeight();
         _w = dc.getWidth();
         _h = h;
         // nothing smaller than the watch's own smallest font (37 px on 454)
-        var small = (h * 0.083).toNumber();
+        var small = 0.083;
         var floor = Graphics.getFontHeight(Graphics.FONT_XTINY);
-        if (small < floor) {
-            small = floor;
+        if ((h * small).toNumber() < floor) {
+            small = (floor + 0.5) / h;
         }
-        _bandFont = Lib.Fmt.vectorFont("RobotoCondensedBold", small, Graphics.FONT_SMALL);
-        _bigFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.13).toNumber(), Graphics.FONT_NUMBER_MEDIUM);
-        _nameFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.10).toNumber(), Graphics.FONT_MEDIUM);
-        _lineFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", small, Graphics.FONT_SMALL);
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedBold", small, Graphics.FONT_XTINY);
+        var bold = "RobotoCondensedBold";
+        var regular = "RobotoCondensedRegular";
+        _runFont = Lib.Fmt.wordFont(bold, h, small, small, Graphics.FONT_SMALL);
+        _bandFit = [Lib.Fmt.wordFont(bold, h, small, small * 1.35, Graphics.FONT_SMALL),
+                    Lib.Fmt.wordFloor(bold, h, small, small * 1.35, Graphics.FONT_SMALL), _runFont] as Array<FontType>;
+        _bigFont = Lib.Fmt.vectorFont(bold, (h * 0.13).toNumber(), Graphics.FONT_NUMBER_MEDIUM);
+        _nameFont = Lib.Fmt.wordFont(bold, h, 0.10, 0.115, Graphics.FONT_MEDIUM);
+        _lineFont = Lib.Fmt.wordFont(regular, h, small, small * 1.15, Graphics.FONT_SMALL);
+        _coachFont = Lib.Fmt.wordFont(regular, h, small, small, Graphics.FONT_SMALL);
+        _lineFit = [_lineFont, Lib.Fmt.wordFloor(regular, h, small, small * 1.15, Graphics.FONT_SMALL), _coachFont] as Array<FontType>;
+        _labelFont = Lib.Fmt.wordFont(bold, h, small, small * 1.15, Graphics.FONT_XTINY);
+        // a paragraph's lines 0.92 of their size apart (34 px on 454, as laid out)
+        var line = Lib.Size.wordSize(h, small, small * 1.15, Lib.Size.grow(h));
+        _pitch = (line * 0.92).toNumber();
+        _spread = line / (h * small);
+        if (_spread < 1.0) {
+            _spread = 1.0;
+        }
+        _fitText = ["", "", "", "", "", ""] as Array<String>;
+        _wrappedFont = null;
     }
 
     function onShow() as Void {
@@ -269,17 +307,17 @@ class StretchView extends WatchUi.View {
 
     private function drawSafety(dc as Dc) as Void {
         _ringPen = 0;
-        text(dc, 0.14, _bandFont, ACCENT, "STRETCH SAFELY");
+        top(dc, FIT_PAGE, 0.14, ACCENT, "STRETCH SAFELY");
         if (_page == 0) {
             text(dc, 0.355, _nameFont, WHITE, "Never into pain");
-            text(dc, 0.475, _lineFont, WHITE, "Mild tension only. Stop");
-            text(dc, 0.55, _lineFont, WHITE, "for sharp pain, dizziness,");
-            text(dc, 0.625, _lineFont, WHITE, "numbness or tingling");
+            para(dc, 0.475, 0, WHITE, "Mild tension only. Stop");
+            para(dc, 0.475, 1, WHITE, "for sharp pain, dizziness,");
+            para(dc, 0.475, 2, WHITE, "numbness or tingling");
         } else {
             text(dc, 0.355, _nameFont, WHITE, "Ask first");
-            text(dc, 0.475, _lineFont, WHITE, "Injured, pregnant or");
-            text(dc, 0.55, _lineFont, WHITE, "after surgery? Check");
-            text(dc, 0.625, _lineFont, WHITE, "with a clinician");
+            para(dc, 0.475, 0, WHITE, "Injured, pregnant or");
+            para(dc, 0.475, 1, WHITE, "after surgery? Check");
+            para(dc, 0.475, 2, WHITE, "with a clinician");
         }
         cue(dc, Lib.Cues.START, _page == 0 ? "NEXT" : "OK", ACCENT, WHITE);
         cue(dc, Lib.Cues.BACK, "EXIT", FAR, GRAY);
@@ -372,27 +410,29 @@ class StretchView extends WatchUi.View {
         var n = _buzzes.size();
         var last = _guide > n;
         if (_guide == 0) {
-            text(dc, 0.14, _bandFont, ACCENT, _then >= 0 ? "BEFORE YOU START" : "REFRESHER");
+            top(dc, FIT_PAGE, 0.14, ACCENT, _then >= 0 ? "BEFORE YOU START" : "REFRESHER");
             text(dc, 0.355, _nameFont, WHITE, "Learn the buzzes");
-            text(dc, 0.475, _lineFont, WHITE, "Each buzz means");
-            text(dc, 0.55, _lineFont, WHITE, "one thing, so you can");
-            text(dc, 0.625, _lineFont, WHITE, "stretch without looking");
+            para(dc, 0.475, 0, WHITE, "Each buzz means");
+            para(dc, 0.475, 1, WHITE, "one thing, so you can");
+            para(dc, 0.475, 2, WHITE, "stretch without looking");
         } else if (last) {
-            text(dc, 0.14, _bandFont, ACCENT, "READY");
+            top(dc, FIT_PAGE, 0.14, ACCENT, "READY");
             text(dc, 0.355, _nameFont, WHITE, _then >= 0 ? StretchRoutines.NAMES[_then] : "That's all of them");
-            text(dc, 0.49, _lineFont, WHITE, "Feel them again");
-            text(dc, 0.565, _lineFont, WHITE, "any time under MORE");
+            para(dc, 0.49, 0, WHITE, "Feel them again");
+            para(dc, 0.49, 1, WHITE, "any time under MORE");
         } else {
             // the name below START's word, the picture where UP's would be
             var b = _buzzes[_guide - 1];
             var colour = b == BUZZ_SWITCH ? SWITCH : ACCENT;
-            text(dc, 0.14, _bandFont, GRAY, "BUZZ " + _guide + " OF " + n);
+            top(dc, FIT_PAGE, 0.14, GRAY, "BUZZ " + _guide + " OF " + n);
             text(dc, 0.355, _nameFont, colour, StretchBuzz.name(b));
             wave(dc, b, colour);
             var lines = wrap(dc, StretchBuzz.meaning(b), _lineFont, (_w * 0.80).toNumber());
-            text(dc, lines.size() > 1 ? 0.575 : 0.605, _lineFont, WHITE, lines[0]);
             if (lines.size() > 1) {
-                text(dc, 0.65, _lineFont, WHITE, lines[1]);
+                para(dc, 0.575, 0, WHITE, lines[0]);
+                para(dc, 0.575, 1, WHITE, lines[1]);
+            } else {
+                text(dc, 0.605, _lineFont, WHITE, lines[0]);
             }
             cue(dc, Lib.Cues.DOWN, "AGAIN", FAR, GRAY);
         }
@@ -565,17 +605,75 @@ class StretchView extends WatchUi.View {
     }
 
     private function text(dc as Dc, y as Float, font as FontType, colour as Number, t as String) as Void {
+        at(dc, (_h * y).toNumber(), font, colour, t);
+    }
+
+    private function at(dc as Dc, y as Number, font as FontType, colour as Number, t as String) as Void {
         dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_w / 2, (_h * y).toNumber(), font, t, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(_w / 2, y, font, t, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // Line `i` of a paragraph whose first line is at `y`, its lines as far
+    // apart as their size asks
+    private function para(dc as Dc, y as Float, i as Number, colour as Number, t as String) as Void {
+        at(dc, paraY(y, i), _lineFont, colour, t);
+    }
+
+    function paraY(y as Float, i as Number) as Number {
+        return (_h * y).toNumber() + i * _pitch;
+    }
+
+    // The top line, as large as the round screen leaves room for at its height
+    private function top(dc as Dc, slot as Number, y as Float, colour as Number, t as String) as Void {
+        var py = (_h * y).toNumber();
+        at(dc, py, fitted(dc, slot, t, py, _bandFit), colour, t);
+    }
+
+    // The done screen's two lines under the streak, further apart as their
+    // words grew (as laid out on the fēnix 8); the note at the foot stays put
+    function doneY(y as Float) as Number {
+        return (_h * y).toNumber() + ((_spread - 1.0) * (y - 0.60) * _h).toNumber();
+    }
+
+    // The largest of `fonts` whose words fit the round screen's width at
+    // the line's edge nearer the rim, 4 px in from it: the grown word where
+    // there is room, else the fēnix 8's pixels, else the size it was laid
+    // out at. Measured only when the line's words change.
+    function fitted(dc as Dc, slot as Number, t as String, y as Number, fonts as Array<FontType>) as FontType {
+        if (t.equals(_fitText[slot])) {
+            return _fitFont[slot];
+        }
+        var size = dc.getFontHeight(fonts[0]);
+        var edge = y < _h / 2 ? y - size / 3 : y + size / 2;
+        var font = Lib.Fmt.fitFont(dc, t, fonts, Lib.Size.chord(_w - 8, _h - 8, edge - 4, 0.0));
+        _fitText[slot] = t;
+        _fitFont[slot] = font;
+        return font;
+    }
+
+    // For the tests: the running screen's top lines, the titles, the
+    // lines, the coach and the button words; then the fonts a fitted line
+    // chooses from
+    function fonts() as Array<FontType> {
+        return [_runFont, _nameFont, _lineFont, _coachFont, _labelFont] as Array<FontType>;
+    }
+
+    function bandFit() as Array<FontType> {
+        return _bandFit;
+    }
+
+    function lineFit() as Array<FontType> {
+        return _lineFit;
     }
 
     // A line too wide for one row, split at the space that balances it best
     // (a "·" at the split goes); kept for the next frame
     function wrap(dc as Dc, t as String, font as FontType, max as Number) as Array<String> {
-        if (t.equals(_wrapped)) {
+        if (t.equals(_wrapped) && font == _wrappedFont) {
             return _lines;
         }
         _wrapped = t;
+        _wrappedFont = font;
         _lines = [t] as Array<String>;
         if (dc.getTextWidthInPixels(t, font) <= max) {
             return _lines;
@@ -607,19 +705,21 @@ class StretchView extends WatchUi.View {
 
     // A button cue: its arc at Garmin's hint angle (with a black gap in the
     // bezel ring under it, so it never reads as progress) and its word,
-    // large, running inwards from the edge
+    // large, running inwards from the edge (on the running screen at the
+    // size it was laid out at: its top lines sit just above PAUSE)
     private function cue(dc as Dc, angle as Number, label as String, arc as Number, word as Number) as Void {
+        var font = _ringPen > 0 ? _runFont : _labelFont;
         if (_ringPen > 0) {
             dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
             Lib.Arcs.drawClockwise(dc, _w / 2, _h / 2, _ringR, angle - Lib.Cues.SPAN - 3, 2 * Lib.Cues.SPAN + 6, _ringPen + 4);
         }
-        Lib.Cues.draw(dc, angle, "", _labelFont, arc, word);
+        Lib.Cues.draw(dc, angle, "", font, arc, word);
         var r = _w / 2 - (_h * 0.06).toNumber();
         var rad = Math.toRadians(angle);
         var x = _w / 2 + (r * Math.sin(rad)).toNumber();
         var y = _h / 2 - (r * Math.cos(rad)).toNumber();
         dc.setColor(word, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, _labelFont, label,
+        dc.drawText(x, y, font, label,
                     (angle < 180 ? Graphics.TEXT_JUSTIFY_RIGHT : Graphics.TEXT_JUSTIFY_LEFT) | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
@@ -628,15 +728,19 @@ class StretchView extends WatchUi.View {
         _ringPen = 0;
         var r = _routine;
         var why = r == _suggest[0] ? StretchPlan.why(_suggest) : "YOUR PICK";
-        text(dc, 0.13, _bandFont, ACCENT, why);
+        top(dc, FIT_WHY, 0.13, ACCENT, why);
         text(dc, 0.235, _nameFont, WHITE, StretchRoutines.NAMES[r]);
         var steps = StretchData.STEPS[r].size() / 3;
         text(dc, 0.34, _lineFont, GRAY, StretchPlan.minutes(r) + " · " + StretchText.stretches(steps));
         var first = StretchData.STEPS[r][0];
         StretchFigure.draw(dc, first, 1.0, false, _w / 2, (_h * 0.635).toNumber(),
                            (_w * 0.40).toNumber(), (_h * 0.25).toNumber(), WHITE, FAR, ACCENT);
-        text(dc, 0.72, _lineFont, WHITE, StretchRoutines.ABOUT[r]);
-        text(dc, 0.81, _lineFont, GRAY, StretchText.streakLine(Time.now().value()));
+        var about = StretchRoutines.ABOUT[r];
+        var y = (_h * 0.72).toNumber();
+        at(dc, y, fitted(dc, FIT_ABOUT, about, y, _lineFit), WHITE, about);
+        var streak = StretchText.streakLine(Time.now().value());
+        y = (_h * 0.81).toNumber();
+        at(dc, y, fitted(dc, FIT_STREAK, streak, y, _lineFit), GRAY, streak);
         cue(dc, Lib.Cues.START, "GO", ACCENT, WHITE);
         cue(dc, Lib.Cues.UP, "MORE", FAR, GRAY);
     }
@@ -680,10 +784,9 @@ class StretchView extends WatchUi.View {
             var count = (s.round() + 1) + " OF " + s.rounds();
             sub = sideWord.equals("") ? "ROUND " + count : sideLine(dc, "", sideWord, " · " + count);
         }
-        text(dc, 0.135, Lib.Fmt.fitFont(dc, StretchData.NAMES[st].toUpper(), [_bandFont] as Array<FontType>, _w),
-             nameColour, StretchData.NAMES[st].toUpper());
+        text(dc, 0.135, _runFont, nameColour, StretchData.NAMES[st].toUpper());
         if (!sub.equals("")) {
-            text(dc, 0.205, _bandFont, subColour, sub);
+            text(dc, 0.205, _runFont, subColour, sub);
         }
 
         // the figure: the start pose with the stretch as a thin ghost while setting up
@@ -705,12 +808,12 @@ class StretchView extends WatchUi.View {
         // the coach
         // (saving refused at the start: said once, while there's time to do something about it)
         var said = _recordFailed && s.elapsed < 4000 ? "Not saving to Connect" : s.line();
-        var lines = wrap(dc, said, _lineFont, (_w * 0.80).toNumber());
+        var lines = wrap(dc, said, _coachFont, (_w * 0.80).toNumber());
         if (lines.size() == 1) {
-            text(dc, 0.62, _lineFont, WHITE, lines[0]);
+            text(dc, 0.62, _coachFont, WHITE, lines[0]);
         } else {
-            text(dc, 0.585, _lineFont, WHITE, lines[0]);
-            text(dc, 0.66, _lineFont, WHITE, lines[1]);
+            text(dc, 0.585, _coachFont, WHITE, lines[0]);
+            text(dc, 0.66, _coachFont, WHITE, lines[1]);
         }
 
         // the time left (or the rep), below the button words
@@ -732,7 +835,7 @@ class StretchView extends WatchUi.View {
     // The side's meaning with the extra words round it, or alone when they won't fit
     function sideLine(dc as Dc, pre as String, word as String, post as String) as String {
         var t = pre + word + post;
-        return dc.getTextWidthInPixels(t, _bandFont) <= (_w * 0.62).toNumber() ? t : word;
+        return dc.getTextWidthInPixels(t, _runFont) <= (_w * 0.62).toNumber() ? t : word;
     }
 
     function complete() as Boolean {
@@ -758,7 +861,7 @@ class StretchView extends WatchUi.View {
 
     private function drawDone(dc as Dc) as Void {
         _ringPen = 0;
-        text(dc, 0.15, _bandFont, ACCENT, _complete ? "WELL STRETCHED" : "STOPPED");
+        top(dc, FIT_DONE, 0.15, ACCENT, _complete ? "WELL STRETCHED" : "STOPPED");
         text(dc, 0.255, _nameFont, WHITE, StretchRoutines.NAMES[_routine]);
         var steps = StretchData.STEPS[_routine].size() / 3;
         var what = _complete ? StretchText.stretches(steps) : (_stepsDone < 0 ? "skipped ahead" : _stepsDone + " of " + steps);
@@ -767,8 +870,8 @@ class StretchView extends WatchUi.View {
         var now = Time.now().value();
         var streak = StretchHistory.streak(now, r);
         text(dc, 0.49, _bigFont, ACCENT, streak.toString());
-        text(dc, 0.60, _lineFont, WHITE, streak == 1 ? "day of stretching" : "days in a row");
-        text(dc, 0.69, _lineFont, GRAY, StretchHistory.week(now, r) + " this week");
+        at(dc, doneY(0.60), _lineFont, WHITE, streak == 1 ? "day of stretching" : "days in a row");
+        at(dc, doneY(0.69), _lineFont, GRAY, StretchHistory.week(now, r) + " this week");
         // a save that failed is never hidden behind a tip
         var note = _note;
         if (!_saveFailed && _complete && (StretchRoutines.FLAGS[_routine] & StretchSession.RF_PRE) != 0) {
@@ -776,7 +879,8 @@ class StretchView extends WatchUi.View {
         } else if (!_saveFailed && _complete && StretchHistory.readyForMore(now, r, StretchSettings.levelIndex())) {
             note = "Try Deep holds next";
         }
-        text(dc, 0.82, _lineFont, WHITE, note);
+        var y = (_h * 0.82).toNumber();
+        at(dc, y, fitted(dc, FIT_NOTE, note, y, _lineFit), WHITE, note);
         cue(dc, Lib.Cues.START, "OK", ACCENT, WHITE);
         cue(dc, Lib.Cues.BACK, "EXIT", FAR, GRAY);
     }

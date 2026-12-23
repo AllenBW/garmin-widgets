@@ -11,7 +11,7 @@ module Layout {
     const HOUR_HALF = 0.0323;        // the loop's centre line from its axis
     const MINUTE_R1 = 0.3660;
     const MINUTE_HALF = 0.0153;
-    const TEXT_H = 0.0500;           // the lettering's height
+    const TEXT_H = 0.0500;           // the lettering's height, on the fenix 8 (textH: on this screen)
     const TEXT_GAP = 0.2400;         // between letters, in heights
     const SPACE = 0.3400;
     const DATE_R = 0.2350;           // the date's centre from the dial's
@@ -30,4 +30,19 @@ module Layout {
         520, 560, 500, 560, 500, 520, 500, 500, 520, 700, 500, 520,
         500
     ] as Array<Number>;
+
+    // The lettering's height on each screen, of its width: TEXT_H, grown on a
+    // smaller screen as far as its room allows (designs/gen_noir.py, text_scale),
+    // as the pictures are baked
+    const SCREENS = [466, 454, 416, 390, 360] as Array<Number>;
+    const TEXT_HS = [0.0500, 0.0500, 0.0596, 0.0675, 0.0675] as Array<Float>;
+
+    function textH(width as Number) as Float {
+        for (var i = 0; i < SCREENS.size(); i++) {
+            if (SCREENS[i] <= width) {
+                return TEXT_HS[i];
+            }
+        }
+        return TEXT_HS[TEXT_HS.size() - 1];
+    }
 }

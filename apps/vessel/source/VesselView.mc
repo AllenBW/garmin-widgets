@@ -50,6 +50,10 @@ class VesselView extends WatchUi.WatchFace {
     private const VALUE_EM = 0.070;
     private const BIG_VALUE_EM = 0.100;          // in high visibility and low light
     private const AOD_VALUE_EM = 0.060;
+    // The most a reading's em grows to on a smaller screen (Lib.Size): the
+    // two glasses' numbers at their closest (0.088 apart) keep 0.015 of the
+    // screen between their digits
+    private const VALUE_MOST = 0.100;
     private const UNIT = 0.70;                   // a unit's size, of the value's
     private const ICON = 0.040;
     private const BIG_ICON = 0.054;
@@ -57,6 +61,8 @@ class VesselView extends WatchUi.WatchFace {
     private const DATE_Y = 0.112;
     private const DATE_EM = 0.050;               // the date's and the foot's
     private const BIG_DATE_EM = 0.064;
+    private const DATE_MOST = 0.090;             // the most they grow to: clear of the glasses
+    private const CAPS = 0.72;                   // Roboto Condensed's capitals' and digits' ink, in its em
     private const DATE = 0.85;                   // their share of the data colour
     private const AOD_DATE = 0.55;
     private const TRACK = 0.007;                 // the spaced capitals' letter spacing
@@ -66,9 +72,14 @@ class VesselView extends WatchUi.WatchFace {
     private const FOOT_SUN_GAP = 0.014;          // from it to the time
     private const BELL_GAP = 0.048;              // from the date's end to the alarm bell's centre
     private const EM_HEIGHT = 1.173;             // Roboto Condensed's height per em (Lib.Ink.HEIGHT)
+    private const WORD_FACE = "RobotoCondensedBold";   // the words' face, or the nearest the watch has (Lib.Fmt.faces)
     private const NIGHT = 0.85;                  // the colours after sunset
 
     enum Style { BIONIC, CONDENSED, RAJDHANI }
+    // A word's sizes, in the order a line that runs out of room tries them:
+    // grown for the wrist, the fēnix 8's pixels, the plain fraction (the
+    // size it had before words were sized for the wrist)
+    enum Tier { GROWN, FLOOR, PLAIN }
     private const FACES = [Lib.Ink.BIONIC_BOLD, Lib.Ink.CONDENSED_BOLD, Lib.Ink.BIONIC_MEDIUM] as Array<Number>;
     private const DEFAULTS = [
         Complications.COMPLICATION_TYPE_CURRENT_WEATHER, Complications.COMPLICATION_TYPE_HEART_RATE,
@@ -88,21 +99,54 @@ class VesselView extends WatchUi.WatchFace {
     private var _look as Number = Lib.Look.YOURS;
     private var _big as Boolean = false;         // high visibility or low light
 
-    // Fonts
+    // Fonts. Words are sized for the wrist (Lib.Fmt.wordFont: larger on a
+    // smaller screen, and for a wearer who asked for larger text), and a
+    // line that runs out of room steps down to the fēnix 8's pixels
+    // (wordFloor), then to the size the face drew before words were sized
+    // for the wrist (the plain fraction): the first that fits; one font
+    // where they are the same (the fēnix 8 itself). Each font's em is kept
+    // beside it, as a fraction of the screen, for what is placed or sized
+    // by it.
     private var _w as Number = 454;
     private var _em as Float = 0.0;
     private var _face as Number = Lib.Ink.BIONIC_BOLD;   // the time's face as drawn: the style's, or the nearest the watch has
     private var _aodEm as Float = 0.0;
     private var _timeFont as FontType = Graphics.FONT_NUMBER_HOT;
     private var _aodTimeFont as FontType = Graphics.FONT_NUMBER_MEDIUM;
-    private var _valueFont as FontType = Graphics.FONT_SMALL;
+    private var _valueFonts as Array<FontType> = [Graphics.FONT_SMALL] as Array<FontType>;
+    private var _valueEms as Array<Float> = [VALUE_EM] as Array<Float>;
+    private var _unitFonts as Array<FontType> = [Graphics.FONT_XTINY] as Array<FontType>;   // at UNIT of each value font
     private var _aodValueFont as FontType = Graphics.FONT_TINY;
-    private var _unitFont as FontType = Graphics.FONT_XTINY;
-    private var _dateFont as FontType = Graphics.FONT_XTINY;
-    private var _smallDateFont as FontType = Graphics.FONT_XTINY;   // the usual size, for a long line in a larger look
+    private var _aodUnitFont as FontType = Graphics.FONT_XTINY;
+    // The date's and the foot's, largest first: the look's sizes, and in a
+    // larger look the usual size's after them, for a long line
+    private var _dateFonts as Array<FontType> = [Graphics.FONT_XTINY] as Array<FontType>;
+    private var _dateEms as Array<Float> = [DATE_EM] as Array<Float>;
+    // Grown here (a smaller screen, a larger text size): then each is
+    // measured at its line's edge nearer the rim
+    private var _dateEdge as Boolean = false;
+    private var _aodDateFonts as Array<FontType> = [Graphics.FONT_XTINY] as Array<FontType>;   // standby's, ungrown
+    private var _aodDateEms as Array<Float> = [DATE_EM] as Array<Float>;
+    // Where each of standby's is in _dateFonts (-1 where it is not): the
+    // sizes the line had awake before words were sized for the wrist
+    private var _aodDateAt as Array<Number> = [0] as Array<Number>;
+    // Each glass's reading's font (an index into _valueFonts) and the
+    // date's and the foot's (into _dateFonts), fitted when what they show
+    // changes
+    private var _steps as Array<Number> = [0, 0] as Array<Number>;
+    private var _refit as Boolean = true;        // the readings changed: fit the glasses' again
+    private var _dateText as String? = null;     // the date and the foot as last fitted
+    private var _dateStep as Number = 0;
+    private var _footText as String? = null;
+    private var _footStep as Number = 0;
 
     private var _awake as Boolean = true;
     private var _burnIn as Boolean = false;
+    // When the face last woke, until the readings are read again past
+    // Lib.Device.WAKE: a wake's first frames take the watch's settings (the
+    // format, the alarms, a notification count) as last asked, and the first
+    // frame after them asks afresh
+    private var _wokeAt as Number? = null;
 
     // The once-a-minute state
     private var _minute as Number = -1;
@@ -157,19 +201,30 @@ class VesselView extends WatchUi.WatchFace {
         _minute = -1;
     }
 
-    // Follow the readings, so other apps' keep coming
+    // Follow the readings, so other apps' keep coming: the callback first
+    // (the SDK: register it before subscribing), then each subscription in
+    // its own try, so one this watch lacks (Sleep Score before API 6.0.2, an
+    // app since removed) costs only itself
     private function subscribe() as Void {
         if (!(Toybox has :Complications)) {
             return;
         }
         try {
-            Complications.unsubscribeFromAllUpdates();
-            for (var n = 0; n < _ids.size(); n++) {
-                Complications.subscribeToUpdates(_ids[n]);
-            }
             Complications.registerComplicationChangeCallback(method(:onComplicationChanged));
         } catch (e) {
-            // a complication this watch doesn't have: it shows "--"
+            // no callback: the readings are still read once a minute
+        }
+        try {
+            Complications.unsubscribeFromAllUpdates();
+        } catch (e) {
+            // nothing to let go of
+        }
+        for (var n = 0; n < _ids.size(); n++) {
+            try {
+                Complications.subscribeToUpdates(_ids[n]);
+            } catch (e) {
+                // a complication this watch doesn't have: it shows "--"
+            }
         }
     }
 
@@ -227,15 +282,110 @@ class VesselView extends WatchUi.WatchFace {
         _aodEm = Lib.Ink.em(face, _w * AOD_DIGITS);
         _timeFont = Lib.Ink.font(face, _em, Graphics.FONT_NUMBER_HOT);
         _aodTimeFont = Lib.Ink.font(face, _aodEm, Graphics.FONT_NUMBER_MEDIUM);
-        _valueFont = font("RobotoCondensedBold", _big ? BIG_VALUE_EM : VALUE_EM, Graphics.FONT_SMALL);
-        _aodValueFont = font("RobotoCondensedBold", AOD_VALUE_EM, Graphics.FONT_TINY);
-        _unitFont = font("RobotoCondensedBold", (_big ? BIG_VALUE_EM : VALUE_EM) * UNIT, Graphics.FONT_XTINY);
-        _dateFont = font("RobotoCondensedBold", _big ? BIG_DATE_EM : DATE_EM, Graphics.FONT_XTINY);
-        _smallDateFont = _big ? font("RobotoCondensedBold", DATE_EM, Graphics.FONT_XTINY) : _dateFont;
+        var g = Lib.Size.grow(_w);
+        var value = _big ? BIG_VALUE_EM : VALUE_EM;
+        var fonts = [] as Array<FontType>;
+        var ems = [] as Array<Float>;
+        var sizes = [] as Array<Number>;
+        var tiers = [] as Array<Number>;
+        words(fonts, ems, sizes, tiers, value, VALUE_MOST, g, Graphics.FONT_SMALL);
+        var units = [] as Array<FontType>;
+        for (var k = 0; k < tiers.size(); k++) {
+            units.add(tierFont(tiers[k], value * UNIT * EM_HEIGHT, VALUE_MOST * UNIT * EM_HEIGHT, Graphics.FONT_XTINY));
+        }
+        _valueFonts = fonts;
+        _valueEms = ems;
+        _unitFonts = units;
+        // standby's: the plain fraction, ungrown (its share of lit pixels);
+        // the unit the awake one of that size where there is one
+        _aodValueFont = Lib.Fmt.standbyFont(WORD_FACE, _w, AOD_VALUE_EM * EM_HEIGHT, Graphics.FONT_TINY);
+        var last = tiers.size() - 1;
+        _aodUnitFont = (tiers[last] == PLAIN) ? units[last]
+                       : standby(value * UNIT, VALUE_MOST * UNIT, g, units[0], Graphics.FONT_XTINY);
+        var date = _big ? BIG_DATE_EM : DATE_EM;
+        fonts = [] as Array<FontType>;
+        ems = [] as Array<Float>;
+        sizes = [] as Array<Number>;
+        tiers = [] as Array<Number>;
+        var plain = words(fonts, ems, sizes, tiers, date, DATE_MOST, g, Graphics.FONT_XTINY);
+        var aodFonts = [(plain >= 0) ? fonts[plain] : Lib.Fmt.standbyFont(WORD_FACE, _w, date * EM_HEIGHT, Graphics.FONT_XTINY)]
+                       as Array<FontType>;
+        var aodEms = [date] as Array<Float>;
+        var aodAt = [plain] as Array<Number>;
+        var edge = plain != 0;                   // the look's grown is not its plain fraction
+        if (_big) {
+            plain = words(fonts, ems, sizes, tiers, DATE_EM, DATE_MOST, g, Graphics.FONT_XTINY);
+            aodFonts.add((plain >= 0) ? fonts[plain] : Lib.Fmt.standbyFont(WORD_FACE, _w, DATE_EM * EM_HEIGHT, Graphics.FONT_XTINY));
+            aodEms.add(DATE_EM);
+            aodAt.add(plain);
+        }
+        _dateFonts = fonts;
+        _dateEms = ems;
+        _dateEdge = edge;
+        _aodDateFonts = aodFonts;
+        _aodDateEms = aodEms;
+        _aodDateAt = aodAt;
+        _refit = true;
+        _dateText = null;
+        _footText = null;
     }
 
-    private function font(face as String, em as Float, fallback as FontType) as FontType {
-        return Lib.Fmt.vectorFont(face, (_w * em * EM_HEIGHT).toNumber(), fallback);
+    // A word's fonts at `em` (Roboto Condensed's em, a fraction of the
+    // screen), largest first, added to `fonts` with their ems to `ems`,
+    // their pixel sizes to `sizes` and their tiers to `tiers`: grown for
+    // the wrist by `g` (Lib.Size.grow) to no more than `most`, the fēnix
+    // 8's pixels, and the plain fraction, each only where it is smaller than
+    // the last one there (on the fēnix 8 the three are one). Returns the
+    // index of the plain fraction's font, or -1 where it was not added (a
+    // wearer who asked for smaller text, a larger look's size before it).
+    private function words(fonts as Array<FontType>, ems as Array<Float>, sizes as Array<Number>, tiers as Array<Number>,
+                           em as Float, most as Float, g as Float, fallback as FontType) as Number {
+        var frac = em * EM_HEIGHT;
+        var room = most * EM_HEIGHT;
+        var e = em * g;
+        var px = [Lib.Size.wordSize(_w, frac, room, g), Lib.Size.floorSize(_w, frac), (_w * frac).toNumber()] as Array<Number>;
+        var at = [(e > most) ? most : e, (_w < 454) ? em * 454.0 / _w : em, em] as Array<Float>;
+        var first = sizes.size();
+        for (var t = 0; t < 3; t++) {                   // GROWN, FLOOR, PLAIN
+            var n = sizes.size();
+            if (n > 0 && px[t] >= sizes[n - 1]) {
+                continue;
+            }
+            fonts.add(tierFont(t, frac, room, fallback));
+            ems.add(at[t]);
+            sizes.add(px[t]);
+            tiers.add(t);
+        }
+        for (var k = first; k < sizes.size(); k++) {
+            if (sizes[k] == px[PLAIN]) {
+                return k;
+            }
+        }
+        return -1;
+    }
+
+    // A word's font in Roboto Condensed (or the nearest the watch has),
+    // `frac` of the screen, at the tier `t`
+    private function tierFont(t as Number, frac as Float, room as Float, fallback as FontType) as FontType {
+        if (t == GROWN) {
+            return Lib.Fmt.wordFont(WORD_FACE, _w, frac, room, fallback);
+        }
+        if (t == FLOOR) {
+            return Lib.Fmt.wordFloor(WORD_FACE, _w, frac, room, fallback);
+        }
+        return Lib.Fmt.standbyFont(WORD_FACE, _w, frac, fallback);   // the plain fraction, as before
+    }
+
+    // Standby's font for a word at `em`: the plain fraction, ungrown (the
+    // share of lit pixels its preview counted), or `awake`, that word's font
+    // for the wrist, where they are the same size (the fēnix 8), so that no
+    // second font is made there
+    private function standby(em as Float, most as Float, g as Float, awake as FontType, fallback as FontType) as FontType {
+        var frac = em * EM_HEIGHT;
+        if ((_w * frac).toNumber() == Lib.Size.wordSize(_w, frac, most * EM_HEIGHT, g)) {
+            return awake;
+        }
+        return Lib.Fmt.standbyFont(WORD_FACE, _w, frac, fallback);
     }
 
     // ------------------------------------------------------------ state
@@ -266,6 +416,7 @@ class VesselView extends WatchUi.WatchFace {
         _night = next != null && next[0];
         _asleep = sleeping(clock.hour * 3600 + clock.min * 60);
         sample();
+        _refit = true;
     }
 
     // Within the sleep hours set on the watch (and the bedside clock on)
@@ -321,6 +472,7 @@ class VesselView extends WatchUi.WatchFace {
         _alarms = alarms;
         _night = night;
         _asleep = asleep;
+        _refit = true;
     }
 
     function setAwake(awake as Boolean) as Void {
@@ -333,7 +485,12 @@ class VesselView extends WatchUi.WatchFace {
         WatchUi.requestUpdate();
     }
 
+    // A wake: the watch's settings are not asked in its first frames
+    // (Lib.Device.woke: 27 ms a call on the fēnix 8, 170 to 190 after a
+    // pause), but in the first frame after them (onUpdate)
     function onExitSleep() as Void {
+        Lib.Device.woke();
+        _wokeAt = System.getTimer();
         _awake = true;
         _log.wake();
         _minute = -1;
@@ -344,6 +501,11 @@ class VesselView extends WatchUi.WatchFace {
 
     function onUpdate(dc as Dc) as Void {
         var started = System.getTimer();
+        var woke = _wokeAt;
+        if (woke != null && _awake && (started - woke >= Lib.Device.WAKE || started < woke)) {
+            _wokeAt = null;                        // past a wake's first frames: the readings
+            _minute = -1;                          // again, the watch's settings asked afresh
+        }
         refresh();
         _log.part = System.getTimer() - started;   // the readings: the face's costly part
         if (dc has :setAntiAlias) {
@@ -425,7 +587,17 @@ class VesselView extends WatchUi.WatchFace {
         // the date and the foot in the data colour, a little quieter: the accent is the minutes'
         var dateColor = Lib.Config.scale(data, thin ? AOD_DATE : (_big ? 1.0 : DATE));
         var date = (!thin && Lib.Look.shown()) ? Lib.Look.title(_look, Lib.Config.NAMES) : _date;
-        var dateWidth = spaced(dc, w * AXIS + ox, h * DATE_Y + oy, lineFont(dc, h * DATE_Y, date, 0.0), date, dateColor);
+        var step = 0;
+        if (thin) {
+            step = lineFont(dc, h * DATE_Y, date, false, true);
+        } else {
+            if (_dateText == null || !date.equals(_dateText)) {     // fitted when it changes, not each frame
+                _dateStep = lineFont(dc, h * DATE_Y, date, false, false);
+                _dateText = date;
+            }
+            step = _dateStep;
+        }
+        var dateWidth = spaced(dc, w * AXIS + ox, h * DATE_Y + oy, (thin ? _aodDateFonts : _dateFonts)[step], date, dateColor);
         if (_alarms > 0) {
             Lib.Icons.bell(dc, w * AXIS + ox + dateWidth / 2 + w * BELL_GAP, h * DATE_Y + oy, w * 0.036, dateColor);
         }
@@ -434,6 +606,7 @@ class VesselView extends WatchUi.WatchFace {
             if (_readings.size() > 2) {
                 drawFoot(dc, w * AXIS, h * FOOT_Y, _readings[2], _kinds[2], dateColor);
             }
+            _refit = false;
         }
     }
 
@@ -450,32 +623,68 @@ class VesselView extends WatchUi.WatchFace {
             dc.fillPolygon([[x, at], [x + w * MARK_W, at - w * MARK_H / 2], [x + w * MARK_W, at + w * MARK_H / 2]]
                            as Array<Graphics.Point2D>);
         }
-        var font = thin ? _aodValueFont : _valueFont;
         var vx = x + w * VALUE_X;
+        var k = 0;                                // awake, the value's font as fitted to its line
+        if (!thin) {
+            if (_refit) {
+                _steps[row] = valueFont(dc, vx, at, reading);
+            }
+            k = _steps[row];
+        }
+        var font = thin ? _aodValueFont : _valueFonts[k];
+        var unit = thin ? _aodUnitFont : _unitFonts[k];
         // the digits' ink top in the face drawn: Roboto Condensed, or what the watch has in its place (a different height per em, so a different em for the same :size)
         var res = Lib.Ink.resolve(Lib.Ink.CONDENSED_BOLD);
-        var top = at - Graphics.getFontAscent(font) + Lib.Ink.TOP[res] * w * (thin ? AOD_VALUE_EM : (_big ? BIG_VALUE_EM : VALUE_EM))
+        var top = at - Graphics.getFontAscent(font) + Lib.Ink.TOP[res] * w * (thin ? AOD_VALUE_EM : _valueEms[k])
                   * Lib.Ink.HEIGHT[Lib.Ink.CONDENSED_BOLD] / Lib.Ink.HEIGHT[res] / 2000.0;
         dc.setColor(c, Graphics.COLOR_TRANSPARENT);
         dc.drawText(vx, top, font, reading[0], Graphics.TEXT_JUSTIFY_LEFT);
         var end = vx + dc.getTextWidthInPixels(reading[0], font);
         if (!reading[1].equals("")) {
-            dc.drawText(end + 1, top + Graphics.getFontAscent(font) - Graphics.getFontAscent(_unitFont), _unitFont, reading[1],
+            dc.drawText(end + 1, top + Graphics.getFontAscent(font) - Graphics.getFontAscent(unit), unit, reading[1],
                         Graphics.TEXT_JUSTIFY_LEFT);
-            end += dc.getTextWidthInPixels(reading[1], _unitFont) + 1;
+            end += dc.getTextWidthInPixels(reading[1], unit) + 1;
         }
         var label = reading[3];
         var s = w * (_big ? BIG_ICON : ICON) * (thin ? 0.85 : 1.0);
         var ic = thin ? Lib.Config.scale(quiet, 0.7) : quiet;
         if (label != null) {
             dc.setColor(ic, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(end + w * 0.012, at, _unitFont, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(end + w * 0.012, at, unit, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
             Lib.Icons.draw(dc, kind, end + w * 0.012 + s / 2, at, s, ic, _night, reading[4], Lib.Daily.watchBattery());
         }
         if (!thin) {
             _targets.add([row, (x + w * 0.09).toNumber(), at.toNumber(), (w * 0.09).toNumber(), (w * 0.035).toNumber()]);
         }
+    }
+
+    // A glass's reading's font, an index into _valueFonts: the first whose
+    // line (the value from vx, its unit, and its icon or its app's label)
+    // ends inside the round screen at its edge nearer the rim, EDGE clear of
+    // it (grown, the fēnix 8's pixels, the size it had before), else the
+    // last, as it was before: never shorter, its unit kept. No measuring
+    // where there is only the one (the fēnix 8).
+    private function valueFont(dc as Dc, vx as Float, at as Float, reading as Lib.Slots.Reading) as Number {
+        var last = _valueFonts.size() - 1;
+        var w = _w;
+        var h = dc.getHeight();
+        var label = reading[3];
+        for (var k = 0; k < last; k++) {
+            var half = w * _valueEms[k] * CAPS / 2;
+            var edge = (at < h / 2) ? at - half : at + half;
+            var right = w / 2 + Lib.Size.chord(w, h, edge.toNumber(), EDGE) / 2;
+            var unit = _unitFonts[k];
+            var end = vx + dc.getTextWidthInPixels(reading[0], _valueFonts[k]) + w * 0.012
+                      + ((label != null) ? dc.getTextWidthInPixels(label, unit) : w * (_big ? BIG_ICON : ICON));
+            if (!reading[1].equals("")) {
+                end += dc.getTextWidthInPixels(reading[1], unit) + 1;
+            }
+            if (end <= right) {
+                return k;
+            }
+        }
+        return last;
     }
 
     // The third reading in spaced capitals with its word: "81% BATTERY",
@@ -494,13 +703,13 @@ class VesselView extends WatchUi.WatchFace {
             text = value + " " + word;
         }
         var sun = kind == Lib.Slots.SUN;
-        var s = w * (_big ? BIG_DATE_EM : DATE_EM) * FOOT_SUN;
-        var room = sun ? s * 1.04 + w * FOOT_SUN_GAP : 0.0;   // the icon's horizon, end to end, and the gap after it
-        var face = lineFont(dc, y, text, room);
-        if (face != _dateFont) {                               // stepped down to the usual size: the icon too
-            s = w * DATE_EM * FOOT_SUN;
-            room = sun ? s * 1.04 + w * FOOT_SUN_GAP : 0.0;
+        if (_footText == null || !text.equals(_footText)) {    // fitted when it changes, not each frame
+            _footStep = lineFont(dc, y, text, sun, false);
+            _footText = text;
         }
+        var face = _dateFonts[_footStep];
+        var s = w * _dateEms[_footStep] * FOOT_SUN;            // the icon in the foot's em, as its words are
+        var room = sun ? s * 1.04 + w * FOOT_SUN_GAP : 0.0;   // the icon's horizon, end to end, and the gap after it
         var width = spacedWidth(dc, face, text);
         if (sun) {
             var left = cx - (room + width) / 2;
@@ -536,19 +745,43 @@ class VesselView extends WatchUi.WatchFace {
         }
     }
 
-    // The date's or the foot's font at height y: the look's own, but where a
-    // larger look's line (and `extra` px beside it) would run past the round
-    // screen's edge on the left (the line is centred on the glasses' axis,
-    // left of the screen's centre: "HI-VIS ORANGE" lost its H, the story
-    // captures of 2026-12-09), the usual size
-    private function lineFont(dc as Dc, y as Float, text as String, extra as Float) as FontType {
-        if (!_big) {
-            return _dateFont;
+    // The date's or the foot's font at height y (the line's middle), an index
+    // into _dateFonts (_aodDateFonts in standby, thin): the first whose line
+    // (and, for the sun, its icon in that font's em) keeps EDGE inside the
+    // round screen's edge on the left (the line is centred on the glasses'
+    // axis, left of the screen's centre: "HI-VIS ORANGE" lost its H, the
+    // story captures of 2026-12-09), else the last, as it was before. Awake
+    // where words are grown (_dateEdge: a smaller screen, a larger text
+    // size) each font is measured at the line's edge nearer the rim, the
+    // capitals' corner the rim cuts first, and steps down from grown to the
+    // fēnix 8's pixels to the size it had before ("WEDNESDAY 30" on the
+    // Forerunner 265S), never past it: the size standby's fonts pick, which
+    // is the old way (a larger look's "SATURDAY 31" stays at its own size
+    // on the 390 and 360 px watches, as it was, not the usual size).
+    // Elsewhere (the fēnix 8, standby) at its middle, as before, where a
+    // larger look's line steps down to the usual size this way and the
+    // usual look's never does. No measuring where there is only the one.
+    private function lineFont(dc as Dc, y as Float, text as String, sun as Boolean, thin as Boolean) as Number {
+        var fonts = thin ? _aodDateFonts : _dateFonts;
+        var ems = thin ? _aodDateEms : _dateEms;
+        var last = fonts.size() - 1;
+        var edge = !thin && _dateEdge;
+        if (edge) {
+            var was = _aodDateAt[lineFont(dc, y, text, sun, true)];
+            last = (was >= 0) ? was : last;
         }
         var r = _w / 2.0;
-        var d = r - y;
-        var room = Math.sqrt(r * r - d * d) - (r - _w * AXIS) - _w * EDGE;
-        return ((spacedWidth(dc, _dateFont, text) + extra) / 2 > room) ? _smallDateFont : _dateFont;
+        var lift = (y < r) ? -1.0 : 1.0;
+        for (var i = 0; i < last; i++) {
+            var em = ems[i];
+            var d = r - (edge ? y + lift * _w * em * CAPS / 2 : y);
+            var room = Math.sqrt(r * r - d * d) - (r - _w * AXIS) - _w * EDGE;
+            var extra = sun ? _w * em * FOOT_SUN * 1.04 + _w * FOOT_SUN_GAP : 0.0;
+            if ((spacedWidth(dc, fonts[i], text) + extra) / 2 <= room) {
+                return i;
+            }
+        }
+        return last;
     }
 
     // Text in capitals with letter spacing, centred on (cx, y); returns its width

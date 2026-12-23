@@ -27,6 +27,12 @@ module Scene {
     const LABEL_EM = 0.064;      // a hold's look name; the readings' line (Lib.Readings): 34 px of font at 454
     const READ_EM = 0.058;       // the scene's words: the height now, the Sun's count
     const PEAK_EM = 0.050;       // the day's high point
+    // Words sized for the wrist: the ems above on the fēnix 8, grown on a
+    // smaller screen and for the wearer's text size (Lib.Size.grow) to no
+    // more than these (the line's and the look name's, Lib.Readings.LINE_MOST)
+    const READ_MOST = 0.080;     // the scene's words, each placed by its own size
+    const PEAK_MOST = 0.070;
+    const COUNT_MARGIN = 0.03;   // the Sun's count kept this far inside the round screen, or set at the fēnix 8's pixels
     const PEAK_INK = 0.70;       // of the crest's colour
     const ICON = 0.70;           // the count's small sun, in its em: as tall as the digits draw (Lib.Icons.sun is `s`
     const ICON_LIFT = 0.02;      // tall, its arrow's tip to its horizon's foot), and lifted to their rows (measured at 360 to 454)

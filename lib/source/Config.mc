@@ -37,10 +37,17 @@ module Lib {
         const PHONE = "phone";
         const EDITOR = "editor";
 
+        // read() and look(), with their Settings, are linked with slots
+        // only: read() makes a Complications.Id, which a face may do only
+        // with the complications permission, asked at its install. A face
+        // that takes only the colours and the helpers below links config
+        // alone and need not ask for it.
+        (:slots)
         typedef Settings as [Number, Number, Number, Array<Complications.Id>, Boolean];
 
         // [style, accent (lifted to read on black), data colour, a
         // complication id per slot, the bedside clock on]
+        (:slots)
         function read(styles as Number, defaults as Array<Complications.Type>) as Settings {
             var style = number("Style", 0, styles - 1);
             var accent = ACCENTS[number("Accent", 0, ACCENTS.size() - 1)];
@@ -84,6 +91,7 @@ module Lib {
         // The settings as the look `mode` has them: high visibility and low
         // light in the first typeface, a persona in the face's own choice
         // (`styles`, one per persona); the readings and bedside clock as set
+        (:slots)
         function look(s as Settings, mode as Number, styles as Array<Number>) as Settings {
             if (Look.bright(mode)) {
                 return [0, Look.blaze(mode), Look.WHITE, s[3], s[4]];

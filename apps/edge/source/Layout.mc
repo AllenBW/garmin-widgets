@@ -21,15 +21,15 @@ module Layout {
     const W454 = [172, 50, 232, 200, 48, 2, 363, 19, 23, 6, 6, 14, 2, 13] as Array<Number>;
     const ADV454 = [96, 64, 91, 92, 91, 91, 91, 91, 91, 91] as Array<Number>;          // the digits' advances, 0 to 9
     const LETTERS454 = [10, 9, 10, 10, 8, 8, 10, 10, 2, 8, 9, 8, 12, 10, 10, 9, 10, 10, 9, 10, 10, 10, 13, 10, 10, 9, 10, 6, 10, 10, 10, 10, 10, 10, 10, 10, 6] as Array<Number>;   // A to Z, 0 to 9, hyphen
-    const W416 = [158, 45, 212, 183, 44, 2, 333, 17, 21, 5, 5, 12, 2, 12] as Array<Number>;
+    const W416 = [158, 45, 212, 183, 44, 2, 333, 20, 24, 6, 6, 14, 2, 14] as Array<Number>;
     const ADV416 = [88, 59, 83, 84, 83, 83, 83, 83, 83, 83] as Array<Number>;          // the digits' advances, 0 to 9
-    const LETTERS416 = [9, 8, 8, 8, 7, 7, 9, 8, 2, 7, 8, 7, 11, 9, 9, 8, 9, 8, 8, 8, 8, 9, 12, 8, 9, 8, 8, 5, 8, 8, 9, 8, 8, 8, 8, 8, 5] as Array<Number>;   // A to Z, 0 to 9, hyphen
-    const W390 = [148, 42, 199, 172, 41, 2, 312, 16, 20, 5, 5, 12, 2, 11] as Array<Number>;
+    const LETTERS416 = [11, 10, 10, 10, 9, 8, 10, 10, 2, 8, 10, 8, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 14, 10, 10, 10, 10, 6, 10, 10, 10, 10, 10, 10, 10, 10, 6] as Array<Number>;   // A to Z, 0 to 9, hyphen
+    const W390 = [148, 42, 199, 172, 41, 2, 312, 19, 23, 6, 6, 14, 2, 13] as Array<Number>;
     const ADV390 = [83, 55, 78, 79, 78, 78, 78, 78, 78, 78] as Array<Number>;          // the digits' advances, 0 to 9
-    const LETTERS390 = [9, 8, 8, 8, 7, 7, 8, 8, 2, 7, 8, 7, 10, 8, 8, 8, 8, 8, 8, 8, 8, 8, 11, 8, 8, 8, 8, 5, 8, 8, 8, 8, 8, 8, 8, 8, 5] as Array<Number>;   // A to Z, 0 to 9, hyphen
-    const W360 = [136, 40, 184, 158, 38, 2, 288, 15, 18, 4, 4, 11, 2, 10] as Array<Number>;
+    const LETTERS390 = [10, 9, 10, 10, 8, 8, 10, 10, 2, 8, 9, 8, 12, 10, 10, 9, 10, 10, 9, 10, 10, 10, 13, 10, 10, 9, 10, 6, 10, 10, 10, 10, 10, 10, 10, 10, 6] as Array<Number>;   // A to Z, 0 to 9, hyphen
+    const W360 = [136, 40, 184, 158, 38, 2, 288, 19, 23, 6, 6, 14, 2, 13] as Array<Number>;
     const ADV360 = [76, 51, 72, 73, 72, 72, 72, 72, 72, 72] as Array<Number>;          // the digits' advances, 0 to 9
-    const LETTERS360 = [8, 7, 8, 8, 7, 6, 8, 8, 2, 6, 7, 6, 9, 8, 8, 7, 8, 8, 7, 8, 8, 8, 10, 8, 8, 7, 8, 4, 8, 8, 8, 8, 8, 8, 8, 8, 4] as Array<Number>;   // A to Z, 0 to 9, hyphen
+    const LETTERS360 = [10, 9, 10, 10, 8, 8, 10, 10, 2, 8, 9, 8, 12, 10, 10, 9, 10, 10, 9, 10, 10, 10, 13, 10, 10, 9, 10, 6, 10, 10, 10, 10, 10, 10, 10, 10, 6] as Array<Number>;   // A to Z, 0 to 9, hyphen
 
     // The index of the widest table no wider than the screen (the narrowest for anything smaller)
     function pick(width as Number) as Number {

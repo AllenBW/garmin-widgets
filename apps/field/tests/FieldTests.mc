@@ -261,3 +261,34 @@ function testFieldReadsOnceAMinute(logger as Logger) as Boolean {
     Application.Properties.setValue("Footer", 0);
     return true;
 }
+
+// The sunrise and sunset slots take the minute's times the dial keeps, not
+// the sun's times asked again on every update
+(:test)
+function testFieldSunSlotsOnceAMinute(logger as Logger) as Boolean {
+    var settings = System.getDeviceSettings();
+    var dc = (Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight}).get() as Graphics.BufferedBitmap).getDc();
+    Application.Properties.setValue("Slot1", Slots.SUNRISE);
+    Application.Properties.setValue("Slot2", Slots.SUNSET);
+    Application.Properties.setValue("Slot3", Slots.STEPS);
+    var view = new FieldView();
+    view.onLayout(dc);
+    for (var tries = 0; tries < 2; tries++) {
+        var minute = Toybox.Time.now().value() / 60;
+        view.reloadSettings();
+        view.onUpdate(dc);
+        var first = view.reads;
+        view.onUpdate(dc);
+        view.onExitSleep();
+        view.onUpdate(dc);
+        if (Toybox.Time.now().value() / 60 == minute) {
+            Test.assertMessage(first >= 2, "the first update read the sunrise and the sunset: " + first);
+            Test.assertEqualMessage(view.reads, first, "later updates in the minute, a wake among them, read nothing");
+            break;
+        }
+    }
+    Application.Properties.setValue("Slot1", Slots.HEART_RATE);
+    Application.Properties.setValue("Slot2", Slots.STEPS);
+    Application.Properties.setValue("Slot3", Slots.BODY_BATTERY);
+    return true;
+}

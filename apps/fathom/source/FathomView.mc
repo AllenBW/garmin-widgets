@@ -132,8 +132,15 @@ class FathomView extends WatchUi.WatchFace {
     private var _layoutTook as Array<Number> = [] as Array<Number>;   // onLayout's: the font, the settings, the readings
 
     private var _readFont as FontType = Graphics.FONT_XTINY;   // the Sun's count
+    private var _readEm as Float = 26.0;           // its em, px: READ_EM grown (Lib.Readings.wordEm)
+    private var _readFloor as FontType = Graphics.FONT_XTINY;  // the count at the fēnix 8's pixels, where that is less
+    private var _readFloorEm as Float = 26.0;
+    private var _countReach as Float = 200.0;      // the farthest the count may reach from the middle at its top, px
+    private var _countLift as Float = 0.0;         // the count raised by this, px, its foot where it stands on the fēnix 8
     private var _countText as String = "";
     private var _countWidth as Number = 0;
+    private var _countFont as FontType = Graphics.FONT_XTINY;  // the count's text as set: its font and em
+    private var _countEm as Float = 26.0;
 
     function initialize() {
         _onSince = System.getTimer();
@@ -162,10 +169,21 @@ class FathomView extends WatchUi.WatchFace {
         h = dc.getHeight();
         rowY = Scene.ROW_Y * w;
         labelY = Scene.LABEL_Y * w;
-        labelEm = Scene.LABEL_EM * w;
+        // words sized for the wrist: the fēnix 8's ems, grown on a smaller
+        // screen to their room (Lib.Size.grow), the count's floor made only
+        // where it is less
         labelFace = Lib.Ink.resolve(Lib.Ink.CONDENSED_BOLD);
-        labelFont = Lib.Ink.font(labelFace, labelEm, Graphics.FONT_XTINY);
-        _readFont = Lib.Ink.font(labelFace, Scene.READ_EM * w, Graphics.FONT_XTINY);
+        labelEm = Lib.Readings.wordEm(w, Scene.LABEL_EM * w, Lib.Readings.LINE_MOST * w);
+        labelFont = Lib.Ink.wordFont(labelFace, w, Scene.LABEL_EM * w, Lib.Readings.LINE_MOST * w, Graphics.FONT_XTINY);
+        _readEm = Lib.Readings.wordEm(w, Scene.READ_EM * w, Scene.READ_MOST * w);
+        _readFont = Lib.Ink.wordFont(labelFace, w, Scene.READ_EM * w, Scene.READ_MOST * w, Graphics.FONT_XTINY);
+        var read = Scene.READ_EM * w;
+        var least = (w < 454) ? read * 454.0 / w : read;   // as Lib.Ink.wordFloor works it out
+        _readFloorEm = (least < _readEm) ? least : _readEm;
+        _readFloor = (_readFloorEm < _readEm)
+            ? Lib.Ink.wordFloor(labelFace, w, Scene.READ_EM * w, Scene.READ_MOST * w, Graphics.FONT_XTINY) : _readFont;
+        _countReach = countReach(_readEm);
+        _countLift = 0.0;
         _countText = "";
         var since = System.getTimer();
         _timeFont = WatchUi.loadResource(Rez.Fonts.Time) as WatchUi.FontResource;
@@ -209,7 +227,11 @@ class FathomView extends WatchUi.WatchFace {
         WatchUi.requestUpdate();
     }
 
+    // First thing: the wake's first frame takes the watch's settings as held
+    // (Lib.Device), not asked again (170 ms and more after a pause); standby's
+    // minutes do too, the display in low power
     function onExitSleep() as Void {
+        Lib.Device.woke();
         _awake = true;
         _onSince = System.getTimer();
         _onWhy = "wake";
@@ -261,7 +283,7 @@ class FathomView extends WatchUi.WatchFace {
                 WatchUi.requestUpdate();
             } else {
                 _placeKey = _now / 60;
-                is24 = Lib.Device.settings().is24Hour;   // getDeviceSettings is 27 ms a call on the fēnix 8
+                is24 = Lib.Device.settings().is24Hour;   // 27 ms a call on the fēnix 8: asked awake, as held in standby and a wake's first frame
                 where = Lib.Location.get();
             }
             _located = where != null;
@@ -812,12 +834,42 @@ class FathomView extends WatchUi.WatchFace {
     // on the other side where the chevron stands there.
     function countLeft(total as Float, rises as Boolean, north as Boolean, chevron as Float?) as Float {
         var side = (rises ? -1 : 1) * (north ? -1 : 1);
-        var x0 = (0.5 + side * Scene.COUNT_X) * w - total / 2.0;
+        var x0 = inside((0.5 + side * Scene.COUNT_X) * w - total / 2.0, total);
         var clear = (Scene.CHEVRON + Scene.COUNT_CLEAR) * w;
         if (chevron != null && chevron + clear > x0 && chevron - clear < x0 + total) {
-            x0 = (0.5 - side * Scene.COUNT_X) * w - total / 2.0;
+            x0 = inside((0.5 - side * Scene.COUNT_X) * w - total / 2.0, total);
         }
         return x0.toFloat();
+    }
+
+    // How far a count in em `em` px is raised, px: half what it grew, so that
+    // its foot stays where it stands on the fēnix 8 (READ_EM of the width),
+    // over the surface's crests, which a grown count's foot came within a
+    // pixel of, or onto, on 390 and 360 px; it grows up, towards the rim,
+    // where countReach() has it. None on the fēnix 8, nor for a smaller text size.
+    private function countLift(em as Float) as Float {
+        var up = (Lib.Ink.height(labelFace, em) - Lib.Ink.height(labelFace, Scene.READ_EM * w)) / 2.0;
+        return (up > 0.0) ? up : 0.0;
+    }
+
+    // The farthest a count in em `em` px may reach from the middle, px: the
+    // round screen's half-width at its top (raised by countLift), less COUNT_MARGIN
+    private function countReach(em as Float) as Float {
+        return Lib.Size.chord(w, h, (Scene.COUNT_Y * w - countLift(em) - Lib.Ink.height(labelFace, em) / 2.0).toNumber(), Scene.COUNT_MARGIN) / 2.0;
+    }
+
+    // A count's left edge `x0`, moved in where, `total` wide, it would reach
+    // past the round screen at its top (on a smaller screen, where even the
+    // fēnix 8's pixels are too wide there; never on the fēnix 8)
+    private function inside(x0 as Float, total as Float) as Float {
+        var middle = w / 2.0;
+        if (x0 + total > middle + _countReach) {
+            x0 = middle + _countReach - total;
+        }
+        if (x0 < middle - _countReach) {
+            x0 = middle - _countReach;
+        }
+        return x0;
     }
 
     // The words: the Sun's count beside the chevron, over the surface (a
@@ -839,17 +891,30 @@ class FathomView extends WatchUi.WatchFace {
         if (count != null && s != null && Extras.sunIsOwn()) {
             if (!count.equals(_countText)) {
                 _countText = count;
+                _countFont = _readFont;
+                _countEm = _readEm;
+                _countReach = countReach(_readEm);
                 _countWidth = dc.getTextWidthInPixels(count, _readFont);
+                if (_readFloorEm < _readEm && _readEm * (Scene.ICON + Scene.ICON_GAP) + _countWidth > 2.0 * (_countReach - Scene.COUNT_X * w)) {
+                    // grown, it would reach past the screen at its place: at
+                    // the fēnix 8's pixels (a smaller screen only), and moved
+                    // in by countLeft if even that does
+                    _countFont = _readFloor;
+                    _countEm = _readFloorEm;
+                    _countReach = countReach(_readFloorEm);
+                    _countWidth = dc.getTextWidthInPixels(count, _readFloor);
+                }
+                _countLift = countLift(_countEm);
             }
-            var em = Scene.READ_EM * w;
+            var em = _countEm;
             var icon = em * Scene.ICON;
             var total = icon + em * Scene.ICON_GAP + _countWidth;
             var x0 = countLeft(total.toFloat(), s.nextIsRise, s.north, chevronX());
-            var cy = Scene.COUNT_Y * w;
+            var cy = Scene.COUNT_Y * w - _countLift;
             var half = Lib.Ink.height(labelFace, em) / 2.0;
             dc.setColor(Scene.AMBER, Graphics.COLOR_TRANSPARENT);
             Lib.Icons.sun(dc, (x0 + icon / 2.0).toFloat(), (cy - em * Scene.ICON_LIFT).toFloat(), icon.toFloat(), s.nextIsRise);
-            dc.drawText(x0 + icon + em * Scene.ICON_GAP, Lib.Ink.top(labelFace, _readFont, cy, em), _readFont, count, Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(x0 + icon + em * Scene.ICON_GAP, Lib.Ink.top(labelFace, _countFont, cy, em), _countFont, count, Graphics.TEXT_JUSTIFY_LEFT);
             dc.setPenWidth(1);
             Lib.Readings.own([x0.toNumber(), (cy - half).toNumber(), (x0 + total).toNumber(), (cy + half).toNumber()] as Array<Number>);
         } else {

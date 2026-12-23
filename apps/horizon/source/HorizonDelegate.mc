@@ -31,7 +31,10 @@ class HorizonDelegate extends WatchUi.WatchFaceDelegate {
         WatchUi.requestUpdate();
     }
 
-    // The firmware calls this when onUpdate takes too long in low power mode
+    // The SDK calls this only when a partial update (onPartialUpdate) goes
+    // over the power budget, on MIP watches: this face has none and its
+    // watches offer none, so it is never called, and nothing here times
+    // the always-on frame.
     function onPowerBudgetExceeded(powerInfo as WatchFacePowerInfo) as Void {
         Lib.Timing.say("Horizon: power budget exceeded");
     }

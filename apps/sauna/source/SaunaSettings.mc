@@ -39,11 +39,12 @@ module SaunaSettings {
         return v < lo ? lo : (v > hi ? hi : v);
     }
 
-    // The watch's unit by default (2); 0 is Fahrenheit, 1 Celsius
+    // The watch's unit by default (2), as Lib.Device keeps the watch's
+    // settings; 0 is Fahrenheit, 1 Celsius
     function applyUnit() as Void {
         var unit = number("TempUnit", 2);
         if (unit == 2) {
-            SaunaText.fahrenheit = System.getDeviceSettings().temperatureUnits != System.UNIT_METRIC;
+            SaunaText.fahrenheit = Lib.Device.settings().temperatureUnits != System.UNIT_METRIC;
         } else {
             SaunaText.fahrenheit = unit == 0;
         }

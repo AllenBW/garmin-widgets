@@ -177,6 +177,19 @@ class TextureView extends WatchUi.WatchFace {
     // The colouring's or the look's name after a hold, and when it was held
     private var _name as String? = null;
     private var _named as Number = 0;
+    // Its words (nameFonts). Where words do not grow (Lib.Size.grow 1 or less: the fēnix 8 at its
+    // default text size), FONT_XTINY on one line, as the face has always drawn it. Where they grow,
+    // sized for the wrist: Roboto at FONT_XTINY's 37 px of the fēnix 8 (a height in pixels, the same
+    // quantity as getVectorFont's :size for Roboto) grown to at most NAME_MOST, then the fēnix 8's pixels,
+    // then FONT_XTINY, the size it had before; made at the first hold, never in a frame. The name as
+    // set out for its room (setOut): its lines and their font, for the name they were set out for.
+    private const NAME = 0.0815;
+    private const NAME_MOST = 0.11;
+    private var _nameFonts as Array<FontType>? = null;
+    private var _nameFor as String? = null;
+    private var _nameLines as Array<String> = [] as Array<String>;
+    private var _nameFont as FontType = Graphics.FONT_XTINY;
+    private var _nameWide as Number = 0;     // its longest line's width
 
     function initialize() {
         WatchFace.initialize();
@@ -270,6 +283,12 @@ class TextureView extends WatchUi.WatchFace {
     // A press and hold at (x, y) that was for something on the face, not the face
     function pressed(x as Number, y as Number) as Boolean {
         return false;
+    }
+
+    // The watch face editor's slot (a complication's id) of a reading's place at (x, y), or null: a
+    // face with readings has them (an editor's tap picks one)
+    function slotAt(x as Number, y as Number) as Number? {
+        return null;
     }
 
     function look() as Number {
@@ -501,6 +520,7 @@ class TextureView extends WatchUi.WatchFace {
     // the flutter, and its name for a moment
     function press(x as Number, y as Number) as Void {
         commit();                            // an earlier hold's, its flutter still running
+        nameFonts();
         var next = (_look + 1) % Face.LOOKS;
         if (page() == null) {                // a capture's flutter leaves the settings alone
             var to = Looks.after(Lib.Look.mode(), Looks.colour());
@@ -882,19 +902,114 @@ class TextureView extends WatchUi.WatchFace {
             _name = null;
             return false;
         }
+        var lines = _nameLines;
+        var from = _nameFor;
+        if (from == null || !from.equals(name)) {
+            lines = setOut(dc, name);        // once a name, not every frame
+        }
         var w = _w;
-        var font = Graphics.FONT_XTINY;
+        var font = _nameFont;
         var h = Graphics.getFontHeight(font);
-        var wide = dc.getTextWidthInPixels(name, font) + h;
+        var n = lines.size();
+        var wide = _nameWide + h;
+        var top = (w - n * h) / 2;
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.fillRoundedRectangle((w - wide) / 2, (w - h) / 2 - 2, wide, h + 4, h / 2 + 2);
+        dc.fillRoundedRectangle((w - wide) / 2, top - 2, wide, n * h + 4, h / 2 + 2);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, (w - h) / 2, font, name, Graphics.TEXT_JUSTIFY_CENTER);
+        for (var i = 0; i < n; i++) {
+            dc.drawText(w / 2, top + i * h, font, lines[i], Graphics.TEXT_JUSTIFY_CENTER);
+        }
         return true;
     }
 
     function naming() as String? {
         return _name;
+    }
+
+    // The name's fonts, the largest first. Where words do not grow, FONT_XTINY alone, as it was. Where
+    // they grow: sized for the wrist (Lib.Fmt.wordFont), the fēnix 8's pixels (wordFloor), and last
+    // FONT_XTINY, the size it had before. Made at the first hold, which is not a frame, and kept.
+    function nameFonts() as Array<FontType> {
+        var fonts = _nameFonts;
+        if (fonts == null) {
+            fonts = [Graphics.FONT_XTINY] as Array<FontType>;
+            if (Lib.Size.grow(_w) > 1.0) {
+                fonts = [Lib.Fmt.wordFont("RobotoRegular", _w, NAME, NAME_MOST, Graphics.FONT_XTINY),
+                         Lib.Fmt.wordFloor("RobotoRegular", _w, NAME, NAME_MOST, Graphics.FONT_XTINY),
+                         Graphics.FONT_XTINY] as Array<FontType>;
+            }
+            _nameFonts = fonts;
+        }
+        return fonts;
+    }
+
+    // The name set out across the middle of the round screen, in the first of its grown fonts that
+    // fits the screen's width there (nameRoom): on one line, or where that font does not fit on one,
+    // on two, broken at the space nearest its middle (a long colouring's name on a 416, 390 or 360 px
+    // watch). Where neither fits, and wherever words do not grow, the last, FONT_XTINY, on one line, as
+    // the face has always drawn it. Its lines; the font is kept with them.
+    function setOut(dc as Dc, name as String) as Array<String> {
+        var fonts = nameFonts();
+        var last = fonts.size() - 1;
+        var lines = [name] as Array<String>;
+        var font = fonts[last];
+        var cut = breakAt(name);
+        var two = lines;
+        if (cut > 0) {
+            two = [name.substring(0, cut) as String, name.substring(cut + 1, name.length()) as String] as Array<String>;
+        }
+        for (var i = 0; i < last; i++) {
+            var high = Graphics.getFontHeight(fonts[i]);
+            if (dc.getTextWidthInPixels(name, fonts[i]) <= nameRoom(high, 1)) {
+                font = fonts[i];
+                break;
+            }
+            if (cut > 0 && widest(dc, two, fonts[i]) <= nameRoom(high, 2)) {
+                lines = two;
+                font = fonts[i];
+                break;
+            }
+        }
+        _nameFor = name;
+        _nameLines = lines;
+        _nameFont = font;
+        _nameWide = widest(dc, lines, font);
+        return lines;
+    }
+
+    // The widest of `lines` in `font`, in pixels
+    private function widest(dc as Dc, lines as Array<String>, font as FontType) as Number {
+        var wide = 0;
+        for (var i = 0; i < lines.size(); i++) {
+            var lw = dc.getTextWidthInPixels(lines[i], font);
+            wide = (lw > wide) ? lw : wide;
+        }
+        return wide;
+    }
+
+    // The room for a line of the name, `lines` lines of `high` px across the middle: the round
+    // screen's width at the top of its first line (Lib.Size.chord), less a quarter of a line's height
+    // at each end. The patch behind it is black, and may reach the rim.
+    function nameRoom(high as Number, lines as Number) as Number {
+        return Lib.Size.chord(_w, _w, (_w - lines * high) / 2, 0.0) - high / 2;
+    }
+
+    // The name's font as set out, for the tests
+    function nameFont() as FontType {
+        return _nameFont;
+    }
+
+    // Where to break a name: its space nearest the middle, or -1
+    private function breakAt(name as String) as Number {
+        var chars = name.toCharArray();
+        var mid = chars.size() / 2;
+        var best = -1;
+        for (var i = 0; i < chars.size(); i++) {
+            if (chars[i] == ' ' && (best < 0 || (i - mid).abs() < (best - mid).abs())) {
+                best = i;
+            }
+        }
+        return best;
     }
 
     // ---------------------------------------------------- a minute's digits
@@ -1045,6 +1160,7 @@ class TextureView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();                   // the wake's first frame draws with the watch's settings as held
         _awake = true;
         _woke = true;
         endStir();

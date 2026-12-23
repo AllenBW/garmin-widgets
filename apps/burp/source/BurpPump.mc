@@ -23,7 +23,7 @@ class BurpPumpView extends WatchUi.View {
     private var _labelFont as FontType = Graphics.FONT_XTINY;
     private var _heroFont as FontType = Graphics.FONT_NUMBER_HOT;
     private var _letterFont as FontType = Graphics.FONT_NUMBER_THAI_HOT;
-    private var _cueFont as FontType = Graphics.FONT_XTINY;
+    private var _cueFonts as Array<FontType> = [Graphics.FONT_XTINY] as Array<FontType>;   // in each of their sizes (BurpView.cueFit)
     private var _running as Array<Number>? = null;      // BurpPumps.now, as it was when the screen was shown
 
     // the home screen's colours, day or night (BurpView.DAY and NIGHT)
@@ -40,11 +40,13 @@ class BurpPumpView extends WatchUi.View {
     function onLayout(dc as Dc) as Void {
         _w = dc.getWidth();
         _h = dc.getHeight();
-        _clockFont = Lib.Fmt.vectorFont("RobotoCondensedBold", em(BurpView.CLOCK_EM, BurpView.ROBOTO), Graphics.FONT_XTINY);
-        _labelFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", em(BurpView.LABEL_EM, BurpView.ROBOTO), Graphics.FONT_XTINY);
+        // the words sized for the wrist as the home screen's are (BurpView's
+        // fractions and rooms); the timer and the letters fill their room
+        _clockFont = Lib.Fmt.wordFont("RobotoCondensedBold", _h, BurpView.CLOCK_EM * BurpView.ROBOTO, BurpView.CLOCK_MOST, Graphics.FONT_XTINY);
+        _labelFont = Lib.Fmt.wordFont("RobotoCondensedRegular", _h, BurpView.LABEL_EM * BurpView.ROBOTO, BurpView.LABEL_MOST, Graphics.FONT_XTINY);
         _heroFont = Lib.Fmt.vectorFont("BionicBold", em(BurpView.HERO_EM, BurpView.BIONIC), Graphics.FONT_NUMBER_HOT);
         _letterFont = Lib.Fmt.vectorFont("BionicBold", em(BurpView.LETTERS_EM, BurpView.BIONIC), Graphics.FONT_NUMBER_THAI_HOT);
-        _cueFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", em(0.046, BurpView.ROBOTO), Graphics.FONT_XTINY);
+        _cueFonts = BurpView.fonts("RobotoCondensedRegular", _h, BurpView.CUE_EM * BurpView.ROBOTO, BurpView.CUE_MOST, Graphics.FONT_XTINY);
     }
 
     private function em(frac as Float, height as Float) as Number {
@@ -113,8 +115,9 @@ class BurpPumpView extends WatchUi.View {
         var sides = running[1];
         var label = "PUMPING · " + ((sides == BurpPumps.BOTH) ? "BOTH" : ((sides == BurpPumps.LEFT) ? "LEFT" : "RIGHT"));
         dc.drawText(px(BurpView.X), px(BurpView.LABEL_Y), _labelFont, label, centre);
+        var timer = BurpText.timer(t - running[0]);
         dc.setColor(INK, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(px(BurpView.X), px(BurpView.HERO_Y), _heroFont, BurpText.timer(t - running[0]), centre);
+        dc.drawText(px(BurpView.X), px(BurpView.HERO_Y), _heroFont, timer, centre);
         var xs = [px(BurpView.LEFT_X), px(BurpView.RIGHT_X)] as Array<Number>;
         var top = px(BurpView.LETTERS_BASE) - Graphics.getFontAscent(_letterFont);
         for (var k = 0; k <= 1; k++) {
@@ -135,18 +138,21 @@ class BurpPumpView extends WatchUi.View {
             }
         }
         BurpRing.sweep(dc, t - running[0], MILK, DIM);     // running, with no end: as a side counting up
-        cue(dc, Lib.Cues.START, "DONE", INK);
-        cue(dc, Lib.Cues.BACK, "MENU", QUIET);
+        cue(dc, Lib.Cues.START, "DONE", INK, timer);
+        cue(dc, Lib.Cues.BACK, "MENU", QUIET, "");
     }
 
-    private function cue(dc as Dc, angle as Number, word as String, arc as Number) as Void {
+    // A button's word as the home screen's (BurpView.cueFit): the top one in
+    // the first of its sizes that keeps clear of the timer (`under`) beside it
+    private function cue(dc as Dc, angle as Number, word as String, arc as Number, under as String) as Void {
         BurpRing.button(dc, angle, Lib.Cues.SPAN, arc);
         if (Time.now().value() >= _wordsUntil) {
             return;
         }
         var a = Math.toRadians(angle);
-        BurpRing.word(dc, _w / 2 + (_w * 0.455 * Math.sin(a)).toNumber() - px(0.02),
-            _h / 2 - (_h * 0.455 * Math.cos(a)).toNumber(), _cueFont, word, CUE);
+        var x = _w / 2 + (_w * 0.455 * Math.sin(a)).toNumber() - px(0.02);
+        var right = (under.length() > 0 && _cueFonts.size() > 1) ? px(BurpView.X) + dc.getTextWidthInPixels(under, _heroFont) / 2 : 0;
+        BurpRing.word(dc, x, _h / 2 - (_h * 0.455 * Math.cos(a)).toNumber(), BurpView.cueFit(dc, _cueFonts, word, x, right), word, CUE);
     }
 }
 
@@ -175,8 +181,7 @@ class BurpPumpDelegate extends WatchUi.BehaviorDelegate {
     // single brush (a hand on the pump) does nothing
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
         var c = evt.getCoordinates();
-        var s = System.getDeviceSettings();
-        if (c[1] < s.screenHeight * BurpView.TOP) {
+        if (c[1] < BurpList.tall() * BurpView.TOP) {
             var ms = System.getTimer();
             if (ms - _tapAt <= BurpView.DOUBLE) {
                 _tapAt = -10000;

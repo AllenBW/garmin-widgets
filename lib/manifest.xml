@@ -94,6 +94,15 @@
             <iq:annotation>moonpath</iq:annotation>
             <iq:annotation>timing</iq:annotation>
             <iq:annotation>readings</iq:annotation>
+            <iq:annotation>size</iq:annotation>
+            <iq:annotation>colors</iq:annotation>
+            <iq:annotation>garden</iq:annotation>
+            <iq:annotation>look</iq:annotation>
+            <iq:annotation>motion</iq:annotation>
+            <iq:annotation>neon</iq:annotation>
+            <iq:annotation>news</iq:annotation>
+            <iq:annotation>strike</iq:annotation>
+            <iq:annotation>watchmenu</iq:annotation>
         </iq:annotations>
     </iq:barrel>
 </iq:manifest>

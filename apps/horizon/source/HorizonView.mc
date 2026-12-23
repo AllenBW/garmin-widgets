@@ -31,7 +31,17 @@ class HorizonView extends WatchUi.WatchFace {
     private var _sun as [Number?, Number?, Number?] = [null, null, null];
     private var _outlook as HorizonOutlook = new HorizonOutlook();
     private var _temp as String = "";
+    // The rain line and the details under it: 0.048 of the screen's height
+    // on the fēnix 8, grown for the wrist on a smaller screen (Lib.Size: 35 %
+    // on 390 and 360 px, 19 % on 416) to at most SMALL_MOST, where the longest
+    // of either line ("no rain in the next 12 h") still clears the ring's
+    // markers at its edge nearer the rim on the 360 px watches
+    private const SMALL = 0.048;
+    private const SMALL_MOST = 0.065;
     private var _smallFont as FontType = Graphics.FONT_XTINY;
+    // How much the details grew, for the triangle and the diamond beside
+    // their times, which grow with them (1.0 on the fēnix 8)
+    private var _smallGrow as Float = 1.0;
 
     // How quickly the face lights, for the watch's log
     private var _log as Lib.Timing.Log;
@@ -60,7 +70,10 @@ class HorizonView extends WatchUi.WatchFace {
     }
 
     function onLayout(dc as Dc) as Void {
-        _smallFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (dc.getHeight() * 0.048).toNumber(), Graphics.FONT_XTINY);
+        var h = dc.getHeight();
+        _smallFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, SMALL, SMALL_MOST, Graphics.FONT_XTINY);
+        var plain = (h * SMALL).toNumber();
+        _smallGrow = (plain > 0) ? Lib.Size.wordSize(h, SMALL, SMALL_MOST, Lib.Size.grow(h)).toFloat() / plain : 1.0;
     }
 
     function onUpdate(dc as Dc) as Void {
@@ -89,6 +102,7 @@ class HorizonView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();     // the watch's settings, asked in the wake's first frame, answer as held
         _awake = true;
         _log.wake();
         WatchUi.requestUpdate();
@@ -289,7 +303,7 @@ class HorizonView extends WatchUi.WatchFace {
     private function drawDetails(dc as Dc, cx as Number, y as Number, w as Number, o as HorizonOutlook) as Void {
         var font = _smallFont;
         var c = _c;
-        var glyph = (w * 0.024).toNumber();
+        var glyph = (w * 0.024 * _smallGrow).toNumber();   // grown with the times beside it
         var gap = (w * 0.014).toNumber();
         var between = (w * 0.05).toNumber();
         var sun = o.sunSecs;

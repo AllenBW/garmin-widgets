@@ -52,9 +52,15 @@ module BurpSettings {
     }
 
     // Ounces rather than millilitres: the setting, or with it on Auto the
-    // watch's own weight unit
+    // watch's own weight unit, as Lib.Device keeps the watch's settings
+    // (History asks for every line with an amount, and the asking is 27 ms
+    // on the fēnix 8)
     function ounces() as Boolean {
-        return BurpText.ounces();
+        var unit = BurpText.units();
+        if (unit == 0) {
+            return Lib.Device.settings().weightUnits == System.UNIT_STATUTE;
+        }
+        return unit == 2;
     }
 
     function burpTryLabel() as String {

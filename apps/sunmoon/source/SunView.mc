@@ -23,6 +23,11 @@ class SunView extends WatchUi.View {
     private var _textFont as FontType = Graphics.FONT_XTINY;
     private var _rowFont as FontType = Graphics.FONT_XTINY;
     private var _rowBoldFont as FontType = Graphics.FONT_XTINY;
+    // the rows' label and value fonts grown for the wrist, then at the fēnix
+    // 8's pixels (the floor); fitRows picks one pair for the reading's words
+    private var _rowFonts as Array<[FontType, FontType]> = [] as Array<[FontType, FontType]>;
+    private var _rowsFit as Boolean = false;   // the pair was picked for this reading
+    private var _brief as Boolean = false;     // the no-location row in fewer words
 
     function initialize() {
         View.initialize();
@@ -30,9 +35,20 @@ class SunView extends WatchUi.View {
 
     function onLayout(dc as Dc) as Void {
         var h = dc.getHeight();
-        _textFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.044).toNumber(), Graphics.FONT_XTINY);
-        _rowFont = Lib.Fmt.vectorFont("RobotoCondensedRegular", (h * 0.048).toNumber(), Graphics.FONT_XTINY);
-        _rowBoldFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (h * 0.048).toNumber(), Graphics.FONT_XTINY);
+        // Words sized for the wrist (Lib.Size): grown on a smaller screen and
+        // for a larger text size, to no more than their room: the title and
+        // the times clear of the arc and the horizon, the rows within their
+        // pitch (0.075 of the screen)
+        _textFont = Lib.Fmt.wordFont("RobotoCondensedRegular", h, 0.044, 0.065, Graphics.FONT_XTINY);
+        _rowFonts = [
+            [Lib.Fmt.wordFont("RobotoCondensedRegular", h, 0.048, 0.07, Graphics.FONT_XTINY),
+             Lib.Fmt.wordFont("RobotoCondensedBold", h, 0.048, 0.07, Graphics.FONT_XTINY)],
+            [Lib.Fmt.wordFloor("RobotoCondensedRegular", h, 0.048, 0.07, Graphics.FONT_XTINY),
+             Lib.Fmt.wordFloor("RobotoCondensedBold", h, 0.048, 0.07, Graphics.FONT_XTINY)]
+        ] as Array<[FontType, FontType]>;
+        _rowFont = _rowFonts[0][0];
+        _rowBoldFont = _rowFonts[0][1];
+        _rowsFit = false;
     }
 
     function onShow() as Void {
@@ -65,6 +81,7 @@ class SunView extends WatchUi.View {
         _status = SunModel.status(_now);
         _phase = Lib.MoonPath.phase(_now);
         sample();
+        _rowsFit = false;
     }
 
     // The readings the store screenshot shows (sample.jungle); nothing in a normal build
@@ -102,22 +119,14 @@ class SunView extends WatchUi.View {
         drawArc(dc, s, w, h);
 
         // Rows: golden hour, blue hour, moon
-        var today = s.today;
         var rowY = (h * 0.696).toNumber();
         var rowStep = (h * 0.075).toNumber();
         var labelX = (w * 0.242).toNumber();
         var valueX = (w * 0.758).toNumber();
-        var golden = s.goldenAt;
-        var blue = s.blueAt;
-        var rows = [
-            [s.goldenNow ? "Golden hour ends" : "Golden hour", windowEnd(golden, s.goldenNow), ORANGE],
-            [s.blueNow ? "Blue hour ends" : "Blue hour", windowEnd(blue, s.blueNow), CYAN],
-            ["Moon", moonText(), WHITE]
-        ];
-        if (today == null) {
-            rows[0] = ["Location", "none yet", GRAY];
-            rows[1] = ["Sync the phone", "or use GPS", GRAY];
+        if (!_rowsFit) {
+            fitRows(dc, s, valueX - labelX);
         }
+        var rows = rowsOf(s, _brief);
         for (var i = 0; i < rows.size(); i++) {
             var y = rowY + i * rowStep;
             dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
@@ -130,6 +139,58 @@ class SunView extends WatchUi.View {
         var moonR = (w * 0.024).toNumber();
         var drawn = (s.located && s.lat < 0.0) ? 1.0 - _phase : _phase;
         Lib.Moon.draw(dc, valueX + moonR + (w * 0.02).toNumber(), rowY + 2 * rowStep, moonR, drawn, WHITE, DIM);
+    }
+
+    // Golden hour, blue hour and the moon, the first two saying what is
+    // missing before there is a location: [label, value, colour] each.
+    // `brief`: "Sync phone", where "Sync the phone" has no room.
+    private function rowsOf(s as SunStatus, brief as Boolean) as Array<Array> {
+        var rows = [
+            [s.goldenNow ? "Golden hour ends" : "Golden hour", windowEnd(s.goldenAt, s.goldenNow), ORANGE],
+            [s.blueNow ? "Blue hour ends" : "Blue hour", windowEnd(s.blueAt, s.blueNow), CYAN],
+            ["Moon", moonText(), WHITE]
+        ] as Array<Array>;
+        if (s.today == null) {
+            rows[0] = ["Location", "none yet", GRAY];
+            rows[1] = [brief ? "Sync phone" : "Sync the phone", "or use GPS", GRAY];
+        }
+        return rows;
+    }
+
+    // The rows' fonts for this reading's words, once a reading rather than
+    // every update: grown for the wrist where every row's label and value
+    // fit between the columns with a gap, else the fēnix 8's pixels, the
+    // no-location row in fewer words where even those have no room
+    private function fitRows(dc as Dc, s as SunStatus, span as Number) as Void {
+        var gap = (dc.getWidth() * 0.02).toNumber();
+        _rowsFit = true;
+        if (_rowFonts.size() == 0) {
+            return;                         // before a layout: the fonts as they are
+        }
+        for (var b = 0; b < 2; b++) {
+            if (b == 1 && s.today != null) {
+                break;                      // only the no-location row has fewer words
+            }
+            var rows = rowsOf(s, b == 1);
+            for (var i = 0; i < _rowFonts.size(); i++) {
+                var f = _rowFonts[i];
+                var fits = true;
+                for (var k = 0; fits && k < rows.size(); k++) {
+                    fits = dc.getTextWidthInPixels(rows[k][0] as String, f[0]) + gap
+                         + dc.getTextWidthInPixels(rows[k][1] as String, f[1]) <= span;
+                }
+                if (fits) {
+                    _rowFont = f[0];
+                    _rowBoldFont = f[1];
+                    _brief = (b == 1);
+                    return;
+                }
+            }
+        }
+        var last = _rowFonts[_rowFonts.size() - 1];
+        _rowFont = last[0];
+        _rowBoldFont = last[1];
+        _brief = (s.today == null);
     }
 
     // A golden or blue hour's next start, or its end while in it; "all day"

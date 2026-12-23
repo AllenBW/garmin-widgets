@@ -54,7 +54,7 @@ GAP = 0.20                             # between numerals, of their height
 TUBE = 0.0125                          # the numerals' tube
 THIN = 0.0058                          # and in standby
 DATE_X, DATE_Y = 0.800, 0.500          # the date's centre
-SMALL = 0.044                          # the date's letters (the mockup's 0.036 is under the watch's smallest text)
+SMALL = 0.044                          # the date's letters (the mockup's 0.036 is under the watch's smallest text), grown by wrist()
 SMALL_TUBE = 0.0052
 SMALL_GAP = 0.28                       # between letters, of their height
 SPACE = 0.30                           # a space's width, of the height
@@ -66,6 +66,16 @@ SMALL_PAD = 0.055                      # and round a letter
 DITHER = 10                            # the noise in the halo, in mask levels: one 5-bit step at a strong tint
 AOD_STEP = 0.006                       # the standby shift (Lib.Aod.offset)
 DAYS = ("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")
+
+
+def wrist(w):
+    """How much larger words are baked on a screen `w` px wide (Lib.Size.screenGrow):
+    the round AMOLED watches all have about 326 pixels to the inch, so lettering
+    taken as a fraction of a smaller screen is a smaller word on the wrist. It
+    grows by the square of 454 over the screen, at most 35 % (19 % on 416 px, 35 %
+    on 390 and 360), none at 454 and over, so the fenix 8 is as it was. Baked into
+    pictures, it can't follow the wearer's own text size as Lib.Size.grow does."""
+    return 1.0 if w >= 454 else min((454 / w) ** 2, 1.35)
 
 
 # ---------------------------------------------------------------- the lettering
@@ -208,6 +218,82 @@ def smooth(t):
     return t * t * (3 - 2 * t)
 
 
+# The lines the date's place shows: the date, or a look's name for a moment
+# after a hold (Lib.Neon.title), in one line or two
+NAMES_SHOWN = ("YOUR LOOK", "HI-VIS RED", "HI-VIS BLUE", "HI-VIS GREEN", "LOW LIGHT") + tuple(NEON_SETS)
+SMALL_ROOM = 0.025                     # every such line keeps this much of the width from the rim
+SMALL_CLEAR = 0.020                    # and this much from the numerals' cores, at any time
+
+
+def small_height(w, s):
+    """The letters' height on a screen `w` px wide: SMALL of it, grown on a
+    smaller screen (wrist) as far as every line the date's place shows (any
+    date, any look's name: DOWNTOWN is the widest) keeps SMALL_ROOM from the
+    rim and SMALL_CLEAR from the numerals' cores at every time, 24 or 12 hour
+    (it sits in the gap between their rows, and DOWNTOWN reaches left over
+    the hours' 2), and never under the fenix 8's pixels. `s` is the screen's
+    Sprites, its numerals' sizes set."""
+    sh = int(SMALL * w * wrist(w) + 0.5)
+    if w >= 454:
+        return sh
+    least = int(SMALL * 454 + 0.5)
+    texts = [[d + " %d" % n] for d in DAYS for n in range(1, 32)] + [title_lines(t) for t in NAMES_SHOWN]
+    cx, cy = int(DATE_X * w + 0.5), int(DATE_Y * w + 0.5)
+    right = numerals_right(s)
+    while sh > least:
+        gap, space = int(SMALL_GAP * sh + 0.5), int(SPACE * sh + 0.5)
+        half_tube = SMALL_TUBE * w * sh / (SMALL * w) / 2
+        fits = True
+        for lines in texts:
+            top = cy - sh // 2 if len(lines) == 1 else cy - (2 * sh + int(LINE * sh + 0.5)) // 2
+            for k, line in enumerate(lines):
+                width = sum(space if c == " " else int(glyph(c)[1] * sh + 0.5) for c in line) + gap * (len(line) - 1)
+                y0 = top + k * (sh + int(LINE * sh + 0.5))
+                dy = max(abs(y0 - w / 2), abs(y0 + sh - w / 2))
+                rim = w / 2 + math.sqrt((w / 2) ** 2 - dy ** 2)
+                x0 = cx - width // 2
+                fits = fits and x0 + width + half_tube <= rim - SMALL_ROOM * w
+                # the nearest numeral's core: by rows, each its furthest right
+                left, high, low = x0 - half_tube, y0 - half_tube, y0 + sh + half_tube
+                reach = int(SMALL_CLEAR * w) + 1
+                for y in range(max(0, int(high) - reach), min(w, int(low) + reach + 1)):
+                    if right[y] >= 0:
+                        ddx = max(0.0, left - (right[y] + 1))
+                        ddy = max(0.0, high - (y + 1), y - low)
+                        fits = fits and math.hypot(ddx, ddy) >= SMALL_CLEAR * w
+        if fits:
+            break
+        sh -= 1
+    return sh
+
+
+def numerals_right(s):
+    """Each row of the screen: the furthest right a numeral's core reaches in
+    it at any time, 24 or 12 hour (-1 where none does)"""
+    w = s.w
+    reach = {}
+    for ch in "0123456789":
+        core = s.strokes(ch, s.h, s.tube, s.pad).reduce(SS)
+        cw, chh = core.size
+        core = core.crop((s.pad - s.m, s.pad - s.m, cw - s.pad + s.m, chh - s.pad + s.m))
+        px, rows = core.load(), {}
+        for y in range(core.size[1]):
+            for x in range(core.size[0] - 1, -1, -1):
+                if px[x, y] > 64:
+                    rows[y] = x
+                    break
+        reach[ch] = rows
+    right = [-1] * w
+    hours = ["%02d" % h for h in range(24)] + [str(h) for h in range(1, 13)]
+    for times, y0 in ((hours, places(w)[1]), (["%02d" % m for m in range(60)], places(w)[2])):
+        for text in times:
+            for ch, x, y in row_boxes(s, text, y0):
+                for dy, dx in reach[ch].items():
+                    if 0 <= y - s.m + dy < w:
+                        right[y - s.m + dy] = max(right[y - s.m + dy], x - s.m + dx)
+    return right
+
+
 class Sprites:
     """One screen width's masks: the numerals' halos, cores and standby
     tubes, the letters' halos and cores, and the whole-pixel sizes the view
@@ -222,12 +308,13 @@ class Sprites:
         self.m = int(math.ceil(self.tube / 2)) + 2     # a core's margin round the glyph's box
         self.thin = max(2.0, THIN * w)
         self.tm = int(math.ceil(self.thin / 2)) + 1
-        self.sh = int(SMALL * w + 0.5)                 # the letters' height
+        self.sh = small_height(w, self)                # the letters' height (the numerals' sizes are set)
+        self.sg = self.sh / (SMALL * w) if w < 454 else 1.0   # and as they grew, tube, halo and all
         self.sgap = int(SMALL_GAP * self.sh + 0.5)
         self.space = int(SPACE * self.sh + 0.5)
         self.line = int(LINE * self.sh + 0.5)
-        self.spad = int(SMALL_PAD * w + 0.5)
-        self.stube = max(2.0, SMALL_TUBE * w)          # never under two pixels: a thinner line greys out
+        self.spad = int(SMALL_PAD * w * self.sg + 0.5)
+        self.stube = max(2.0, SMALL_TUBE * w * self.sg)   # never under two pixels: a thinner line greys out
         self.sm = int(math.ceil(self.stube / 2)) + 2
         self._cache = {}
 
@@ -265,7 +352,8 @@ class Sprites:
         big = self.strokes(ch, height, tube, pad)
         cw, chh = big.size[0] // SS, big.size[1] // SS
         core_mask = big.reduce(SS).crop((pad - m, pad - m, cw - pad + m, chh - pad + m))
-        blurs = [(big.filter(ImageFilter.GaussianBlur(r * self.w * SS)).reduce(SS).tobytes(), k) for r, k in HALO]
+        blurs = [(big.filter(ImageFilter.GaussianBlur(r * self.w * (self.sg if small else 1.0) * SS)).reduce(SS).tobytes(), k)
+                 for r, k in HALO]
         edge = 0.4 * pad                                 # the halo eases to nothing at its cell's edge
         out = bytearray(cw * chh)
         for y in range(chh):

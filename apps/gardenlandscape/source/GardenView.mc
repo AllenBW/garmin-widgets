@@ -82,6 +82,7 @@ class GardenView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();                   // the settings held answer the wake's first frame, unasked
         _awake = true;
         _woke = true;
         _log.wake();

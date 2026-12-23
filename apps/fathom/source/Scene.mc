@@ -30,6 +30,12 @@ module Scene {
     const LABEL_Y = 0.880;
     const LABEL_EM = 0.064;      // a hold's look name; the readings' line: 34 px of font at 454
     const READ_EM = 0.058;       // the Sun's count
+    // Words sized for the wrist: the ems above on the fēnix 8, grown on a
+    // smaller screen and for the wearer's text size (Lib.Size.grow) to no
+    // more than this (the line's and the look name's, Lib.Readings.LINE_MOST)
+    const READ_MOST = 0.080;
+    const COUNT_MARGIN = 0.02;   // the count kept this far inside the round screen at its top: at the fēnix 8's
+                                 // pixels if grown it would not be, and moved in if even then it would not be
     const COUNT_Y = 0.170;       // its centre line: the chevron's, over the surface
     const COUNT_X = 0.190;       // its middle: this far from the screen's, on the side of the Sun's next rising or setting
     const COUNT_CLEAR = 0.030;   // and this clear of the chevron, or it stands on the other side

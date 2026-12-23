@@ -70,6 +70,15 @@ class ContourView extends WatchUi.WatchFace {
     private var _face as Number = Lib.Ink.CONDENSED_REGULAR;
     private var _font as FontType = Graphics.FONT_XTINY;
     private const LINE_EM = 0.064;             // the readings' bottom line (Lib.Readings), as every Terrain face's
+    // Words sized for the wrist: the ems above on the fēnix 8, grown on a
+    // smaller screen and for the wearer's text size (Lib.Size.grow) to no
+    // more than these (the line's, Lib.Readings.LINE_MOST)
+    private const READ_MOST = 0.070;           // a hold's look name: it grows up into the map, its foot where it was
+    private const COUNT_MOST = 0.080;          // the Sun's count, in the middle of the map's head: room to spare
+    private var _readEm as Float = 22.0;       // their ems as made, px
+    private var _countEm as Float = 26.0;
+    private var _lineEm as Float = 29.0;
+    private var _labelLift as Float = 0.0;     // the look name raised by this, px, so that its foot stays clear of the row grown
 
     // The map's bitmaps in use and which they are: the hours' tens strip
     // (none for an hour alone), units strip and patch, then the minutes';
@@ -181,7 +190,8 @@ class ContourView extends WatchUi.WatchFace {
         _minuteCut = Layers.minuteCut(_w);
         _offsets = Layers.offsets(_w);
         _face = Lib.Ink.resolve(Lib.Ink.CONDENSED_REGULAR);
-        _font = Lib.Ink.font(_face, READ_EM * _w, Graphics.FONT_XTINY);
+        _readEm = Lib.Readings.wordEm(_w, READ_EM * _w, READ_MOST * _w);
+        _font = Lib.Ink.wordFont(_face, _w, READ_EM * _w, READ_MOST * _w, Graphics.FONT_XTINY);
         release();
         var placesTook = System.getTimer() - since;
         since = System.getTimer();
@@ -189,9 +199,16 @@ class ContourView extends WatchUi.WatchFace {
         var settingsTook = System.getTimer() - since;
         since = System.getTimer();
         _bold = Lib.Ink.resolve(Lib.Ink.CONDENSED_BOLD);
-        _countFont = Lib.Ink.font(_bold, COUNT_EM * _w, Graphics.FONT_XTINY);
+        _countEm = Lib.Readings.wordEm(_w, COUNT_EM * _w, COUNT_MOST * _w);
+        _countFont = Lib.Ink.wordFont(_bold, _w, COUNT_EM * _w, COUNT_MOST * _w, Graphics.FONT_XTINY);
         _countText = "";
-        Extras.layout(self, _w, _bold, Lib.Ink.font(_bold, LINE_EM * _w, Graphics.FONT_XTINY), LINE_EM * _w);
+        // the look name's foot where it stood on the fēnix 8, and as far
+        // again as the row under it (with a reading on the line) grew: 0 there
+        var row = Lib.Readings.EM * _w;
+        _labelLift = (Lib.Ink.height(_face, _readEm) - Lib.Ink.height(_face, READ_EM * _w)) / 2.0
+                     + (Lib.Ink.height(_bold, Lib.Readings.wordEm(_w, row, Lib.Readings.ROW_MOST * _w)) - Lib.Ink.height(_bold, row)) / 2.0;
+        _lineEm = Lib.Readings.wordEm(_w, LINE_EM * _w, Lib.Readings.LINE_MOST * _w);
+        Extras.layout(self, _w, _bold, Lib.Ink.wordFont(_bold, _w, LINE_EM * _w, Lib.Readings.LINE_MOST * _w, Graphics.FONT_XTINY), _lineEm);
         _layoutTook = [placesTook, settingsTook, System.getTimer() - since] as Array<Number>;
     }
 
@@ -200,7 +217,11 @@ class ContourView extends WatchUi.WatchFace {
         WatchUi.requestUpdate();
     }
 
+    // First thing: the wake's first frame takes the watch's settings as held
+    // (Lib.Device), not asked again (170 ms and more after a pause); standby's
+    // minutes do too, the display in low power
     function onExitSleep() as Void {
+        Lib.Device.woke();
         _awake = true;
         _onSince = System.getTimer();
         _onWhy = "wake";
@@ -287,7 +308,7 @@ class ContourView extends WatchUi.WatchFace {
                 WatchUi.requestUpdate();
             } else {
                 _placeKey = _now / 60;
-                _is24 = Lib.Device.settings().is24Hour;   // getDeviceSettings is 27 ms a call on the fēnix 8
+                _is24 = Lib.Device.settings().is24Hour;   // 27 ms a call on the fēnix 8: asked awake, as held in standby and a wake's first frame
                 where = Lib.Location.get();
             }
             _located = where != null;
@@ -860,7 +881,7 @@ class ContourView extends WatchUi.WatchFace {
             _countWidth = dc.getTextWidthInPixels(text, _countFont);
         }
         var w = _w.toFloat();
-        var em = COUNT_EM * w;
+        var em = _countEm;
         var icon = em * ICON;
         var total = icon + em * ICON_GAP + _countWidth;
         var x0 = w / 2.0 - total / 2.0;
@@ -881,7 +902,7 @@ class ContourView extends WatchUi.WatchFace {
     // the row, which reaches from `left` to `right`
     function bodyHits(cx as Float, cy as Float, left as Number, right as Number) as Boolean {
         var r = (BODY_R + BODY_EDGE + BODY_CLEAR) * _w;
-        var half = LINE_EM * _w / 2.0;
+        var half = _lineEm / 2.0;
         return cx + r > left && cx - r < right && cy + r > Lib.Readings.LINE_Y * _w - half && cy - r < Lib.Readings.LINE_Y * _w + half;
     }
 
@@ -929,8 +950,8 @@ class ContourView extends WatchUi.WatchFace {
         textW += track * (n - 1);
         var total = textW;
         var x0 = w / 2.0 - total / 2.0;
-        var em = READ_EM * w;
-        var mid = READ_Y * w;
+        var em = _readEm;
+        var mid = READ_Y * w - _labelLift;
         var half = Lib.Ink.height(_face, em) / 2.0;
 
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);

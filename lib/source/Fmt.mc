@@ -191,6 +191,38 @@ module Lib {
             return [face] as Array<String>;
         }
 
+        // A vector font for words (labels, units, dates, names) in a
+        // full-screen view `h` pixels tall: `frac` of the screen as laid out
+        // for the fēnix 8, grown on a smaller AMOLED screen and for a wearer
+        // who asked for larger text (Lib.Size.grow), never past `most` of
+        // `h`, the room its line has. A line that could run out of room is
+        // fitted to it: fitFont(dc, s, [wordFont(..), wordFloor(..)], room),
+        // the room from Lib.Size.chord or its column; the always-on view
+        // takes standbyFont. Link `size`.
+        (:size)
+        function wordFont(face as String, h as Number, frac as Float, most as Float, fallback as FontType) as FontType {
+            return vectorFont(face, Lib.Size.wordSize(h, frac, most, Lib.Size.grow(h)), fallback);
+        }
+
+        // The least that word may be, the last font a fitted line falls
+        // back to: the pixels it has on the fēnix 8 (Lib.Size.floorSize),
+        // but never more than wordFont's own size (a wearer who chose
+        // smaller text, a room smaller than the floor)
+        (:size)
+        function wordFloor(face as String, h as Number, frac as Float, most as Float, fallback as FontType) as FontType {
+            var word = Lib.Size.wordSize(h, frac, most, Lib.Size.grow(h));
+            var least = Lib.Size.floorSize(h, frac);
+            return vectorFont(face, (least < word) ? least : word, fallback);
+        }
+
+        // A word's font in the always-on view: the plain fraction of the
+        // screen, ungrown, so the standby picture keeps the share of lit
+        // pixels its preview counted (at most 10 %)
+        (:size)
+        function standbyFont(face as String, h as Number, frac as Float, fallback as FontType) as FontType {
+            return vectorFont(face, (h * frac).toNumber(), fallback);
+        }
+
         // The first font in `fonts` that fits `text` within maxWidth pixels,
         // or the last one if none does.
         function fitFont(dc as Dc, text as String, fonts as Array<FontType>, maxWidth as Number) as FontType {

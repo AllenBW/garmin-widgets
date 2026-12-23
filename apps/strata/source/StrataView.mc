@@ -115,13 +115,66 @@ class StrataView extends WatchUi.WatchFace {
     private var _burnIn as Boolean = false;
     private var _layers as Layers?;
 
+    // The words are sized for the wrist (Lib.Fmt.wordFont): each one's em
+    // as laid out for the fēnix 8 (of the width, as the preview sets it;
+    // the watch's font EM_HEIGHT times that), grown on a smaller screen and
+    // for a larger text size to no more than its MOST (of the screen, a
+    // font's height: the band its line has), then fitted to the clearing the
+    // field parts round it (designs/gen_strata.py ISLANDS: the flat of each
+    // box with its MARGIN, of the width). The field's clearings scale with
+    // the screen and the words now do not, so each word has three sizes
+    // (chain), tried in turn: grown, the fēnix 8's pixels (wordFloor), and
+    // the plain share it had before words grew (standbyFont); the first
+    // that keeps to its room is drawn. A word that overran its room even at
+    // the plain share overran it before too (the widest dates and looks'
+    // names, on the fēnix 8 as well): it is drawn at that size, as it was.
+    // No reading and no unit is left off for room. On the fēnix 8 the three
+    // sizes are one and the face is as it was.
+    private const SUN_EM = 0.064;            // the sun event's time
+    private const DATE_EM = 0.086;           // the date, and a look's name for a moment
+    private const VALUE_EM = 0.060;          // a reading's number
+    private const UNIT_EM = 0.036;           // and its unit
+    private const MOON_EM = 0.034;           // the moon's phase, written in it
+    private const AOD_DATE_EM = 0.070;       // always-on's date (Lib.Fmt.standbyFont: ungrown)
+    private const SUN_MOST = 0.115;          // the pool's upper box, 0.114 to 0.195 of the height
+    private const DATE_MOST = 0.13;          // its lower box, to 0.292: the capitals' foot in it
+    private const VALUE_MOST = 0.10;
+    private const UNIT_MOST = 0.06;
+    private const MOON_MOST = 0.06;          // two lines in the disc
+    private const SUN_ROOM = 0.170;          // the time between the sun and the bell: 2 x (0.157 - 0.072)
+    private const DATE_ROOM = 0.446;         // the lower box: 2 x (0.211 + 0.012)
+    private const ROW_START = 0.106;         // the row's clearing, from the first number's left
+    private const ROW_END = 0.929;           // to the last unit's right
+    private const ROW_GAP = 0.012;           // and between one reading and the next
+    private const CAP = 0.608;               // Roboto Condensed's capitals, of a font's height (0.711 em / 1.17)
+
     private var _timeFont as FontType = Graphics.FONT_NUMBER_HOT;
-    private var _sunFont as FontType = Graphics.FONT_TINY;
-    private var _dateFont as FontType = Graphics.FONT_SMALL;
-    private var _valueFont as FontType = Graphics.FONT_TINY;
-    private var _unitFont as FontType = Graphics.FONT_XTINY;
-    private var _moonFont as FontType = Graphics.FONT_XTINY;
     private var _aodDateFont as FontType = Graphics.FONT_XTINY;
+    private var _aodSunFont as FontType = Graphics.FONT_TINY;
+    // Each word's fonts, in the order they are tried (chain: grown, the
+    // fēnix 8's pixels, the plain share; one font where sizes are the same,
+    // all three where nothing grew), and the pixels of those the layout
+    // needs; fitted only where the words grew
+    private var _grown as Boolean = false;
+    private var _dateFonts as Array<FontType> = [Graphics.FONT_SMALL, Graphics.FONT_SMALL, Graphics.FONT_SMALL] as Array<FontType>;
+    private var _valueFonts as Array<FontType> = [Graphics.FONT_TINY, Graphics.FONT_TINY, Graphics.FONT_TINY] as Array<FontType>;
+    private var _unitFonts as Array<FontType> = [Graphics.FONT_XTINY, Graphics.FONT_XTINY, Graphics.FONT_XTINY] as Array<FontType>;
+    private var _moonFonts as Array<FontType> = [Graphics.FONT_XTINY, Graphics.FONT_XTINY, Graphics.FONT_XTINY] as Array<FontType>;
+    private var _valueSizes as Array<Number> = [31, 31, 31] as Array<Number>;
+    private var _moonSizes as Array<Number> = [18, 18, 18] as Array<Number>;
+    private var _moonPlain as Number = 18;   // px of the moon's plain share, which its lines' gap was set for
+    // What was fitted: the sun's time (once a layout), the date and the
+    // moon's phase (when their text changes), and the row (when the
+    // minute's readings change)
+    private var _sunShown as FontType = Graphics.FONT_TINY;
+    private var _dateText as String? = null;
+    private var _dateShown as FontType = Graphics.FONT_SMALL;
+    private var _moonText as String? = null;
+    private var _moonShown as Number = 0;    // which of the moon's sizes
+    private var _rowShown as Number = 0;     // which of the row's sizes the minute's readings keep to
+    private var _cueLift as Number = 0;      // px the cues rise over numbers grown taller
+    private var _measured as Boolean = false;
+    private var _halves as Array<Number> = [0, 0, 0, 0] as Array<Number>;   // each number's half width
 
     // Read when the minute changes
     private var _minute as Number = -1;
@@ -276,23 +329,63 @@ class StrataView extends WatchUi.WatchFace {
         return (value instanceof Number) ? value : fallback;
     }
 
+    // The fonts: a vector font's em is a share of the width, as the preview
+    // sets it, and the watch sizes one by its whole height, about 1.17 ems
+    // (EM_HEIGHT, measured on the simulator against designs/preview_strata.py).
+    // The time fills its room as before; each word has its three sizes
+    // (chain), a font made only for a size smaller than the one before it
+    // (a smaller screen, a larger text size), and always-on's are the plain
+    // share.
     function onLayout(dc as Dc) as Void {
         var w = dc.getWidth();
-        _timeFont = font("RobotoCondensedBold", w, 0.31, Graphics.FONT_NUMBER_HOT);
-        _sunFont = font("RobotoCondensedBold", w, 0.064, Graphics.FONT_TINY);
-        _dateFont = font("RobotoCondensedRegular", w, 0.086, Graphics.FONT_SMALL);
-        _valueFont = font("RobotoCondensedBold", w, 0.060, Graphics.FONT_TINY);
-        _unitFont = font("RobotoCondensedRegular", w, 0.036, Graphics.FONT_XTINY);
-        _moonFont = font("RobotoCondensedRegular", w, 0.034, Graphics.FONT_XTINY);
-        _aodDateFont = font("RobotoCondensedRegular", w, 0.070, Graphics.FONT_XTINY);
-        _layers = new Layers(w, dc.getHeight());
+        var h = dc.getHeight();
+        _timeFont = Lib.Fmt.vectorFont("RobotoCondensedBold", (w * 0.31 * EM_HEIGHT).toNumber(), Graphics.FONT_NUMBER_HOT);
+        var g = Lib.Size.grow(h);
+        _grown = g > 1.0;
+        var sunSizes = chain(h, SUN_EM * EM_HEIGHT, SUN_MOST, g);
+        var sun = fonts("RobotoCondensedBold", h, SUN_EM * EM_HEIGHT, SUN_MOST, sunSizes, Graphics.FONT_TINY);
+        _dateFonts = fonts("RobotoCondensedRegular", h, DATE_EM * EM_HEIGHT, DATE_MOST,
+                           chain(h, DATE_EM * EM_HEIGHT, DATE_MOST, g), Graphics.FONT_SMALL);
+        _valueSizes = chain(h, VALUE_EM * EM_HEIGHT, VALUE_MOST, g);
+        _valueFonts = fonts("RobotoCondensedBold", h, VALUE_EM * EM_HEIGHT, VALUE_MOST, _valueSizes, Graphics.FONT_TINY);
+        _unitFonts = fonts("RobotoCondensedRegular", h, UNIT_EM * EM_HEIGHT, UNIT_MOST,
+                           chain(h, UNIT_EM * EM_HEIGHT, UNIT_MOST, g), Graphics.FONT_XTINY);
+        _moonSizes = chain(h, MOON_EM * EM_HEIGHT, MOON_MOST, g);
+        _moonFonts = fonts("RobotoCondensedRegular", h, MOON_EM * EM_HEIGHT, MOON_MOST, _moonSizes, Graphics.FONT_XTINY);
+        _moonPlain = (h * (MOON_EM * EM_HEIGHT)).toNumber();
+        _aodDateFont = Lib.Fmt.standbyFont("RobotoCondensedRegular", h, AOD_DATE_EM * EM_HEIGHT, Graphics.FONT_XTINY);
+        // always-on's sun line at the plain share: the sun's own last font where that is its size
+        _aodSunFont = (sunSizes[2] == (h * (SUN_EM * EM_HEIGHT)).toNumber()) ? sun[2]
+                    : Lib.Fmt.standbyFont("RobotoCondensedBold", h, SUN_EM * EM_HEIGHT, Graphics.FONT_TINY);
+        // the sun's time is four digits, each as wide as the next: fitted once
+        _sunShown = _grown ? Lib.Fmt.fitFont(dc, "00:00", sun, (w * SUN_ROOM).toNumber()) : sun[0];
+        _dateText = null;
+        _moonText = null;
+        _measured = false;
+        _layers = new Layers(w, h);
     }
 
-    // A vector font whose em is `em` of the width, as the preview sets it:
-    // the watch sizes a vector font by its whole height, about 1.17 ems
-    // (measured on the simulator against designs/preview_strata.py)
-    private function font(face as String, w as Number, em as Float, fallback as FontType) as FontType {
-        return Lib.Fmt.vectorFont(face, (w * em * EM_HEIGHT).toNumber(), fallback);
+    // A word's three sizes in pixels, in the order they are tried: grown
+    // (Lib.Fmt.wordFont), the fēnix 8's pixels (wordFloor), and the plain
+    // share it had before words grew (as Lib.Fmt.standbyFont makes it);
+    // each no larger than the one before, so the last is the least (with a
+    // smaller text size the grown one is already less than the plain share)
+    private function chain(h as Number, frac as Float, most as Float, g as Float) as Array<Number> {
+        var word = Lib.Size.wordSize(h, frac, most, g);
+        var least = Lib.Size.floorSize(h, frac);
+        var floor = (least < word) ? least : word;
+        var plain = (h * frac).toNumber();
+        return [word, floor, (plain < floor) ? plain : floor] as Array<Number>;
+    }
+
+    // Their fonts: one made for each size smaller than the one before it,
+    // the one before again where it is not
+    private function fonts(face as String, h as Number, frac as Float, most as Float, px as Array<Number>,
+                           fallback as FontType) as Array<FontType> {
+        var grown = Lib.Fmt.wordFont(face, h, frac, most, fallback);
+        var floor = (px[1] < px[0]) ? Lib.Fmt.wordFloor(face, h, frac, most, fallback) : grown;
+        var plain = (px[2] < px[1]) ? Lib.Fmt.standbyFont(face, h, frac, fallback) : floor;
+        return [grown, floor, plain] as Array<FontType>;
     }
 
     // The once-a-minute readings
@@ -319,6 +412,7 @@ class StrataView extends WatchUi.WatchFace {
         _alarms = Lib.Daily.alarms();
         _phase = Lib.Moon.phase();
         sample();
+        _measured = false;
     }
 
     // Live builds read the watch; the sample build (sample.jungle) puts in
@@ -367,6 +461,7 @@ class StrataView extends WatchUi.WatchFace {
     }
 
     function onExitSleep() as Void {
+        Lib.Device.woke();     // the wake's first frame takes the alarm count and units as held
         _awake = true;
         _minute = -1;
         _timing.wake();
@@ -470,20 +565,25 @@ class StrataView extends WatchUi.WatchFace {
         // The date
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         var dateY = (h * DATE_Y).toNumber();
+        var date = Lib.Look.shown() ? Lib.Look.title(_look, DAY_NAMES) : _date;
         dc.setColor(_cream, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, dateY, _dateFont, Lib.Look.shown() ? Lib.Look.title(_look, DAY_NAMES) : _date, center);
+        dc.drawText(cx, dateY, dateFont(dc, date), date, center);
         targets.add([Complications.COMPLICATION_TYPE_CALENDAR_EVENTS as Number, cx, dateY, (w * 0.26).toNumber(), (h * 0.045).toNumber()]);
 
         // The four readings the settings chose: a cue over each number
+        if (!_measured) {
+            measureRow(dc);
+        }
+        var valueFont = _valueFonts[_rowShown];
+        var unitFont = _unitFonts[_rowShown];
         var cueY = (h * CUE_Y).toNumber();
         var rowY = (h * ROW_Y).toNumber();
         var cue = (w * 0.036).toNumber();
         var midY = (cueY + rowY) / 2 - (h * 0.01).toNumber();   // a reading's cue and number together
         for (var n = 0; n < _slots.size() && n < ROW_X.size(); n++) {
             var x = (w * ROW_X[n]).toNumber();
-            var value = _values[n];
-            drawCue(dc, _slots[n], x, cueY, cue, night);
-            drawReading(dc, x, rowY, w, value[0], value[1]);
+            drawCue(dc, _slots[n], x, cueY - _cueLift, cue, night);
+            drawReading(dc, x, rowY, w, valueFont, unitFont, _halves[n], _values[n][0], _values[n][1]);
             targets.add([Readings.complication(_slots[n]) as Number, x, midY, (w * 0.095).toNumber(), (h * 0.065).toNumber()]);
         }
 
@@ -618,12 +718,18 @@ class StrataView extends WatchUi.WatchFace {
     // the tests can draw it with an alarm: the simulator never has one set.
     function drawSunLine(dc as Dc, cx as Number, y as Number, w as Number, isRise as Boolean, time as String,
                          color as ColorType, textColor as ColorType, alarms as Number) as Void {
+        sunLine(dc, _sunShown, cx, y, w, isRise, time, color, textColor, alarms);
+    }
+
+    // The same in `font`: the fitted word awake, the plain share always-on
+    private function sunLine(dc as Dc, font as FontType, cx as Number, y as Number, w as Number, isRise as Boolean, time as String,
+                             color as ColorType, textColor as ColorType, alarms as Number) as Void {
         var a = w * 0.052;
         var gap = w * 0.020;
         var bell = w * 0.030;
-        var half = dc.getTextWidthInPixels(time, _sunFont) / 2.0;
+        var half = dc.getTextWidthInPixels(time, font) / 2.0;
         dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, y, _sunFont, time, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx, y, font, time, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         drawSun(dc, cx - half - gap - a / 2.0, y, a, isRise, color);
         if (alarms > 0) {
             drawBell(dc, cx + half + gap + bell / 2.0, y, bell, MOON_RIM);
@@ -834,30 +940,153 @@ class StrataView extends WatchUi.WatchFace {
         }
     }
 
-    // A number in cream bold centred on x, its unit in small grey hung off
-    // its right, on one baseline
-    private function drawReading(dc as Dc, x as Number, baseline as Number, w as Number, value as String, unit as String) as Void {
-        var half = dc.getTextWidthInPixels(value, _valueFont) / 2;
+    // A number in cream bold centred on x (`half` its half width, measured
+    // with the minute's readings), its unit in small grey hung off its
+    // right, on one baseline
+    private function drawReading(dc as Dc, x as Number, baseline as Number, w as Number, valueFont as FontType, unitFont as FontType,
+                                 half as Number, value as String, unit as String) as Void {
         dc.setColor(_cream, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x - half, baseline - Graphics.getFontAscent(_valueFont), _valueFont, value, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(x - half, baseline - Graphics.getFontAscent(valueFont), valueFont, value, Graphics.TEXT_JUSTIFY_LEFT);
         dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + half + (w * 0.008).toNumber(), baseline - Graphics.getFontAscent(_unitFont), _unitFont, unit, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(x + half + (w * 0.008).toNumber(), baseline - Graphics.getFontAscent(unitFont), unitFont, unit, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
-    // The moon as it is tonight, its phase written across it in mixed case
+    // The date's font: the first of its sizes in which the text keeps to
+    // the date's clearing, else the plain share, as it was. Fitted when the
+    // text changes (a new day, a look's name for a moment), kept between
+    private function dateFont(dc as Dc, text as String) as FontType {
+        var last = _dateText;
+        if (last != null && last.equals(text)) {
+            return _dateShown;
+        }
+        _dateShown = _grown ? Lib.Fmt.fitFont(dc, text, _dateFonts, (dc.getWidth() * DATE_ROOM).toNumber())
+                            : _dateFonts[0];
+        _dateText = text;
+        return _dateShown;
+    }
+
+    // The minute's readings in the first of the row's sizes in which they
+    // clear one another and keep to the row's clearing (the plain share, as
+    // the row was drawn before, if none does; no unit is left off): each
+    // number's half width, and the cues raised by as much as the numbers
+    // grew taller than the screen's share. When the readings change (a new
+    // minute, a layout, other slots); the row is one size, so it steps down
+    // together while one reading would meet the next
+    private function measureRow(dc as Dc) as Void {
+        _measured = true;
+        _rowShown = _grown ? rowFit(dc) : 0;
+        var valueFont = _valueFonts[_rowShown];
+        var halves = [] as Array<Number>;
+        for (var n = 0; n < _values.size(); n++) {
+            halves.add(dc.getTextWidthInPixels(_values[n][0], valueFont) / 2);
+        }
+        _halves = halves;
+        var lift = ((_valueSizes[_rowShown] - dc.getHeight() * VALUE_EM * EM_HEIGHT) * CAP).toNumber();
+        _cueLift = (lift > 0) ? lift : 0;
+    }
+
+    // The first of the row's sizes (grown, the fēnix 8's pixels, the plain
+    // share) in which the minute's readings clear one another and keep to
+    // the row's clearing; the last (the plain share) where none does
+    private function rowFit(dc as Dc) as Number {
+        var w = dc.getWidth();
+        for (var i = 0; i < 2; i++) {
+            if (i > 0 && _valueFonts[i] == _valueFonts[i - 1] && _unitFonts[i] == _unitFonts[i - 1]) {
+                continue;   // the size just tried, again
+            }
+            if (rowClears(dc, w, _values, _valueFonts[i], _unitFonts[i])) {
+                return i;
+            }
+        }
+        return 2;
+    }
+
+    // Whether the readings, each number centred on its slot and its unit
+    // hung off it, clear one another by ROW_GAP and keep to the row's
+    // clearing
+    private function rowClears(dc as Dc, w as Number, readings as Array<[String, String]>, valueFont as FontType,
+                               unitFont as FontType) as Boolean {
+        var count = (readings.size() < ROW_X.size()) ? readings.size() : ROW_X.size();
+        if (count == 0) {
+            return true;
+        }
+        var halves = [] as Array<Number>;
+        for (var n = 0; n < count; n++) {
+            halves.add(dc.getTextWidthInPixels(readings[n][0], valueFont) / 2);
+        }
+        if ((w * ROW_X[0]).toNumber() - halves[0] < (w * ROW_START).toNumber()) {
+            return false;
+        }
+        var pad = (w * 0.008).toNumber();
+        var gap = (w * ROW_GAP).toNumber();
+        for (var n = 0; n < count; n++) {
+            var right = (w * ROW_X[n]).toNumber() + halves[n];
+            var limit = (n + 1 < count) ? (w * ROW_X[n + 1]).toNumber() - halves[n + 1] - gap : (w * ROW_END).toNumber();
+            var unit = readings[n][1];
+            if (right > limit || (unit.length() > 0 && right + pad + dc.getTextWidthInPixels(unit, unitFont) > limit)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // The moon as it is tonight, its phase written across it in mixed case,
+    // in the first of its sizes that fits the disc (moonFit), fitted when
+    // the phase's name changes; its two lines as far apart as their letters
+    // are tall
     private function drawMoon(dc as Dc, cx as Number, cy as Number, r as Number) as Void {
         Lib.Moon.draw(dc, cx, cy, r, _phase, MOON_LIT, MOON_RIM);
         var name = Lib.Moon.name(_phase);
         var space = name.find(" ");
-        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        var gap = (dc.getWidth() * 0.021).toNumber();
-        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-        if (space == null) {
-            dc.drawText(cx, cy, _moonFont, name, center);
-        } else {
-            dc.drawText(cx, cy - gap, _moonFont, name.substring(0, space) as String, center);
-            dc.drawText(cx, cy + gap, _moonFont, capitalised(name.substring(space + 1, name.length()) as String), center);
+        var first = name;
+        var second = "";
+        if (space != null) {
+            first = name.substring(0, space) as String;
+            second = capitalised(name.substring(space + 1, name.length()) as String);
         }
+        var w = dc.getWidth();
+        var gap = (w * 0.021).toNumber();
+        var font = _moonFonts[0];
+        if (_grown) {
+            var last = _moonText;
+            if (last == null || !last.equals(name)) {
+                _moonShown = moonFit(dc, first, second, r);
+                _moonText = name;
+            }
+            font = _moonFonts[_moonShown];
+            gap = (w * 0.021 * _moonSizes[_moonShown] / _moonPlain).toNumber();
+        }
+        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
+        if (second.length() == 0) {
+            dc.drawText(cx, cy, font, name, center);
+        } else {
+            dc.drawText(cx, cy - gap, font, first, center);
+            dc.drawText(cx, cy + gap, font, second, center);
+        }
+    }
+
+    // The first of the moon's sizes in which the wider word fits the disc
+    // at the lines' outer edges (each line's centre its gap off the moon's
+    // and half its capitals beyond, so the lower line's baseline and the
+    // upper's tops stay in the rim); the last (the plain share, as it was)
+    // where none does
+    private function moonFit(dc as Dc, first as String, second as String, r as Number) as Number {
+        var w = dc.getWidth();
+        for (var i = 0; i < 2; i++) {
+            var size = _moonSizes[i];
+            var edge = size * CAP / 2;
+            if (second.length() > 0) {
+                edge += w * 0.021 * size / _moonPlain;
+            }
+            var room = (edge < r) ? (2 * Math.sqrt(r * r - edge * edge)).toNumber() : 0;
+            var wide = dc.getTextWidthInPixels(first, _moonFonts[i]);
+            var other = dc.getTextWidthInPixels(second, _moonFonts[i]);
+            if (((wide > other) ? wide : other) <= room) {
+                return i;
+            }
+        }
+        return 2;
     }
 
     // "gibbous" -> "Gibbous"
@@ -884,7 +1113,7 @@ class StrataView extends WatchUi.WatchFace {
         drawOutline(dc, cx, (h * TIME_Y).toNumber() + off[1], _timeFont, _time, AOD_TIME, 1);
         var sun = _sun;
         if (sun != null) {
-            drawSunLine(dc, cx, (h * SUN_Y).toNumber() + off[1], w, sun[0], Lib.Fmt.clock24(sun[1]), AOD_SUN, AOD_SUN, 0);
+            sunLine(dc, _aodSunFont, cx, (h * SUN_Y).toNumber() + off[1], w, sun[0], Lib.Fmt.clock24(sun[1]), AOD_SUN, AOD_SUN, 0);
         }
         dc.setColor(AOD_DATE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * DATE_Y).toNumber() + off[1], _aodDateFont, _date, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);

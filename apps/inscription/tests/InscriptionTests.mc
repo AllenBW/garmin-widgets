@@ -63,8 +63,9 @@ function testInscriptionDrawsEveryMode(logger as Logger) as Boolean {
     view.setState("10", "10", long, 0, false, false);
     settle(view, dc);
     // Fewer readings than places: a part left with nothing is wiped, and its target goes
-    // (twice at most: a new minute while it settles reads the watch's own readings over these)
-    for (var t = 0; t < 2; t++) {
+    // (three times at most: a new minute while it settles reads the watch's own readings over
+    // these, and so, once, does the wake's asking afresh a second after onExitSleep above)
+    for (var t = 0; t < 3; t++) {
         view.setState("10", "11", [["72", "", 0.32, null, 0]] as Array<Lib.Slots.Reading>, 0, false, false);
         settle(view, dc);
         if (view.slotAt((w * 0.925).toNumber(), (h * 0.5).toNumber()) == null) {
@@ -192,6 +193,9 @@ function testInscriptionLooks(logger as Logger) as Boolean {
               as Graphics.BufferedBitmap).getDc();
     var view = new InscriptionView();
     view.onLayout(dc);
+    var look = Application.Storage.getValue(Lib.Look.KEY);
+    var phone = Application.Properties.getValue(Lib.Look.KEY);    // a hold moves the phone's Look too: put it back
+    var seen = Application.Storage.getValue(Lib.Look.SEEN);
     Application.Storage.setValue(Lib.Look.KEY, Lib.Look.LOW);
     for (var m = 0; m < Lib.Look.MODES; m++) {
         Test.assertEqualMessage(Lib.Look.next(), Lib.Look.ORDER[(Lib.Look.ORDER.indexOf(Lib.Look.LOW) + m + 1) % Lib.Look.MODES], "the next look");
@@ -201,7 +205,19 @@ function testInscriptionLooks(logger as Logger) as Boolean {
         view.onUpdate(dc);
         view.setAwake(true);
     }
-    Application.Storage.deleteValue(Lib.Look.KEY);
+    if (look instanceof Number) {
+        Application.Storage.setValue(Lib.Look.KEY, look);
+    } else {
+        Application.Storage.deleteValue(Lib.Look.KEY);
+    }
+    if (phone instanceof Number) {
+        Application.Properties.setValue(Lib.Look.KEY, phone);
+    }
+    if (seen instanceof Number) {
+        Application.Storage.setValue(Lib.Look.SEEN, seen);
+    } else {
+        Application.Storage.deleteValue(Lib.Look.SEEN);
+    }
     return true;
 }
 
@@ -219,6 +235,8 @@ function testInscriptionWatchMenu(logger as Logger) as Boolean {
     Test.assertEqualMessage(entries[2][3].size(), Lib.Config.ACCENTS.size(), "every accent offered");
     Test.assertEqualMessage(entries[3][3].size(), Lib.Config.DATA.size(), "every data colour");
     var look = Application.Storage.getValue(Lib.Look.KEY);
+    var phone = Application.Properties.getValue(Lib.Look.KEY);    // a look chosen in the menu moves the phone's Look too: put it back
+    var seen = Application.Storage.getValue(Lib.Look.SEEN);
     var source = Application.Storage.getValue(Lib.Config.SOURCE);
     Lib.WatchMenu.choose(entries[2], 5);
     Test.assertEqualMessage(Lib.WatchMenu.current(entries[2]), 5, "the choice is where the setting stands");
@@ -235,12 +253,22 @@ function testInscriptionWatchMenu(logger as Logger) as Boolean {
     Lib.WatchMenu.choose(bedside, 0);
     Lib.WatchMenu.choose(entries[0], 4);              // the fifth look in the order: low light
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the look chosen as a hold chooses it");
+    Test.assertEqualMessage(Application.Properties.getValue(Lib.Look.KEY), Lib.Look.LOW, "and the phone's setting with it");
+    Test.assertMessage(Lib.Look.LOW.equals(Application.Storage.getValue(Lib.Look.SEEN)), "taken as seen");
     Application.Properties.setValue("Accent", 0);
     Application.Properties.setValue("Reading1", 8);
     if (look instanceof Number) {
         Application.Storage.setValue(Lib.Look.KEY, look);
     } else {
         Application.Storage.deleteValue(Lib.Look.KEY);
+    }
+    if (phone instanceof Number) {
+        Application.Properties.setValue(Lib.Look.KEY, phone);
+    }
+    if (seen instanceof Number) {
+        Application.Storage.setValue(Lib.Look.SEEN, seen);
+    } else {
+        Application.Storage.deleteValue(Lib.Look.SEEN);
     }
     if (source instanceof String) {
         Application.Storage.setValue(Lib.Config.SOURCE, source);

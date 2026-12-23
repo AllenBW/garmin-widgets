@@ -33,6 +33,34 @@ module SignTesting {
         }
         return s;
     }
+
+    // The look as it stands: the one on, the phone's setting and the one
+    // last taken up, all three of which a hold or the menu moves
+    function look() as Array {
+        return [Application.Storage.getValue(Lib.Look.KEY), Application.Properties.getValue(Lib.Look.KEY),
+                Application.Storage.getValue(Lib.Look.SEEN)] as Array;
+    }
+
+    // And put back as it was
+    function putLook(was as Array) as Void {
+        var on = was[0];
+        if (on instanceof Number) {
+            Application.Storage.setValue(Lib.Look.KEY, on);
+        } else {
+            Application.Storage.deleteValue(Lib.Look.KEY);
+        }
+        var phone = was[1];
+        if (phone instanceof Number) {
+            Application.Properties.setValue(Lib.Look.KEY, phone);
+        }
+        var seen = was[2];
+        if (seen instanceof Number) {
+            Application.Storage.setValue(Lib.Look.SEEN, seen);
+        } else {
+            Application.Storage.deleteValue(Lib.Look.SEEN);
+        }
+        Lib.Look.changedAt = null;
+    }
 }
 
 // Every numeral in both rows, both clocks, every weekday, lit and in standby
@@ -82,6 +110,7 @@ function testSignLooksAndSets(logger as Logger) as Boolean {
     view.onLayout(dc);
     view.setFrame(50);
     view.setMoment([10, 37, 3, 15] as Array<Number>, true);
+    var look = SignTesting.look();
     Application.Storage.setValue(Lib.Look.KEY, Lib.Look.LOW);
     for (var m = 0; m < Lib.Look.MODES; m++) {
         Test.assertEqualMessage(Lib.Look.next(), Lib.Look.ORDER[(Lib.Look.ORDER.indexOf(Lib.Look.LOW) + m + 1) % Lib.Look.MODES], "the next look");
@@ -91,8 +120,7 @@ function testSignLooksAndSets(logger as Logger) as Boolean {
         view.onUpdate(dc);
         view.setAwake(true);
     }
-    Application.Storage.deleteValue(Lib.Look.KEY);
-    Lib.Look.changedAt = null;
+    SignTesting.putLook(look);
     for (var s = 0; s < Lib.Neon.SETS.size(); s++) {
         var t = Lib.Neon.tubes(Lib.Look.DAILY, Lib.Neon.FIRST, s);
         view.setColors([Lib.Neon.TUBES[t[0]], Lib.Neon.TUBES[t[1]], Lib.Neon.TUBES[t[2]]] as Array<Number>);
@@ -384,12 +412,12 @@ function testSignLettering(logger as Logger) as Boolean {
     var titles = [] as Array<String>;
     titles.addAll(Lib.Neon.NAMES);
     titles.addAll(SignText.DAYS);
+    var look = SignTesting.look();
     Application.Storage.setValue(Lib.Look.KEY, Lib.Look.YOURS);
     for (var m = 0; m < Lib.Look.MODES; m++) {
         titles.add(Lib.Neon.title(Lib.Look.next()));
     }
-    Application.Storage.deleteValue(Lib.Look.KEY);
-    Lib.Look.changedAt = null;
+    SignTesting.putLook(look);
     for (var i = 0; i < titles.size(); i++) {
         var chars = titles[i].toCharArray();
         for (var j = 0; j < chars.size(); j++) {
@@ -522,15 +550,17 @@ function testWatchMenu(logger as Logger) as Boolean {
     var hours = entries[1];
     var was = Application.Properties.getValue("Hours");
     var source = Application.Storage.getValue(Lib.Neon.SOURCE);
+    var look = SignTesting.look();
     Lib.WatchMenu.choose(hours, Lib.Neon.COBALT);
     Test.assertEqualMessage(Lib.WatchMenu.current(hours), Lib.Neon.COBALT, "the choice is where the setting stands");
     Test.assertEqualMessage(Lib.WatchMenu.label(hours), hours[2][Lib.Neon.COBALT], "and its label shows");
     Test.assertMessage(Lib.Neon.PHONE.equals(Application.Storage.getValue(Lib.Neon.SOURCE)), "a choice on the watch wins over the editor");
     Test.assertEqualMessage(Lib.Neon.chosen()[0], Lib.Neon.COBALT, "and is the tube drawn");
-    var look = Lib.Look.mode();
     Lib.WatchMenu.choose(entries[0], 4);              // the fifth look in the order: low light
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the look chosen as a hold chooses it");
-    Application.Storage.setValue(Lib.Look.KEY, look);
+    Test.assertEqualMessage(Application.Properties.getValue(Lib.Look.KEY), Lib.Look.LOW, "and the phone's setting with it");
+    Test.assertMessage(Lib.Look.LOW.equals(Application.Storage.getValue(Lib.Look.SEEN)), "taken as seen");
+    SignTesting.putLook(look);
     if (was instanceof Number) {
         Application.Properties.setValue("Hours", was as Number);
     }
