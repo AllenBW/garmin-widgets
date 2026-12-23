@@ -91,6 +91,20 @@ function testMoonDrawsEveryPhase(logger as Logger) as Boolean {
     return true;
 }
 
+// The day's sun is the watch's own two complications and nothing else:
+// two entries, each a second of the day or null where the watch has none
+(:test)
+function testSunTimesAreTheWatchsOwn(logger as Logger) as Boolean {
+    var times = Slots.sunTimes();
+    Test.assertEqualMessage(times.size(), 2, "sunrise and sunset");
+    for (var i = 0; i < 2; i++) {
+        var at = times[i];
+        Test.assertMessage(at == null || (at >= 0 && at < 86400), "a second of the day, or none");
+        Test.assertEqualMessage(Slots.sunTime(i), Slots.sunText(at), "the clock time is the same reading's");
+    }
+    return true;
+}
+
 (:test)
 function testWeatherText(logger as Logger) as Boolean {
     Test.assertEqualMessage(WeatherText.describe(Toybox.Weather.CONDITION_CLEAR), "Clear", "clear");

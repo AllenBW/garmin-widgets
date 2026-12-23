@@ -458,12 +458,12 @@ class FieldView extends WatchUi.WatchFace {
         return null;
     }
 
-    // Today's sunrise and sunset (Lib.Sun.today), refreshed each minute
+    // Today's sunrise and sunset (Slots.sunTimes: the watch's own), refreshed each minute
     private function sunTimes() as [Number?, Number?] {
         var minute = System.getClockTime().min;
         if (minute != _sunMinute) {
             _sunMinute = minute;
-            _sunTimes = Lib.Sun.today();
+            _sunTimes = Slots.sunTimes();
             sample();
         }
         return _sunTimes;

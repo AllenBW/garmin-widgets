@@ -141,9 +141,20 @@ module Slots {
         return (cm != null) ? Lib.Fmt.distance(cm) : "--";
     }
 
+    // Today's [sunrise, sunset] in seconds since midnight, from the watch's
+    // own two complications; either is null when the watch has none. Not
+    // Lib.Sun.today(): its fallback works them out from the weather's place,
+    // which a watch gives only to an app with the Positioning permission.
+    // Field asks for none, so that fallback never found a place here, and
+    // a face in use does not start asking where its wearer is for it.
+    function sunTimes() as [Number?, Number?] {
+        return [Lib.Sun.fromComplication(Complications.COMPLICATION_TYPE_SUNRISE),
+                Lib.Sun.fromComplication(Complications.COMPLICATION_TYPE_SUNSET)];
+    }
+
     // Today's sunrise (index 0) or sunset (index 1) as a clock time.
     function sunTime(index as Number) as String {
-        return sunText(Lib.Sun.today()[index]);
+        return sunText(sunTimes()[index]);
     }
 
     // A sunrise or sunset (seconds since midnight) as a clock time, "--" for none

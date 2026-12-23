@@ -54,10 +54,18 @@ PNG_ONLY = [d for d in ALL if d not in NO_PNG]
 MIP = ["fr955", "fr255", "fr255m", "fr255s", "fr255sm", "fenix7", "fenix7s", "fenix7x", "fenix7pro", "fenix7spro",
        "fenix7xpro", "fenix7pronowifi", "fenix7xpronowifi", "fenix8solar47mm", "fenix8solar51mm"]
 
+# No barometer and no thermometer (the SDK's device file: no pressure, temperature or elevation history, and
+# no floors climbed). A face that shows one reading and nothing else, and that reading one of these, is not
+# listed there: it would show "--" for good. A face whose readings can be chosen stays, and starts there on a
+# reading the watch has (a properties file of that watch's own, resources-<watch>/settings)
+NO_AMBIENT = ["vivoactive6"]
+AMBIENT = [d for d in ALL if d not in NO_AMBIENT]
+PNG_AMBIENT = [d for d in PNG_ONLY if d not in NO_AMBIENT]
+
 PER_APP = {"battery": ALL + MIP, "sound": MICROPHONE, "sign": PNG_ONLY, "noir": PNG_ONLY}
 # An app may name its own list in apps/<app>/devices.class: one of the names below on its first line, the
 # reason on the lines after. An app's own choice then lives in its own folder
-CLASSES = {"ALL": ALL, "PNG_ONLY": PNG_ONLY, "MICROPHONE": MICROPHONE}
+CLASSES = {"ALL": ALL, "PNG_ONLY": PNG_ONLY, "MICROPHONE": MICROPHONE, "AMBIENT": AMBIENT, "PNG_AMBIENT": PNG_AMBIENT}
 
 
 def products(app):
