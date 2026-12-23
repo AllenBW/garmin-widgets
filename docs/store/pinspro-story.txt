@@ -68,10 +68,10 @@
     Low light: warm and dim, for a dark room
 5-day
     It moves the way the texture would
-    a hold for the next colouring; a minute turns the numeral over
+    the pins go in and out for a new minute, and for the next colouring
     Steel, as it comes
-    a hold: the pins take the next colouring by height
-    a minute: the new numeral's pins come out
+    a hold: every pin sinks and comes up new
+    a minute: the old pins sink, the new ones rise
     always-on: the time's brightest points
 6-small
     And the rest
@@ -79,7 +79,7 @@
     The day and the date on top; the sun as the time until it rises or sets
     Your steps as the distance walked, if you like
     Press and hold a reading to open it
-    A minute: the new numeral's pins come out
+    A minute: the old pins sink, the new ones rise
     A dim always-on with the time alone; no ads, and nothing leaves your watch
 hero
     Pins Pro
@@ -91,6 +91,6 @@ hero
 strip
     1-key 5-day 2-yours 4-looks 3-slots
 settings
-    Look; Colouring; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
+    Look; Colouring; Pins sink and rise; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
 pictures
-    c4b6ee2fd8edba38
+    5add58ec3e6464ce

@@ -35,10 +35,10 @@
     Low light: warm and dim, for a dark room
 5-day
     It moves the way the texture would
-    a hold for the next colouring; a minute turns the numeral over
+    as you raise your wrist, and at a hold for the next colouring
     Crimson, as it comes
-    a hold: the next dye, thread by thread
-    a minute: the new numeral's threads rise
+    a hold: the next dye, fold by fold
+    raise your wrist: a slow breeze
     always-on: the time's brightest points
 6-small
     And the rest
@@ -58,6 +58,6 @@ hero
 strip
     1-key 5-day 2-yours 4-looks 6-small
 settings
-    Look; Colouring
+    Look; Colouring; Motion on a wrist raise
 pictures
-    b4f0fe9b3571107e
+    100cbc23cad7e13b

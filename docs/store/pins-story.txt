@@ -35,16 +35,16 @@
     Low light: warm and dim, for a dark room
 5-day
     It moves the way the texture would
-    a hold for the next colouring; a minute turns the numeral over
+    the pins go in and out for a new minute, and for the next colouring
     Steel, as it comes
-    a hold: the pins take the next colouring by height
-    a minute: the new numeral's pins come out
+    a hold: every pin sinks and comes up new
+    a minute: the old pins sink, the new ones rise
     always-on: the time's brightest points
 6-small
     And the rest
     Nothing is drawn on top: the numerals are the texture itself
     A hold moves on through the colourings, then the looks
-    A minute: the new numeral's pins come out
+    A minute: the old pins sink, the new ones rise
     On a 12-hour watch an hour below ten stands alone
     A dim always-on that shifts each minute
     Free, with no ads, and it asks for no permissions at all
@@ -58,6 +58,6 @@ hero
 strip
     1-key 5-day 2-yours 4-looks 6-small
 settings
-    Look; Colouring
+    Look; Colouring; Pins sink and rise
 pictures
-    902a21842bcc11fe
+    7c833cb98dd8bf8e
