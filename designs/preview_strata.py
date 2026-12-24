@@ -67,9 +67,9 @@ C = dict(
 )
 
 SAMPLES = {
-    "day": dict(time="14:38", rise=False, sun="19:22", date="FRI OCT 30", celsius=7.8,
+    "day": dict(time="14:38", rise=False, sun="4h44", date="FRI OCT 30", celsius=7.8,
                 hr="72", miles="3.4", unit="mi", pebbles=13, alarms=1, phase=0.62, day=True),
-    "night": dict(time="21:05", rise=True, sun="07:12", date="FRI OCT 30", celsius=-2.2,
+    "night": dict(time="21:05", rise=True, sun="10h07", date="FRI OCT 30", celsius=-2.2,
                   hr="58", miles="0.4", unit="mi", pebbles=1, alarms=0, phase=0.12, day=False),
 }
 

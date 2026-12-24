@@ -45,6 +45,21 @@ function testSunNext(logger as Logger) as Boolean {
     return true;
 }
 
+// The sun as a face shows it, how long until it: hours and minutes, minutes
+// alone under an hour, across midnight too, and never none at all
+(:test)
+function testSunLeft(logger as Logger) as Boolean {
+    var set = 19 * 3600 + 22 * 60;
+    Test.assertEqualMessage(Lib.Sun.left(set, 14 * 3600 + 38 * 60), "4h44", "a sunset this evening");
+    Test.assertEqualMessage(Lib.Sun.left(set, 18 * 3600 + 17 * 60), "1h05", "its minutes two digits");
+    Test.assertEqualMessage(Lib.Sun.left(set, 18 * 3600 + 22 * 60), "1h00", "an hour");
+    Test.assertEqualMessage(Lib.Sun.left(set, 18 * 3600 + 23 * 60), "59m", "less");
+    Test.assertEqualMessage(Lib.Sun.left(set, set - 60), "1m", "the last minute");
+    Test.assertEqualMessage(Lib.Sun.left(set, set - 1), "1m", "a part of a minute");
+    Test.assertEqualMessage(Lib.Sun.left(7 * 3600 + 12 * 60, 21 * 3600 + 5 * 60), "10h07", "tomorrow's sunrise");
+    return true;
+}
+
 // Every new and full moon of 2026, as the US Naval Observatory's almanac has
 // them (aa.usno.navy.mil/api/moon/phases/year?year=2026, UTC to the minute),
 // the four eclipses among them (the annular of 17 February, the total lunar

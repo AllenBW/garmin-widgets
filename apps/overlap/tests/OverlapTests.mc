@@ -194,3 +194,65 @@ function testOverlapWatchMenu(logger as Logger) as Boolean {
     }
     return true;
 }
+
+// A count to the sun of ten hours and more never sends the temperature away:
+// it gives up its minutes first, for the whole hour
+(:test)
+function testOverlapLongCount(logger as Logger) as Boolean {
+    Application.Storage.deleteValue(Lib.Look.KEY);
+    Application.Storage.deleteValue(Lib.Look.SEEN);
+    Application.Properties.setValue(Lib.Look.KEY, Lib.Look.YOURS);
+    var settings = System.getDeviceSettings();
+    var w = settings.screenWidth;
+    var h = settings.screenHeight;
+    var dc = (Graphics.createBufferedBitmap({:width => w, :height => h}).get() as Graphics.BufferedBitmap).getDc();
+    var view = new OverlapView();
+    view.onLayout(dc);
+    // the room is what the minutes leave: the wide ones ("04", "24", "42" to "49") leave least
+    var minutes = ["38", "04", "24", "42", "44", "46", "48", "49"] as Array<String>;
+    var counts = ["4h44", "10h00", "20h48"] as Array<String>;
+    for (var m = 0; m < minutes.size(); m++) {
+        for (var i = 0; i < counts.size(); i++) {
+            view.setState("14", minutes[m], [[counts[i], "", 0.62, null, -1], ["46°", "", 0.55, null, 0]] as Array<Lib.Slots.Reading>, 0, false, false);
+            view.onUpdate(dc);
+            var second = false;
+            for (var x = 0.2; x < 0.6; x += 0.02) {
+                var slot = view.slotAt((w * x).toNumber(), (h * 0.855).toNumber());
+                second = second || (slot != null && slot == 2);
+            }
+            Test.assertMessage(second, "the temperature beside " + counts[i] + " at :" + minutes[m]);
+        }
+    }
+    return true;
+}
+
+// The count keeps its form from one minute to the next, whatever the minutes'
+// width; and it isn't cut to its hours for a reading that has no room even so
+(:test)
+function testOverlapCountKeepsItsForm(logger as Logger) as Boolean {
+    Application.Storage.deleteValue(Lib.Look.KEY);
+    Application.Storage.deleteValue(Lib.Look.SEEN);
+    Application.Properties.setValue(Lib.Look.KEY, Lib.Look.YOURS);
+    var settings = System.getDeviceSettings();
+    var w = settings.screenWidth;
+    var h = settings.screenHeight;
+    var dc = (Graphics.createBufferedBitmap({:width => w, :height => h}).get() as Graphics.BufferedBitmap).getDc();
+    var view = new OverlapView();
+    view.onLayout(dc);
+    var minutes = ["11", "38", "04", "24", "42", "44", "57", "00"] as Array<String>;
+    var beside = ["9°", "46°", "102°", "11240", "111111111"] as Array<String>;
+    for (var i = 0; i < beside.size(); i++) {
+        var first = null as String?;
+        for (var m = 0; m < minutes.size(); m++) {
+            view.setState("14", minutes[m], [["12h38", "", 0.62, null, -1], [beside[i], "", 0.55, null, 0]] as Array<Lib.Slots.Reading>, 0, false, false);
+            view.onUpdate(dc);
+            var now = view.firstReading();
+            Test.assertMessage(now.equals("12h38") || now.equals("12h"), "the count, whole or its hours: " + now);
+            Test.assertMessage(first == null || now.equals(first), beside[i] + ": " + now + " at :" + minutes[m] + ", " + first + " before it");
+            first = now;
+        }
+        logger.debug(beside[i] + ": " + first);
+    }
+    Test.assertEqualMessage(view.firstReading(), "12h38", "whole where the reading beside it has no room either way");
+    return true;
+}

@@ -90,4 +90,4 @@ strip
 settings
     Look; The hours; The minutes; The date and two readings; Reading, right, top; Reading, right, second; Reading, right, third; Reading, right, bottom; Reading, rim at nine; Reading, rim at six; Steps shown as; Lighting
 pictures
-    7da7158fcfcb15a8
+    7f59d2474b3717ee

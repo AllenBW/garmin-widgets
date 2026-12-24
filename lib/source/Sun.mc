@@ -71,6 +71,14 @@ module Lib {
             return (left <= 0) ? left + 86400 : left;
         }
 
+        // How long from `now` to the next time of day `at`, as a face shows a
+        // sunrise or a sunset: "4h44", or "45m" under an hour, a part of a
+        // minute counted as one; never the time it happens
+        function left(at as Number, now as Number) as String {
+            var minutes = (until(at, now) + 59) / 60;
+            return (minutes < 60) ? minutes + "m" : (minutes / 60) + "h" + (minutes % 60).format("%02d");
+        }
+
         // Where a time of day sits on a 24-hour dial with noon at the top and
         // midnight at the bottom: degrees clockwise from 12 o'clock.
         function dialDegrees(secondsSinceMidnight as Number) as Float {

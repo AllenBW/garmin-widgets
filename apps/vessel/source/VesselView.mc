@@ -453,7 +453,7 @@ class VesselView extends WatchUi.WatchFace {
             Lib.Slots.HEART => ["72", "", 0.32, null, 0], Lib.Slots.STEPS => Lib.Slots.sampleSteps("8412", 0.84),
             Lib.Slots.BATTERY => ["81", "%", 0.81, null, 0], Lib.Slots.BODY => ["64", "", 0.64, null, 0],
             Lib.Slots.STRESS => ["28", "", 0.28, null, 0], Lib.Slots.TEMPERATURE => ["46°", "", 0.55, null, 0],
-            Lib.Slots.SUN => ["19:22", "", 0.62, null, -1], Lib.Slots.PRESSURE => ["1013", "HPA", null, null, 1],
+            Lib.Slots.SUN => ["4h44", "", 0.62, null, -1], Lib.Slots.PRESSURE => ["1013", "HPA", null, null, 1],
             Lib.Slots.OTHER => ["112", "", 0.45, "GLU", 0]
         } as Dictionary<Number, Lib.Slots.Reading>;
         var readings = [] as Array<Lib.Slots.Reading>;
@@ -694,7 +694,7 @@ class VesselView extends WatchUi.WatchFace {
 
     // The third reading in spaced capitals with its word: "81% BATTERY",
     // "72 BPM", another app's label before its value; the sun alone has an
-    // icon, a small rising or setting sun before the time ("19:22"), never
+    // icon, a small rising or setting sun before the count ("4h44"), never
     // the word (the owner, 2026-11-29)
     private function drawFoot(dc as Dc, cx as Float, y as Float, reading as Lib.Slots.Reading, kind as Number,
                               color as Number) as Void {

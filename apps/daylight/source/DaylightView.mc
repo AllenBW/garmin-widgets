@@ -516,12 +516,13 @@ class DaylightView extends WatchUi.WatchFace {
         Lib.Arcs.drawClockwise(dc, cx, cy, r, Lib.Sun.dialDegrees(from), (to - from) * 360.0 / 86400.0, width);
     }
 
-    // "(rising sun) 6:52   (setting sun) 17:41": Lib.Icons.sun beside each
-    // time, the rising one in the day's colour and the setting one in the
+    // "(rising sun) 16h35   (setting sun) 4h44": Lib.Icons.sun beside how long
+    // until each, the rising one in the day's colour and the setting one in the
     // golden hour's, the row centred on cx
     private function drawSunTimes(dc as Dc, cx as Number, y as Number, w as Number, font as FontType,
                                   textColor as ColorType, riseColor as ColorType, setColor as ColorType) as Void {
-        var rise = _rise;
+        var now = nowSeconds();
+        var rise = DaylightText.nextRise(now, _rise, _tomorrowRise, _dayStart);
         var set = _set;
         if (rise == null && set == null) {
             return;
@@ -529,8 +530,8 @@ class DaylightView extends WatchUi.WatchFace {
         var s = dc.getHeight() * SUN_TIMES * _timesGrow;   // grown with the times
         var gap = (w * 0.015).toNumber();
         var between = (w * 0.06).toNumber();
-        var riseText = (rise != null) ? Lib.Fmt.clock(rise) : "--";
-        var setText = (set != null) ? Lib.Fmt.clock(set) : "--";
+        var riseText = (rise != null) ? Lib.Sun.left(rise, now) : "--";
+        var setText = (set != null) ? Lib.Sun.left(set, now) : "--";
         var riseW = sunWidth(s) + gap + dc.getTextWidthInPixels(riseText, font);
         var setW = sunWidth(s) + gap + dc.getTextWidthInPixels(setText, font);
         var x = cx - (riseW + between + setW) / 2;
@@ -633,7 +634,7 @@ class DaylightView extends WatchUi.WatchFace {
         if (next != null) {
             var s = dc.getFontHeight(Graphics.FONT_XTINY) * SUN_STANDBY;
             var gap = (w * 0.015).toNumber();
-            var text = Lib.Fmt.clock(next[1]);
+            var text = Lib.Sun.left(next[1], nowSecs);
             var x = cx - (sunWidth(s) + gap + dc.getTextWidthInPixels(text, Graphics.FONT_XTINY)) / 2;
             var y = (h * 0.62).toNumber() + off[1];
             drawSunTime(dc, x, y, next[0], text, s, gap, Graphics.FONT_XTINY, faint, faint);

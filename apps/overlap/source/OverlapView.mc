@@ -131,6 +131,7 @@ class OverlapView extends WatchUi.WatchFace {
     private var _minutesEm as Float = 0.0;
     private var _hoursFont as FontType = Graphics.FONT_NUMBER_HOT;
     private var _minutesFont as FontType = Graphics.FONT_NUMBER_HOT;
+    private var _widest as Float = 0.0;          // the ink of the widest minutes in it (widestMinutes); 0: not measured
     // Words are sized for the wrist (Lib.Fmt.wordFont: larger on a smaller
     // screen, and for a wearer who asked for larger text), and a line that
     // runs out of room steps down to the fēnix 8's pixels (wordFloor), then
@@ -296,6 +297,7 @@ class OverlapView extends WatchUi.WatchFace {
         _minutesEm = Lib.Ink.em(face, _w * MINUTES_DIGITS);
         _hoursFont = Lib.Ink.font(face, _hoursEm, Graphics.FONT_NUMBER_HOT);
         _minutesFont = Lib.Ink.font(face, _minutesEm, Graphics.FONT_NUMBER_HOT);
+        _widest = 0.0;
         var g = Lib.Size.grow(_w);
         var date = _big ? BIG_DATE_EM : DATE_EM;
         var fonts = [] as Array<FontType>;
@@ -496,7 +498,7 @@ class OverlapView extends WatchUi.WatchFace {
             Lib.Slots.HEART => ["72", "", 0.32, null, 0], Lib.Slots.STEPS => Lib.Slots.sampleSteps("8412", 0.84),
             Lib.Slots.BATTERY => ["81", "%", 0.81, null, 0], Lib.Slots.BODY => ["64", "", 0.64, null, 0],
             Lib.Slots.STRESS => ["28", "", 0.28, null, 0], Lib.Slots.TEMPERATURE => ["46°", "", 0.55, null, 0],
-            Lib.Slots.SUN => ["19:22", "", 0.62, null, -1], Lib.Slots.PRESSURE => ["1013", "HPA", null, null, 1],
+            Lib.Slots.SUN => ["4h44", "", 0.62, null, -1], Lib.Slots.PRESSURE => ["1013", "HPA", null, null, 1],
             Lib.Slots.OTHER => ["112", "", 0.45, "GLU", 0]
         } as Dictionary<Number, Lib.Slots.Reading>;
         var readings = [] as Array<Lib.Slots.Reading>;
@@ -694,26 +696,18 @@ class OverlapView extends WatchUi.WatchFace {
     // _fits that fits (worked out when the readings change), else the last
     // (the first alone at the size it had before, as it always was). Never
     // without their icons (or another app's label): they are a reading's
-    // only cue.
+    // only cue. A count to the sun of ten hours and more gives up its
+    // minutes ("10h") before the reading beside it goes (shorten).
     private function drawReadings(dc as Dc, x as Float, y as Float, cap as Float, dim as Float) as Void {
         var w = _w;
         var all = (_readings.size() < SLOTS) ? _readings.size() : SLOTS;
         all = (_big && all > 1) ? 1 : all;
         var rows = _fits;
         if (_refit) {
-            _fit = rows.size() - 1;
-            for (var fit = 0; fit < rows.size() - 1; fit++) {
-                var f = rows[fit];
-                var count = (f[0] == 1) ? all : ((all > 0) ? 1 : 0);
-                var total = 0.0;
-                for (var n = 0; n < count; n++) {
-                    total += readingWidth(dc, _readings[n], f[1] == 1, f[2]) + ((n > 0) ? w * READING_GAP : 0);
-                }
-                if (total <= cap - x) {
-                    _fit = fit;
-                    break;
-                }
+            if (all > 1) {
+                shorten(dc, x, all);
             }
+            _fit = fitRow(dc, cap - x, all);
         }
         var f = rows[_fit];
         var units = f[1] == 1;
@@ -726,9 +720,86 @@ class OverlapView extends WatchUi.WatchFace {
         }
     }
 
+    // The first of _fits whose row is no wider than `room`, else the last
+    private function fitRow(dc as Dc, room as Float, all as Number) as Number {
+        var rows = _fits;
+        for (var fit = 0; fit < rows.size() - 1; fit++) {
+            var f = rows[fit];
+            var count = (f[0] == 1) ? all : ((all > 0) ? 1 : 0);
+            var total = 0.0;
+            for (var n = 0; n < count; n++) {
+                total += readingWidth(dc, _readings[n], f[1] == 1, f[2]) + ((n > 0) ? _w * READING_GAP : 0);
+            }
+            if (total <= room) {
+                return fit;
+            }
+        }
+        return rows.size() - 1;
+    }
+
+    // A count of ten hours and more to its hours, where the reading beside
+    // it keeps its place only then; left whole where that goes either way.
+    // Asked of the widest minutes, not of the ones on the dial, so the
+    // count keeps its form from one minute to the next.
+    private function shorten(dc as Dc, x as Float, all as Number) as Void {
+        var whole = _readings;
+        var hours = [] as Array<Lib.Slots.Reading>;
+        var any = false;
+        for (var n = 0; n < whole.size(); n++) {
+            var r = whole[n];
+            var long = longCount(r[0]);
+            hours.add(long ? [r[0].substring(0, 3), r[1], r[2], r[3], r[4]] as Lib.Slots.Reading : r);
+            any = any || long;
+        }
+        if (!any) {
+            return;
+        }
+        var w = _w;
+        var right = w * READING_RIGHT;
+        var clear = w * MINUTES_RIGHT - widestMinutes(dc) - w * READING_CLEAR;
+        var room = ((clear < right) ? clear : right) - x;
+        if (_fits[fitRow(dc, room, all)][0] == 1) {
+            return;
+        }
+        _readings = hours;
+        if (_fits[fitRow(dc, room, all)][0] != 1) {
+            _readings = whole;
+        }
+    }
+
+    // The ink of the widest minutes, "00" to "59", measured once for their font
+    private function widestMinutes(dc as Dc) as Float {
+        if (_widest > 0.0) {
+            return _widest;
+        }
+        var tens = 0.0;
+        var ones = 0.0;
+        for (var d = 0; d < 10; d++) {
+            var s = d.toString();
+            var advance = dc.getTextWidthInPixels(s, _minutesFont);
+            var a = advance - Lib.Ink.left(_face, s, _minutesEm);
+            var b = advance - Lib.Ink.right(_face, s, _minutesEm);
+            tens = (d < 6 && a > tens) ? a : tens;
+            ones = (b > ones) ? b : ones;
+        }
+        _widest = tens + ones;
+        return _widest;
+    }
+
+    // The first reading as it stands on the dial (the tests')
+    function firstReading() as String {
+        return (_readings.size() > 0) ? _readings[0][0] : "";
+    }
+
+    // "10h07" (Lib.Sun.left)
+    private function longCount(text as String) as Boolean {
+        return text.length() == 5 && "h".equals(text.substring(2, 3));
+    }
+
+    // A long count is measured at its widest: the row stays as it is through the hour
     private function readingWidth(dc as Dc, reading as Lib.Slots.Reading, units as Boolean, v as Number) as Float {
         var w = _w;
-        var width = dc.getTextWidthInPixels(reading[0], _valueFonts[v]).toFloat();
+        var width = dc.getTextWidthInPixels(longCount(reading[0]) ? "00h00" : reading[0], _valueFonts[v]).toFloat();
         if (units && !reading[1].equals("")) {
             width += dc.getTextWidthInPixels(reading[1], _unitFonts[v]) + 1;
         }

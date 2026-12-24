@@ -6,7 +6,7 @@ rings
     2 Heart rate
     3 The date, and alarms set
     4 The time: hold for another look
-    5 The next sunset or sunrise
+    5 Time until sunset or sunrise
     6 The temperature outside
     7 Body Battery, the inner ring
     8 Floors climbed, the middle ring

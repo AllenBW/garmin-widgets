@@ -301,7 +301,7 @@ class HorizonView extends WatchUi.WatchFace {
         drawDetails(dc, cx, (h * 0.715).toNumber(), w, o);
     }
 
-    // "61°   ▼ 17:41   ◆ 16:00", centred, with the glyphs drawn
+    // "61°   ▼ 1h33   ◆ 16:00", centred, with the glyphs drawn
     private function drawDetails(dc as Dc, cx as Number, y as Number, w as Number, o as HorizonOutlook) as Void {
         var font = _smallFont;
         var c = _c;
@@ -310,7 +310,7 @@ class HorizonView extends WatchUi.WatchFace {
         var between = (w * 0.05).toNumber();
         var sun = o.sunSecs;
         var cal = o.calendarSecs;
-        var sunText = (sun != null) ? Lib.Fmt.clock(sun) : "";
+        var sunText = (sun != null) ? Lib.Sun.left(sun, nowSeconds()) : "";
         var calText = (cal != null) ? Lib.Fmt.clock(cal) : "";
 
         var total = 0;
@@ -397,7 +397,7 @@ class HorizonView extends WatchUi.WatchFace {
         var sun = o.sunSecs;
         if (sun != null) {
             dc.setColor(faint, Graphics.COLOR_TRANSPARENT);
-            var text = Lib.Fmt.clock(sun);
+            var text = Lib.Sun.left(sun, nowSecs);
             var tri = (w * 0.02).toNumber();
             var gap = (w * 0.015).toNumber();
             var x = cx - (tri + gap + dc.getTextWidthInPixels(text, Graphics.FONT_XTINY)) / 2;

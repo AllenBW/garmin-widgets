@@ -5,7 +5,7 @@ vessel
     1 The date: hold it for your calendar
     2 The hours, filled to the temperature
     3 The minutes, filled to your heart rate
-    4 Next sunrise or sunset
+    4 Time until sunrise or sunset
     5 A bell while an alarm is set
     6 Temperature: today's low to high
     7 Heart rate: resting to your max

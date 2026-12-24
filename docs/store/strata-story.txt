@@ -2,7 +2,7 @@ strata
 1-key
     The day's readings, set into the earth
     The layers part round each one, the time cut out of them. Free, with no ads.
-    1 The next sunset, and when
+    1 The time left until sunset
     2 The date
     3 The time, cut out of the layers
     4 Four readings you choose

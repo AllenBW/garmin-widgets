@@ -370,8 +370,8 @@ class StrataView extends WatchUi.WatchFace {
         // always-on's sun line at the plain share: the sun's own last font where that is its size
         _aodSunFont = (sunSizes[2] == (h * (SUN_EM * EM_HEIGHT)).toNumber()) ? sun[2]
                     : Lib.Fmt.standbyFont("RobotoCondensedBold", h, SUN_EM * EM_HEIGHT, Graphics.FONT_TINY);
-        // the sun's time is four digits, each as wide as the next: fitted once
-        _sunShown = _grown ? Lib.Fmt.fitFont(dc, "00:00", sun, (w * SUN_ROOM).toNumber()) : sun[0];
+        // the sun's count at its widest, every digit as wide as the next: fitted once
+        _sunShown = _grown ? Lib.Fmt.fitFont(dc, "00h00", sun, (w * SUN_ROOM).toNumber()) : sun[0];
         _dateText = null;
         _moonText = null;
         _measured = false;
@@ -401,6 +401,17 @@ class StrataView extends WatchUi.WatchFace {
         return [grown, floor, plain] as Array<FontType>;
     }
 
+    (:live)
+    private function nowSeconds() as Number {
+        var clock = System.getClockTime();
+        return clock.hour * 3600 + clock.min * 60;
+    }
+
+    (:sample)
+    private function nowSeconds() as Number {
+        return 14 * 3600 + 38 * 60;
+    }
+
     // The once-a-minute readings
     function refresh() as Void {
         var clock = System.getClockTime();
@@ -408,7 +419,7 @@ class StrataView extends WatchUi.WatchFace {
             return;
         }
         _minute = clock.min;
-        _time = Lib.Fmt.clock24(clock.hour * 3600 + clock.min * 60);
+        _time = Lib.Fmt.clock24(nowSeconds());
         _sun = Lib.Sun.next(Lib.Sun.today());
         _date = Lib.Daily.date();
         _celsius = Lib.Daily.temperatureCelsius();
@@ -436,7 +447,6 @@ class StrataView extends WatchUi.WatchFace {
 
     (:sample)
     private function sample() as Void {
-        _time = "14:38";
         _sun = [false, 19 * 3600 + 22 * 60] as [Boolean, Number];
         _date = "FRI OCT 30";
         _celsius = 7.8;
@@ -571,11 +581,11 @@ class StrataView extends WatchUi.WatchFace {
         var sunY = (h * SUN_Y).toNumber();
         var sun = _sun;
         if (sun != null) {
-            drawSunLine(dc, cx, sunY, w, sun[0], Lib.Fmt.clock24(sun[1]), sun[0] ? SUNRISE : SUNSET, _cream, _alarms);
+            drawSunLine(dc, cx, sunY, w, sun[0], Lib.Sun.left(sun[1], nowSeconds()), sun[0] ? SUNRISE : SUNSET, _cream, _alarms);
             var type = sun[0] ? Complications.COMPLICATION_TYPE_SUNRISE : Complications.COMPLICATION_TYPE_SUNSET;
             targets.add([type as Number, cx, sunY, (w * 0.15).toNumber(), (h * 0.04).toNumber()]);
         } else {
-            drawSunLine(dc, cx, sunY, w, false, "--:--", GRAY, GRAY, _alarms);
+            drawSunLine(dc, cx, sunY, w, false, "--", GRAY, GRAY, _alarms);
         }
 
         // The date
@@ -1130,7 +1140,7 @@ class StrataView extends WatchUi.WatchFace {
         drawOutline(dc, cx, (h * TIME_Y).toNumber() + off[1], _timeFont, _time, AOD_TIME, 1);
         var sun = _sun;
         if (sun != null) {
-            sunLine(dc, _aodSunFont, cx, (h * SUN_Y).toNumber() + off[1], w, sun[0], Lib.Fmt.clock24(sun[1]), AOD_SUN, AOD_SUN, 0);
+            sunLine(dc, _aodSunFont, cx, (h * SUN_Y).toNumber() + off[1], w, sun[0], Lib.Sun.left(sun[1], nowSeconds()), AOD_SUN, AOD_SUN, 0);
         }
         dc.setColor(AOD_DATE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * DATE_Y).toNumber() + off[1], _aodDateFont, _date, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);

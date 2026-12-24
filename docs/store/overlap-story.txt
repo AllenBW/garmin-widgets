@@ -4,7 +4,7 @@ overlap
     A poster for your wrist. Free, with no ads.
     1 The hours, huge and quiet
     2 The date: hold it for the calendar
-    3 Reading 1: next sunrise or sunset
+    3 Reading 1: time to sunrise or sunset
     4 Cropped by the edge of the screen
     5 Cut away round the minutes
     6 The minutes, in your accent
@@ -14,7 +14,7 @@ overlap
     The hours as the backdrop, the minutes as the subject
     23:52: cropped by the edge of the screen
     14:38: the hours cut away round the minutes
-    09:41: always two digits
+    09:05: always two digits
     Always-on: the time in thin outlines, the date kept
 3-yours
     Yours to set

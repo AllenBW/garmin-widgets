@@ -11,7 +11,7 @@ inscription
     7 A bell while an alarm is set
     8 Pressure, with its trend
     9 The minutes, in your accent
-    10 The sun, rising or setting next
+    10 Time until sunrise or sunset
 2-day
     Your day round the rim
     The legend follows your day

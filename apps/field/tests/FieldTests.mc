@@ -100,7 +100,8 @@ function testSunTimesAreTheWatchsOwn(logger as Logger) as Boolean {
     for (var i = 0; i < 2; i++) {
         var at = times[i];
         Test.assertMessage(at == null || (at >= 0 && at < 86400), "a second of the day, or none");
-        Test.assertEqualMessage(Slots.sunTime(i), Slots.sunText(at), "the clock time is the same reading's");
+        var clock = System.getClockTime();
+        Test.assertEqualMessage(Slots.sunTime(i), Slots.sunText(at, clock.hour * 3600 + clock.min * 60), "the count is to the same reading");
     }
     return true;
 }

@@ -68,6 +68,7 @@ class FieldView extends WatchUi.WatchFace {
     // height; the footer's beside the time (XTINY), about the digits'. Each
     // is centred on its text's line, where the caps' and digits' middles are
     private const SUN_SIZE = 0.036;
+    private const SUN_COUNT = 0.225;     // the most a count to the sun may take of the width, a slot being 0.26 from the next
     private const FOOTER_SUN_SIZE = 0.048;
 
     // Signals
@@ -344,7 +345,14 @@ class FieldView extends WatchUi.WatchFace {
                 dc.drawText(x, labelY, labelFont, Slots.label(kind), center);
             }
             dc.setColor(Slots.color(kind), Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, valueY, Graphics.FONT_SMALL, slotValue(i, kind), center);
+            var value = slotValue(i, kind);
+            var font = Graphics.FONT_SMALL;
+            if (sun != 0 && value.length() > 4) {
+                // ten hours and more ("10h07") is wider than its column: a size that isn't
+                font = Lib.Fmt.fitFont(dc, "00h00", [font, Graphics.FONT_TINY, Graphics.FONT_XTINY] as Array<FontType>,
+                                       (w * SUN_COUNT).toNumber());
+            }
+            dc.drawText(x, valueY, font, value, center);
             boxes.add([x, (labelY + valueY) / 2, (w * 0.13).toNumber(), (h * 0.10).toNumber()]);
         }
         _slotBoxes = boxes;
@@ -685,9 +693,9 @@ class FieldView extends WatchUi.WatchFace {
         return weather;
     }
 
-    // The next sun event only (a rising sun and "6:52" before sunrise, a
-    // setting one and "17:41" during the day), with the moon's phase beside
-    // it while the sun is down. Centred on cx.
+    // The next sun event only, counted down (a rising sun and "5h12" before
+    // sunrise, a setting one and "4h44" during the day), with the moon's
+    // phase beside it while the sun is down. Centred on cx.
     private function drawSunFooter(dc as Dc, cx as Number, y as Number, w as Number,
                                    textColor as ColorType, riseColor as ColorType, setColor as ColorType) as Void {
         var next = nextSun();
@@ -696,7 +704,7 @@ class FieldView extends WatchUi.WatchFace {
         }
         var night = next[0];
         var font = Graphics.FONT_XTINY;
-        var text = Lib.Fmt.clock(next[1]);
+        var text = Lib.Sun.left(next[1], nowSeconds());
         var s = w * FOOTER_SUN_SIZE;
         var gap = (w * 0.018).toNumber();
         var moonR = (w * 0.022).toNumber();
@@ -774,7 +782,7 @@ class FieldView extends WatchUi.WatchFace {
         var next = nextSun();
         if (next != null) {
             var font = Graphics.FONT_XTINY;
-            var text = Lib.Fmt.clock(next[1]);
+            var text = Lib.Sun.left(next[1], nowSeconds());
             var s = w * FOOTER_SUN_SIZE;
             var gap = (w * 0.018).toNumber();
             var x = cx - (sunWidth(s) + gap + dc.getTextWidthInPixels(text, font)) / 2;
@@ -784,15 +792,8 @@ class FieldView extends WatchUi.WatchFace {
 
     // ---------------------------------------------------------------- shared
 
-    (:live)
     private function timeString() as String {
-        var clock = System.getClockTime();
-        return Lib.Fmt.clock(clock.hour * 3600 + clock.min * 60);
-    }
-
-    (:sample)
-    private function timeString() as String {
-        return Lib.Fmt.clock(14 * 3600 + 38 * 60);
+        return Lib.Fmt.clock(nowSeconds());
     }
 
     // The time of day, the date, a slot's value and the next sun event are
@@ -834,7 +835,7 @@ class FieldView extends WatchUi.WatchFace {
         var text = _slotText[i];
         if (text == null) {
             // a sunrise or sunset from the minute's times the dial keeps (sunTimes)
-            text = (sun != 0) ? Slots.sunText(sunTimes()[(sun > 0) ? 0 : 1]) : Slots.value(kind);
+            text = (sun != 0) ? Slots.sunText(sunTimes()[(sun > 0) ? 0 : 1], nowSeconds()) : Slots.value(kind);
             _slotText[i] = text;
             reads++;
         }
@@ -872,8 +873,8 @@ class FieldView extends WatchUi.WatchFace {
             case Slots.FLOORS:       return "8";
             case Slots.DISTANCE:     return "3.4 mi";
             case Slots.STRESS:       return "28";
-            case Slots.SUNRISE:      return Lib.Fmt.clock(7 * 3600 + 12 * 60);
-            case Slots.SUNSET:       return Lib.Fmt.clock(19 * 3600 + 22 * 60);
+            case Slots.SUNRISE:      return Lib.Sun.left(7 * 3600 + 12 * 60, nowSeconds());
+            case Slots.SUNSET:       return Lib.Sun.left(19 * 3600 + 22 * 60, nowSeconds());
             case Slots.CALENDAR:     return "15:30";
             case Slots.RECOVERY:     return "14h";
             case Slots.SLEEP:        return "82";

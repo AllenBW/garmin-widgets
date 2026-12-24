@@ -432,12 +432,12 @@ class RingsView extends WatchUi.WatchFace {
         var sun = _sun;
         dc.setColor(_white, Graphics.COLOR_TRANSPARENT);
         if (sun != null) {
-            dc.drawText(valueX, rows[4], _rowFont, Lib.Fmt.clock24(sun[1]), right);
+            dc.drawText(valueX, rows[4], _rowFont, Lib.Sun.left(sun[1], clockSeconds()), right);
             drawSunIcon(dc, iconX, rows[4], icon, sun[0]);
             var type = sun[0] ? Complications.COMPLICATION_TYPE_SUNRISE : Complications.COMPLICATION_TYPE_SUNSET;
             targets.add([type as Number, valueX - (w * 0.06).toNumber(), rows[4], (w * 0.14).toNumber(), (h * 0.035).toNumber()]);
         } else {
-            dc.drawText(valueX, rows[4], _rowFont, "--:--", right);
+            dc.drawText(valueX, rows[4], _rowFont, "--", right);
         }
 
         dc.setColor(_white, Graphics.COLOR_TRANSPARENT);
@@ -639,7 +639,7 @@ class RingsView extends WatchUi.WatchFace {
         dc.drawText(valueX, (h * ROWS[2]).toNumber() + off[1], Graphics.FONT_XTINY, _date, right);
         var sun = _sun;
         if (sun != null) {
-            dc.drawText(valueX, (h * ROWS[4]).toNumber() + off[1], Graphics.FONT_XTINY, Lib.Fmt.clock24(sun[1]), right);
+            dc.drawText(valueX, (h * ROWS[4]).toNumber() + off[1], Graphics.FONT_XTINY, Lib.Sun.left(sun[1], clockSeconds()), right);
         }
         _targets = [] as Array<Array<Number>>;
     }

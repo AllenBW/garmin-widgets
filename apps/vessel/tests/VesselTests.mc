@@ -469,3 +469,13 @@ function testInkWordFonts(logger as Logger) as Boolean {
     Test.assertMessage(heldFloor <= held, "and the floor with it");
     return true;
 }
+
+// The sun's reading is how long until the next one, never the time of it
+(:test)
+function testSunReadingCounts(logger as Logger) as Boolean {
+    var clock = System.getClockTime();
+    var now = clock.hour * 3600 + clock.min * 60;
+    var next = Lib.Sun.next(Lib.Sun.today());
+    Test.assertEqualMessage(Lib.Slots.sun()[0], (next != null) ? Lib.Sun.left(next[1], now) : "--", "the count");
+    return true;
+}

@@ -501,13 +501,13 @@ module Lib {
             return [Lib.Fmt.temperatureValue(now) + "°", "", between(now, today.lowTemperature, today.highTemperature), null, 0];
         }
 
-        // The next sunrise or sunset; the bar is how much of the day (or the
-        // night) has gone by
+        // How long until the next sunrise or sunset ("4h44", "45m"); the bar is
+        // how much of the day (or the night) has gone by
         function sun() as Reading {
             var times = Lib.Sun.today();
             var next = Lib.Sun.next(times);
             if (next == null) {
-                return ["--:--", "", null, null, 0];
+                return ["--", "", null, null, 0];
             }
             var clock = System.getClockTime();
             var now = clock.hour * 3600 + clock.min * 60;
@@ -519,7 +519,7 @@ module Lib {
                 var length = next[0] ? Lib.Sun.until(rise, set) : Lib.Sun.until(set, rise);
                 bar = fraction(length - Lib.Sun.until(next[1], now), length);
             }
-            return [Lib.Fmt.clock(next[1]), "", bar, null, next[0] ? 1 : -1];
+            return [Lib.Sun.left(next[1], now), "", bar, null, next[0] ? 1 : -1];
         }
 
         // Altitude in feet or metres as the watch is set

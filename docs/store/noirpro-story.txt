@@ -90,4 +90,4 @@ strip
 settings
     Look; The hour hand; The minute hand; The markers, the date and two runs; Reading, past twelve; Reading, three; Reading, past six, right; Reading, past six, left; Reading, nine; Reading, before twelve; Steps shown as; Lighting
 pictures
-    4e992d71edcc0e30
+    da00608c74ee5a35

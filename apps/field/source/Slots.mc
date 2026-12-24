@@ -4,6 +4,7 @@ import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.SensorHistory;
+import Toybox.System;
 import Toybox.Time;
 import Toybox.Weather;
 
@@ -174,14 +175,15 @@ module Slots {
                 Lib.Sun.fromComplication(Complications.COMPLICATION_TYPE_SUNSET)];
     }
 
-    // Today's sunrise (index 0) or sunset (index 1) as a clock time.
+    // How long until the sunrise (index 0) or the sunset (index 1)
     function sunTime(index as Number) as String {
-        return sunText(sunTimes()[index]);
+        var clock = System.getClockTime();
+        return sunText(sunTimes()[index], clock.hour * 3600 + clock.min * 60);
     }
 
-    // A sunrise or sunset (seconds since midnight) as a clock time, "--" for none
-    function sunText(seconds as Number?) as String {
-        return (seconds != null) ? Lib.Fmt.clock(seconds) : "--";
+    // How long from `now` to a sunrise or sunset (seconds since midnight), "--" for none
+    function sunText(seconds as Number?, now as Number) as String {
+        return (seconds != null) ? Lib.Sun.left(seconds, now) : "--";
     }
 
     // Hours until recovered from the last activity, "0h" when recovered.

@@ -96,4 +96,4 @@ strip
 settings
     Look; Region; Time colour; Readings colour; Label, left; Label, right; Label, front; Steps shown as; Grows with; Step goal; Flowers open
 pictures
-    5f148c35106b4d59
+    a510c4b02c8ac544

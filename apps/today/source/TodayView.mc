@@ -234,7 +234,7 @@ class TodayView extends WatchUi.WatchFace {
         var sunY = (h * SUN_Y).toNumber();
         var sun = _sun;
         if (sun != null) {
-            drawSunLine(dc, cx, sunY, w, sun[0], Lib.Fmt.clock24(sun[1]), _lineFont, sun[0] ? AMBER : ORANGE, WHITE);
+            drawSunLine(dc, cx, sunY, w, sun[0], Lib.Sun.left(sun[1], nowSeconds()), _lineFont, sun[0] ? AMBER : ORANGE, WHITE);
             var type = sun[0] ? Complications.COMPLICATION_TYPE_SUNRISE : Complications.COMPLICATION_TYPE_SUNSET;
             targets.add([type as Number, cx, sunY, (w * 0.3).toNumber(), (h * 0.05).toNumber()]);
         } else {
@@ -364,7 +364,7 @@ class TodayView extends WatchUi.WatchFace {
         // The next sun event, dim
         var sun = _sun;
         if (sun != null) {
-            drawSunLine(dc, cx, (h * 0.28).toNumber() + off[1], w, sun[0], Lib.Fmt.clock24(sun[1]), Graphics.FONT_XTINY, DIM, DIM);
+            drawSunLine(dc, cx, (h * 0.28).toNumber() + off[1], w, sun[0], Lib.Sun.left(sun[1], nowSeconds()), Graphics.FONT_XTINY, DIM, DIM);
         }
 
         // Hollow time: only the glyph outlines are lit
@@ -380,14 +380,18 @@ class TodayView extends WatchUi.WatchFace {
 
     // ---------------------------------------------------------------- shared
 
-    (:live)
     private function timeString() as String {
+        return Lib.Fmt.clock24(nowSeconds());
+    }
+
+    (:live)
+    private function nowSeconds() as Number {
         var clock = System.getClockTime();
-        return Lib.Fmt.clock24(clock.hour * 3600 + clock.min * 60);
+        return clock.hour * 3600 + clock.min * 60;
     }
 
     (:sample)
-    private function timeString() as String {
-        return "14:38";
+    private function nowSeconds() as Number {
+        return 14 * 3600 + 38 * 60;
     }
 }

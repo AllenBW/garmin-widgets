@@ -256,3 +256,32 @@ function restoreLook(stored as Object?, phone as Object?, seen as Object?) as Vo
     }
     Lib.Look.changedAt = null;
 }
+
+// The two counts on the face agree with sun times that carry seconds, and
+// the sunrise's never counts to today once the Sun is up
+(:test)
+function testLightCounts(logger as Logger) as Boolean {
+    var day = 1734739200;
+    var rise = 8 * 3600 + 4 * 60 + 20;
+    var set = 15 * 3600 + 53 * 60 + 35;
+    var later = day + 86400 + rise + 65;          // autumn: a minute later tomorrow
+    var now = 10 * 3600 + 8 * 60;
+    Test.assertEqualMessage(DaylightText.light(now, rise, set, later, day, true, false)[1], "5h 46m of light left", "a part of a minute counts");
+    Test.assertEqualMessage(Lib.Sun.left(set, now), "5h46", "in the row under it too");
+    for (var m = 5; m < 12; m++) {
+        var at = 8 * 3600 + m * 60;
+        var next = DaylightText.nextRise(at, rise, later, day) as Number;
+        Test.assertMessage(Lib.Sun.until(next, at) > 23 * 3600, "8:" + m.format("%02d") + ": a day to go, not " + Lib.Sun.left(next, at));
+    }
+    // a whole day until tomorrow's own time of day has gone by, then down from it: never low, then up again
+    var after = [1, 40, 65, 66, 185] as Array<Number>;
+    var shown = ["24h00", "24h00", "24h00", "24h00", "23h58"] as Array<String>;
+    for (var i = 0; i < after.size(); i++) {
+        var at = rise + after[i];
+        Test.assertEqualMessage(Lib.Sun.left(DaylightText.nextRise(at, rise, later, day) as Number, at), shown[i], after[i] + " s after the Sun came up");
+    }
+    Test.assertEqualMessage(DaylightText.nextRise(20 * 3600, rise, later, day) as Number, rise + 65, "tomorrow's own time");
+    Test.assertEqualMessage(DaylightText.nextRise(6 * 3600, rise, later, day) as Number, rise, "today's before it");
+    Test.assertMessage(DaylightText.nextRise(now, null, later, day) == null, "none");
+    return true;
+}

@@ -3,7 +3,7 @@ today
     Your day, as one plain list
     Top to bottom and nothing else. No settings. Free, no ads.
     1 How many alarms are set, if any
-    2 The next sunrise or sunset
+    2 Time until sunrise or sunset
     3 The date
     4 The time, 24-hour
     5 Heart rate
@@ -13,11 +13,11 @@ today
 2-day
     Sunrise until it's up, then sunset
     One day on the watch: the list as the day goes
-    Before dawn: the next sunrise
-    Morning: the next sunset
-    Afternoon: still the next sunset
-    After sunset: the next sunrise
-    Always-on: the next sunrise, the time and the date, dim
+    Before dawn: the time until sunrise
+    Morning: the time until sunset
+    Afternoon: less of it left
+    After sunset: the time until sunrise
+    Always-on: the time until sunrise, the time and the date, dim
 3-watch
     Nothing to set: it follows your watch
     Its units and alarms, as set on the watch. The time stays 24-hour.
