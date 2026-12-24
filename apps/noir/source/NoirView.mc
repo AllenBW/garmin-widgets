@@ -96,7 +96,9 @@ class NoirView extends WatchUi.WatchFace {
     private var _xf as Graphics.AffineTransform? = null;      // one transform, reused
 
     // The lit face, held in a field (the pool purges a bitmap nothing holds)
-    private var _failed as Boolean = false;
+    private var _failed as Boolean = false;           // not asked for again till _again has passed
+    private var _failedAt as Number = 0;
+    private var _again as Number = 300000;           // ms, twice as long after each time it left no room for the pictures
     private var _faceRef as Graphics.BufferedBitmapReference? = null;
     private var _face as Graphics.BufferedBitmap? = null;
     private var _drawn as Number = -1;         // what the bitmap shows: minute, day, name and what is left out, in one number
@@ -467,6 +469,11 @@ class NoirView extends WatchUi.WatchFace {
         if (_look == Lib.Look.DAILY && Lib.Look.today() != _lookDay) {
             reloadSettings();     // a new day, a new set
         }
+        if (Lib.Pool.plain(dc, !_awake && _burnIn)) {
+            letGo();              // something of the face's had no room in the graphics pool: the time alone, for a minute
+            _pacer.want(false);
+            return;
+        }
         var started = System.getTimer();
         var step = _pacer.step(started);
         var frame = _step;
@@ -484,6 +491,9 @@ class NoirView extends WatchUi.WatchFace {
             _date = date;
             _place = place;
             drawStandby(dc, degs);
+            if (Lib.Pool.plain(dc, true)) {
+                letGo();          // refused in this frame, the only one this minute: the time alone over it
+            }
             _pacer.want(false);
             return;
         }
@@ -576,22 +586,37 @@ class NoirView extends WatchUi.WatchFace {
         _pacer.want((sweeping || striking) && hold < 0);
     }
 
+    // The bitmap let go, and the face drawn straight to the screen from
+    // here: there may be room for its pictures without it
+    private function letGo() as Void {
+        settle();
+        _face = null;
+        _faceRef = null;
+        _again = (_failed || _again > 20000000) ? _again : _again * 2;
+        _failed = true;
+        _failedAt = System.getTimer();
+    }
+
     // The lit face's bitmap; null when the pool has no room for it
     private function buffer(dc as Dc) as Graphics.BufferedBitmap? {
-        if (_failed || !(Graphics has :createBufferedBitmap)) {
+        var now = System.getTimer();
+        if ((_failed && now >= _failedAt && now - _failedAt < _again) || !(Graphics has :createBufferedBitmap)) {
             return null;
         }
+        _failed = false;
         if (_face == null) {
             try {
                 _faceRef = Graphics.createBufferedBitmap({:width => dc.getWidth(), :height => dc.getHeight()});
                 _face = (_faceRef as Graphics.BufferedBitmapReference).get() as Graphics.BufferedBitmap?;
             } catch (e) {
                 _failed = true;
+                _failedAt = now;
                 return null;
             }
             if (_face == null) {
                 _faceRef = null;   // refused: drawn straight to the screen, as when it throws, not asked again each frame
                 _failed = true;
+                _failedAt = now;
                 return null;
             }
             _dirty = true;
@@ -602,7 +627,7 @@ class NoirView extends WatchUi.WatchFace {
     // One layer of a tube, turned `deg` about (cx, cy) and tinted
     private function lay(dc as Dc, tube as Array<Graphics.BitmapType?>, pivots as Array<Array<Numeric>?>, kind as Number,
                          deg as Float, color as Number, cx as Float, cy as Float) as Void {
-        var bmp = tube[kind];
+        var bmp = Lib.Pool.picture(tube[kind]);
         var at = pivots[kind];
         var xf = _xf;
         if (bmp == null || at == null || xf == null) {
@@ -661,6 +686,7 @@ class NoirView extends WatchUi.WatchFace {
                 cols = Layout.COLS;
                 k = n - digits;
             }
+            sheet = Lib.Pool.picture(sheet);
             if (sheet != null) {
                 var gx = Math.floor(left + 0.5).toNumber() - m;
                 dc.setClip(gx, top, cw, ch);

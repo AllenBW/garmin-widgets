@@ -71,7 +71,7 @@ function testFieldDrawsEveryMode(logger as Logger) as Boolean {
         view.onUpdate(dc);
     }
     Application.Storage.deleteValue(Lib.Look.KEY);
-    Application.Storage.deleteValue(Lib.Config.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
     view.reloadSettings();
     Test.assertMessage(view.slotAt(w / 2, (h * 0.9).toNumber()) == null, "the footer is not a slot");
 

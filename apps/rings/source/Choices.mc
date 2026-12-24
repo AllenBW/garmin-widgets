@@ -33,22 +33,23 @@ module Choices {
         return out;
     }
 
-    // Whether the fēnix 8's watch face editor was changed since the phone
-    // app or this menu (until either is, the editor's, which starts at the
+    // The settings the fēnix 8's watch face editor has too, each the
+    // editor's or the phone's (and this menu's), whichever changed it last
+    // (Lib.Whose; until either does, the editor's, which starts at the
     // phone list's defaults); a watch without the editor has the phone's
-    function editorWins() as Boolean {
-        return (Application has :WatchFaceConfig) && !Lib.Config.PHONE.equals(Application.Storage.getValue(Lib.Config.SOURCE));
-    }
+    const EDITORS = ["Theme"] as Array<String>;
+    const PLACES = [Lib.Whose.STYLE] as Array<Number>;      // where the editor keeps each
 
-    // The editor's choices as {property => value} when it wins, else none:
+    // The editor's choices as {property => value}, those that are its:
     // its style Theme; StepRing are the phone's and the menu's alone
     function editor() as Dictionary<String, Number> {
         var out = {} as Dictionary<String, Number>;
         if (Application has :WatchFaceConfig) {
-            var config = editorWins() ? WatchFaceConfig.getSettings(null) : null;
+            var editors = Lib.Whose.editors(EDITORS, PLACES);
+            var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
             if (config != null) {
                 var style = config.styleId;
-                if (style != null && style >= 0 && style < 3) {
+                if (editors[0] && style != null && style >= 0 && style < 3) {
                     out["Theme"] = ([0, 1, 2] as Array<Number>)[style];
                 }
             }

@@ -81,7 +81,10 @@ module Lib {
             return equatorial(cosDeg(lon) * cl, sinDeg(lon) * cl, sinDeg(lat), d);
         }
 
-        // A planet's [right ascension, declination], geocentric
+        // A planet's [right ascension, declination], geocentric. Linked by
+        // `planets` (with sky): 1.5 KB, and only a face that shows planets
+        // has the use of it
+        (:planets)
         function planet(which as Number, unix as Number) as [Float, Float] {
             var d = daysSince2000(unix);
             var p;

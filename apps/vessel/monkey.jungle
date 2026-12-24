@@ -8,7 +8,7 @@ base.sourcePath = source;tests
 base.barrelPath = ../../lib/monkey.jungle
 # `size`: the face's words sized for the wrist (Lib.Fmt.wordFont, wordFloor,
 # standbyFont; Lib.Size), and the library's tests in tests/VesselTests.mc.
-base.Lib.annotations = aod;fmt;sun;daily;slots;icons;config;ink;size;look;watchmenu;timing
+base.Lib.annotations = aod;fmt;sun;daily;slots;icons;config;ink;size;look;watchmenu;whose;timing
 
 # A build with sample readings for screenshots (the simulator has few
 # complication values, no heart-rate history and no alarms):

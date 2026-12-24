@@ -36,13 +36,44 @@ module Lib {
 
         var changedAt as Number? = null;
 
-        // The look on now
+        // The property the watch's own menu is writing, while the app takes the
+        // choice up (WatchMenu.choose), KEY for a look; else null. A pick there
+        // is a choice even of what the list already stood at, which nothing
+        // else shows.
+        var picked as String? = null;
+
+        // The look on now. The phone's setting is read beside it: one that is
+        // not the look kept, nor what was last seen there, was chosen while
+        // the face was not running (Connect IQ calls onSettingsChanged only
+        // while it runs), and is taken up here, at the start that follows.
         function mode() as Number {
             var m = Application.Storage.getValue(KEY);
+            var phone = null;
+            try {
+                phone = Application.Properties.getValue(KEY);
+            } catch (e) {
+                phone = null;                   // a face with no Look setting: the hold alone keeps it
+            }
             if (!(m instanceof Number)) {
-                m = Application.Properties.getValue(KEY);
+                m = phone;
+            } else if (phone instanceof Number && phone != m) {
+                m = apart(m, phone);
             }
             return (m instanceof Number && m >= 0 && m < MODES) ? m : YOURS;
+        }
+
+        // The look kept and the phone's setting differ: the phone's if it was
+        // moved since last seen; else a hold's from before a hold moved the
+        // phone's setting too (2026-11-27), moved now, so it is asked once
+        function apart(kept as Number, phone as Number) as Number {
+            var seen = Application.Storage.getValue(SEEN);
+            if (phone == ((seen instanceof Number) ? seen : YOURS)) {
+                take(kept);
+                return kept;
+            }
+            Application.Storage.setValue(SEEN, phone);
+            Application.Storage.setValue(KEY, phone);
+            return phone;
         }
 
         // Any of the high visibility looks

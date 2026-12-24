@@ -90,12 +90,8 @@ def neon_mc():
     s += "        const KEYS = [\"Hours\", \"Minutes\", \"Detail\"] as Array<String>;   // the phone's settings\n"
     first = next(iter(NEON_SETS.values()))
     s += f"        const FIRST = {trio(first)};                 // until one is chosen\n\n"
-    s += f"""        const SOURCE = "Source";          // in storage: "phone" or "editor", whichever was changed last
-        const PHONE = "phone";
-        const EDITOR = "editor";
-
-        // The three tubes chosen: in the phone app, or in the watch face
-        // editor unless the phone app was changed since
+    s += f"""        // The three tubes chosen: each in the phone app or in the watch
+        // face editor, whichever changed it last (Lib.Whose; link :whose too)
         function chosen() as Array<Number> {{
             var out = [FIRST[0], FIRST[1], FIRST[2]] as Array<Number>;
             for (var i = 0; i < KEYS.size(); i++) {{
@@ -109,19 +105,20 @@ def neon_mc():
                     out[i] = v;
                 }}
             }}
-            if (Application has :WatchFaceConfig && !PHONE.equals(Application.Storage.getValue(SOURCE))) {{
-                var config = WatchFaceConfig.getSettings(null);
+            if (Application has :WatchFaceConfig) {{
+                var editors = Whose.editorsFrom(KEYS, [Whose.ACCENT, Whose.DATA, Whose.STYLE] as Array<Number>, FIRST);
+                var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
                 if (config != null) {{
                     var picked = config.accentColor;
-                    if (picked != null && picked.color != null) {{
+                    if (editors[0] && picked != null && picked.color != null) {{
                         out[0] = tubeOf(picked.color as Number);
                     }}
                     picked = config.complicationColor;
-                    if (picked != null && picked.color != null) {{
+                    if (editors[1] && picked != null && picked.color != null) {{
                         out[1] = tubeOf(picked.color as Number);
                     }}
                     var style = config.styleId;
-                    if (style != null && style >= 0 && style < TUBES.size()) {{
+                    if (editors[2] && style != null && style >= 0 && style < TUBES.size()) {{
                         out[2] = style;
                     }}
                 }}
@@ -147,16 +144,17 @@ def neon_mc():
             return best;
         }}
 
-        // From onSettingsChanged: the phone app's choices win until the
-        // editor is next used (and a new Look there is taken up)
+        // From onSettingsChanged: a tube changed on the phone (or picked in the
+        // watch's menu) is the phone's until the editor is next used (and a
+        // new Look there is taken up)
         function changedOnPhone() as Void {{
-            Application.Storage.setValue(SOURCE, PHONE);
+            Whose.changedOnPhone();
             Look.changedOnPhone();
         }}
 
-        // From onWatchFaceConfigEdited: the editor's choices win
+        // From onWatchFaceConfigEdited: the tubes the editor moved are its
         function changedInEditor() as Void {{
-            Application.Storage.setValue(SOURCE, EDITOR);
+            Whose.changedInEditor();
         }}
 
         // The look's tubes, as numbers: `yours` in the face's own look, the

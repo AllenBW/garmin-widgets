@@ -162,7 +162,7 @@ function testInscriptionPhoneSettings(logger as Logger) as Boolean {
 
     Application.Properties.setValue("Reading1", Complications.COMPLICATION_TYPE_CURRENT_WEATHER as Number);
     Application.Properties.setValue("Style", 0);
-    Application.Storage.deleteValue(Lib.Config.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
     Test.assertEqualMessage(s[0], 3, "Rajdhani from the phone");
     Test.assertMessage(phone, "the phone app's reading at nine o'clock");
     Test.assertMessage(kept, "the other slots at their defaults");
@@ -237,11 +237,11 @@ function testInscriptionWatchMenu(logger as Logger) as Boolean {
     var look = Application.Storage.getValue(Lib.Look.KEY);
     var phone = Application.Properties.getValue(Lib.Look.KEY);    // a look chosen in the menu moves the phone's Look too: put it back
     var seen = Application.Storage.getValue(Lib.Look.SEEN);
-    var source = Application.Storage.getValue(Lib.Config.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
     Lib.WatchMenu.choose(entries[2], 5);
     Test.assertEqualMessage(Lib.WatchMenu.current(entries[2]), 5, "the choice is where the setting stands");
     Test.assertEqualMessage(Lib.WatchMenu.label(entries[2]), entries[2][2][5], "and its label shows");
-    Test.assertMessage(Lib.Config.PHONE.equals(Application.Storage.getValue(Lib.Config.SOURCE)), "a choice on the watch wins over the editor");
+    Test.assertMessage(Lib.Whose.phones(entries[2][1] as String), "a choice on the watch wins over the editor");
     Test.assertEqualMessage(Lib.Config.read(1, [] as Array<Complications.Type>)[1], Lib.Config.lift(Lib.Config.ACCENTS[5]), "and is the accent drawn");
     var reading = entries[4];
     Lib.WatchMenu.choose(reading, 4);
@@ -271,9 +271,9 @@ function testInscriptionWatchMenu(logger as Logger) as Boolean {
         Application.Storage.deleteValue(Lib.Look.SEEN);
     }
     if (source instanceof String) {
-        Application.Storage.setValue(Lib.Config.SOURCE, source);
+        Application.Storage.setValue(Lib.Whose.SOURCE, source);
     } else {
-        Application.Storage.deleteValue(Lib.Config.SOURCE);
+        Application.Storage.deleteValue(Lib.Whose.SOURCE);
     }
     return true;
 }

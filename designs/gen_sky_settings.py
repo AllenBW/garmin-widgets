@@ -308,25 +308,23 @@ module Skies {{
     const LOW = {row(roles, looks["LOW"])};
 
     const KEYS = ["Theme", "TimeColor"] as Array<String>;   // the phone's settings
-    const SOURCE = "Source";          // in storage: "phone" or "editor", whichever was changed last
-    const PHONE = "phone";
-    const EDITOR = "editor";
 
-    // [the sky, the time colour] chosen: in the phone app (or the watch's
-    // settings menu), or in the watch face editor unless the phone was
-    // changed since
+    // [the sky, the time colour] chosen: each in the phone app (or the
+    // watch's settings menu) or in the watch face editor, whichever changed
+    // it last (Lib.Whose)
     function chosen() as [Number, Number] {{
         var sky = number(KEYS[0], SETS.size());
         var time = number(KEYS[1], TIMES.size());
-        if (Application has :WatchFaceConfig && !PHONE.equals(Application.Storage.getValue(SOURCE))) {{
-            var config = WatchFaceConfig.getSettings(null);
+        if (Application has :WatchFaceConfig) {{
+            var editors = Lib.Whose.editors(KEYS, [Lib.Whose.STYLE, Lib.Whose.ACCENT] as Array<Number>);
+            var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
             if (config != null) {{
                 var style = config.styleId;
-                if (style != null && style >= 0 && style < SETS.size()) {{
+                if (editors[0] && style != null && style >= 0 && style < SETS.size()) {{
                     sky = style;
                 }}
                 var picked = config.accentColor;
-                if (picked != null && picked.color != null) {{
+                if (editors[1] && picked != null && picked.color != null) {{
                     time = nearest(picked.color as Number);
                 }}
             }}
@@ -363,16 +361,16 @@ module Skies {{
         return best;
     }}
 
-    // From onSettingsChanged: the phone app's choices win until the editor
-    // is next used (and a new Look there is taken up)
+    // From onSettingsChanged: what was changed on the phone is the phone's
+    // until the editor is next used (and a new Look there is taken up)
     function changedOnPhone() as Void {{
-        Application.Storage.setValue(SOURCE, PHONE);
+        Lib.Whose.changedOnPhone();
         Lib.Look.changedOnPhone();
     }}
 
-    // From onWatchFaceConfigEdited: the editor's choices win
+    // From onWatchFaceConfigEdited: what the editor moved is its
     function changedInEditor() as Void {{
-        Application.Storage.setValue(SOURCE, EDITOR);
+        Lib.Whose.changedInEditor();
     }}
 
     // The look's palette: `yours` (the sky, the time colour) in the

@@ -431,15 +431,43 @@ function testTextureLooks(logger as Logger) as Boolean {
     Looks.changedOnPhone();
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.DAILY, "a look and a colouring chosen together: the look");
     Application.Storage.deleteValue(Looks.STYLE_SEEN);
-    Looks.edited(0);
-    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.DAILY, "the editor's first style is only recorded");
+    Looks.edited(Face.OPENS);
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.DAILY, "the style the editor comes with is only recorded");
     Looks.edited(null);
-    Looks.edited(3 % n);
-    Test.assertMessage(n < 4 || (Lib.Look.mode() == Lib.Look.YOURS && Looks.palette() == 3), "a style chosen in the editor: that colouring, in your settings");
-    Looks.edited(3 % n);
+    var style = (Face.OPENS + 1) % n;
+    Looks.edited(style);
+    Test.assertMessage(Lib.Look.mode() == Lib.Look.YOURS && Looks.palette() == style, "a style chosen in the editor: that colouring, in your settings");
+    Looks.edited(style);
     Application.Properties.setValue(Lib.Look.KEY, Lib.Look.BRIGHT_GREEN);
     Looks.changedOnPhone();
     Test.assertEqualMessage(Looks.palette(), n + 2, "and the phone's look after it wins");
+    TextureTest.fresh();
+    Application.Storage.deleteValue(Looks.STYLE_SEEN);
+    return true;
+}
+
+// Chosen on the phone while the face is not running, when Connect IQ says
+// nothing: a start finds it. A colouring chosen while a look is on is seen,
+// in your settings, as it is when the face runs; a look chosen is the look
+(:test)
+function testTextureChosenWhileAway(logger as Logger) as Boolean {
+    var n = Face.LOOKS;
+    TextureTest.fresh();
+    Lib.Look.take(Lib.Look.LOW);
+    Looks.seen();
+    Looks.started();
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "nothing chosen: a start changes nothing");
+    var other = (Looks.colour() + 1) % n;
+    Application.Properties.setValue(Looks.COLOUR, other);
+    new TextureView();
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "a colouring chosen: your settings at the next start");
+    Test.assertEqualMessage(Looks.palette(), other, "in that colouring");
+    Application.Properties.setValue(Lib.Look.KEY, Lib.Look.BRIGHT);
+    new TextureView();
+    Test.assertEqualMessage(Looks.palette(), n, "a look chosen: that look");
+    Application.Storage.deleteValue(Looks.STYLE_SEEN);
+    Looks.edited((Face.OPENS + 1) % n);
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "the first style ever seen, and not the one the editor comes with: chosen");
     TextureTest.fresh();
     Application.Storage.deleteValue(Looks.STYLE_SEEN);
     return true;

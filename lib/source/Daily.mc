@@ -118,9 +118,16 @@ module Lib {
             return (celsius != null) ? Lib.Fmt.temperatureWithUnit(celsius) : "--";
         }
 
-        // Distance walked today in centimetres, or null
+        // Distance walked today in centimetres, or null; in wheelchair mode
+        // the distance pushed (steps(), below)
         function distanceCm() as Number? {
-            return ActivityMonitor.getInfo().distance;
+            var info = ActivityMonitor.getInfo();
+            var cm = info.distance;
+            if ((cm == null || cm == 0) && (info has :pushes) && (info has :pushGoal) && (info has :pushDistance)
+                && wheeled(info.steps, info.stepGoal, info.pushes, info.pushGoal)) {
+                cm = info.pushDistance;
+            }
+            return cm;
         }
 
         // Distance walked today, "2.3"; the unit is the label
@@ -175,6 +182,16 @@ module Lib {
                 count = info.pushes;
             }
             return count;
+        }
+
+        // The goal the day's count is against: the steps', or the pushes'
+        function stepGoal() as Number? {
+            var info = ActivityMonitor.getInfo();
+            var goal = info.stepGoal;
+            if ((info has :pushes) && (info has :pushGoal) && wheeled(info.steps, goal, info.pushes, info.pushGoal)) {
+                goal = info.pushGoal;
+            }
+            return goal;
         }
 
         // Whether the day's count is the pushes (wheelchair mode): the steps

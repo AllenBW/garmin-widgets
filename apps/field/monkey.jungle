@@ -8,7 +8,7 @@ base.sourcePath = source;tests
 base.barrelPath = ../../lib/monkey.jungle
 # `size`: the slots' labels sized for the wrist (Lib.Fmt.wordFont and
 # wordFloor, Lib.Size), and the library's tests in tests/LibTests.mc.
-base.Lib.annotations = aod;arcs;fmt;size;sun;moon;icons;look;config;watchmenu;timing
+base.Lib.annotations = aod;arcs;fmt;size;sun;moon;icons;look;config;watchmenu;whose;timing
 
 # A build with sample readings for screenshots (the simulator has no heart
 # rate history, distance or alarms):

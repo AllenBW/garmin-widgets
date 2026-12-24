@@ -17,7 +17,7 @@ function forageClean() as Void {
     Application.Properties.setValue("Look", Lib.Look.YOURS);
     Application.Storage.deleteValue(Lib.Look.KEY);
     Application.Storage.deleteValue(Lib.Look.SEEN);
-    Application.Storage.deleteValue(Lib.Config.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
 }
 
 (:test)
@@ -44,7 +44,7 @@ function testForageEveryLookAndColour(logger as Logger) as Boolean {
             view.onUpdate(dc);
             view.onExitSleep();
         }
-        Application.Storage.deleteValue(Lib.Look.KEY);
+        Lib.Look.take(Lib.Look.YOURS);
         view.reloadSettings();
         Test.assertMessage(view.colors()[0] == Choices.HONEY[c] && view.colors()[1] == Choices.TIME_COLOR[(c + 1) % Choices.TIME_COLOR.size()], "honey " + c);
     }
@@ -73,10 +73,10 @@ function testForageMenuAndEditor(logger as Logger) as Boolean {
     Test.assertEqualMessage(Application.Properties.getValue("Honey"), 2, "the menu writes the phone's property");
     view.reloadSettings();
     Test.assertEqualMessage(view.colors()[0], 0xF0A040, "the phone's, changed last");
-    Lib.Config.changedInEditor();                  // as the delegate's onWatchFaceConfigEdited
+    Lib.Whose.handOver();                  // as the delegate's onWatchFaceConfigEdited
     view.reloadSettings();
     Test.assertEqualMessage(view.colors()[0], editor ? 0xFFC94A : 0xF0A040, "the editor's (its default in the simulator), changed since");
-    Lib.Config.changedOnPhone();
+    Lib.WatchMenu.choose(entries[1], 2);            // picked where the list stood all along: the phone's all the same
     view.reloadSettings();
     Test.assertEqualMessage(view.colors()[0], 0xF0A040, "the phone's again");
     logger.debug(editor ? "the editor's defaults read" : "no watch face editor on this watch");

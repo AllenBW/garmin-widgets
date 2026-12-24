@@ -56,7 +56,7 @@ function testRingsDrawsEveryState(logger as Logger) as Boolean {
         view.onUpdate(dc);
     }
     Application.Properties.setValue("Theme", 0);
-    Application.Storage.deleteValue(Lib.Config.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
     view.reloadSettings();
     view.onUpdate(dc);
 

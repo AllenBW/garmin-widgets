@@ -53,32 +53,34 @@ module Choices {
         return out;
     }
 
-    // Whether the fēnix 8's watch face editor was changed since the phone
-    // app or this menu (until either is, the editor's, which starts at the
+    // The settings the fēnix 8's watch face editor has too, each the
+    // editor's or the phone's (and this menu's), whichever changed it last
+    // (Lib.Whose; until either does, the editor's, which starts at the
     // phone list's defaults); a watch without the editor has the phone's
-    function editorWins() as Boolean {
-        return (Application has :WatchFaceConfig) && !Lib.Config.PHONE.equals(Application.Storage.getValue(Lib.Config.SOURCE));
-    }
+    const EDITORS = ["Strata", "TimeColor", "TimeStyle", "Slot1", "Slot2", "Slot3", "Slot4"] as Array<String>;
+    const PLACES = [Lib.Whose.ACCENT, Lib.Whose.DATA, Lib.Whose.STYLE, Lib.Whose.SLOT + 1, Lib.Whose.SLOT + 2, Lib.Whose.SLOT + 3, Lib.Whose.SLOT + 4] as Array<Number>;      // where the editor keeps each
+    const COMES = [0, 0, 0, 0, 1, 2, 3] as Array<Number>;      // and what each comes as (properties.xml)
 
-    // The editor's choices as {property => value} when it wins, else none:
+    // The editor's choices as {property => value}, those that are its:
     // its style TimeStyle, its accent colour Strata, its data colour
     // TimeColor; Slot1, Slot2, Slot3, Slot4, Accent, DayNight, Stones are the
     // phone's and the menu's alone
     function editor() as Dictionary<String, Number> {
         var out = {} as Dictionary<String, Number>;
         if (Application has :WatchFaceConfig) {
-            var config = editorWins() ? WatchFaceConfig.getSettings(null) : null;
+            var editors = Lib.Whose.editorsFrom(EDITORS, PLACES, COMES);
+            var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
             if (config != null) {
                 var style = config.styleId;
-                if (style != null && style >= 0 && style < 2) {
+                if (editors[2] && style != null && style >= 0 && style < 2) {
                     out["TimeStyle"] = ([0, 1] as Array<Number>)[style];
                 }
                 var accent = config.accentColor;
-                if (accent != null && accent.color != null) {
+                if (editors[0] && accent != null && accent.color != null) {
                     pick(out, "Strata", accent.color as Number, STRATA, [0, 1, 2, 3, 4] as Array<Number>);
                 }
                 var data = config.complicationColor;
-                if (data != null && data.color != null) {
+                if (editors[1] && data != null && data.color != null) {
                     pick(out, "TimeColor", data.color as Number, TIME_COLOR, [0, 1, 2, 3, 4, 5] as Array<Number>);
                 }
             }

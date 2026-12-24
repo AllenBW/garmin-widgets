@@ -39,26 +39,27 @@ module Choices {
         return out;
     }
 
-    // Whether the fēnix 8's watch face editor was changed since the phone
-    // app or this menu (until either is, the editor's, which starts at the
+    // The settings the fēnix 8's watch face editor has too, each the
+    // editor's or the phone's (and this menu's), whichever changed it last
+    // (Lib.Whose; until either does, the editor's, which starts at the
     // phone list's defaults); a watch without the editor has the phone's
-    function editorWins() as Boolean {
-        return (Application has :WatchFaceConfig) && !Lib.Config.PHONE.equals(Application.Storage.getValue(Lib.Config.SOURCE));
-    }
+    const EDITORS = ["Accent", "DataColor"] as Array<String>;
+    const PLACES = [Lib.Whose.ACCENT, Lib.Whose.DATA] as Array<Number>;      // where the editor keeps each
 
-    // The editor's choices as {property => value} when it wins, else none:
+    // The editor's choices as {property => value}, those that are its:
     // its accent colour Accent, its data colour DataColor
     function editor() as Dictionary<String, Number> {
         var out = {} as Dictionary<String, Number>;
         if (Application has :WatchFaceConfig) {
-            var config = editorWins() ? WatchFaceConfig.getSettings(null) : null;
+            var editors = Lib.Whose.editors(EDITORS, PLACES);
+            var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
             if (config != null) {
                 var accent = config.accentColor;
-                if (accent != null && accent.color != null) {
+                if (editors[0] && accent != null && accent.color != null) {
                     pick(out, "Accent", accent.color as Number, ACCENT, [0, 1, 2, 3, 4] as Array<Number>);
                 }
                 var data = config.complicationColor;
-                if (data != null && data.color != null) {
+                if (editors[1] && data != null && data.color != null) {
                     pick(out, "DataColor", data.color as Number, DATA_COLOR, [0, 1, 2, 3, 4] as Array<Number>);
                 }
             }

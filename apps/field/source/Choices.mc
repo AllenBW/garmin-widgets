@@ -45,27 +45,29 @@ module Choices {
         return out;
     }
 
-    // Whether the fēnix 8's watch face editor was changed since the phone
-    // app or this menu (until either is, the editor's, which starts at the
+    // The settings the fēnix 8's watch face editor has too, each the
+    // editor's or the phone's (and this menu's), whichever changed it last
+    // (Lib.Whose; until either does, the editor's, which starts at the
     // phone list's defaults); a watch without the editor has the phone's
-    function editorWins() as Boolean {
-        return (Application has :WatchFaceConfig) && !Lib.Config.PHONE.equals(Application.Storage.getValue(Lib.Config.SOURCE));
-    }
+    const EDITORS = ["AccentColor", "Ring"] as Array<String>;
+    const PLACES = [Lib.Whose.ACCENT, Lib.Whose.STYLE] as Array<Number>;      // where the editor keeps each
+    const COMES = [0xFFB020, 3] as Array<Number>;      // and what each comes as (properties.xml)
 
-    // The editor's choices as {property => value} when it wins, else none:
+    // The editor's choices as {property => value}, those that are its:
     // its style Ring, its accent colour AccentColor; Slot1, Slot2, Slot3,
     // Signals, Footer are the phone's and the menu's alone
     function editor() as Dictionary<String, Number> {
         var out = {} as Dictionary<String, Number>;
         if (Application has :WatchFaceConfig) {
-            var config = editorWins() ? WatchFaceConfig.getSettings(null) : null;
+            var editors = Lib.Whose.editorsFrom(EDITORS, PLACES, COMES);
+            var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
             if (config != null) {
                 var style = config.styleId;
-                if (style != null && style >= 0 && style < 4) {
+                if (editors[1] && style != null && style >= 0 && style < 4) {
                     out["Ring"] = ([3, 0, 1, 2] as Array<Number>)[style];
                 }
                 var accent = config.accentColor;
-                if (accent != null && accent.color != null) {
+                if (editors[0] && accent != null && accent.color != null) {
                     pick(out, "AccentColor", accent.color as Number, ACCENT_COLOR, [0xFFB020, 0x3EC6E0, 0x46D18A, 0xFF7A3D, 0xF2F2F2] as Array<Number>);
                 }
             }

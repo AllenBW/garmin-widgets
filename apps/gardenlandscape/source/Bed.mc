@@ -231,8 +231,11 @@ class Bed {
     function refresh() as Void {
         refreshTime();
         var clock = System.getClockTime();
-        if (clock.min != _minute && !_pinned) {
-            _minute = clock.min;
+        // the minute since 1970, not of the hour: standby reads the time alone, and a wake eight hours on in the
+        // same minute showed last night's date, garden and evening until the minute turned
+        var minute = Time.now().value() / 60;
+        if (minute != _minute && !_pinned) {
+            _minute = minute;
             readDay(clock);
         }
     }

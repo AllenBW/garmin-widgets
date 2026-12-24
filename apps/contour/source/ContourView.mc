@@ -579,7 +579,10 @@ class ContourView extends WatchUi.WatchFace {
         if (b != null) {
             dc.drawBitmap(x, y, b);
         } else {
-            dc.drawBitmap(x, y, _parts[i] as BitmapResource);
+            var part = Lib.Pool.picture(_parts[i]);
+            if (part != null) {
+                dc.drawBitmap(x, y, part);
+            }
         }
     }
 
@@ -628,10 +631,14 @@ class ContourView extends WatchUi.WatchFace {
             if (part == null || _own[i] != null) {
                 continue;
             }
+            var picture = Lib.Pool.picture(part);       // a bitmap made from a reference with no room ends the app too
+            if (picture == null) {
+                return false;
+            }
             made[i - from] = true;
             any = true;
             try {
-                var ref = Graphics.createBufferedBitmap({:bitmapResource => part});
+                var ref = Graphics.createBufferedBitmap({:bitmapResource => picture as BitmapResource});
                 var b = ref.get();
                 var had = (b instanceof Graphics.BufferedBitmap) ? b.getPalette() : null;
                 if (b instanceof Graphics.BufferedBitmap && had != null && had.size() == size) {
@@ -706,8 +713,14 @@ class ContourView extends WatchUi.WatchFace {
             if (failed != null && now - failed < RETRY) {
                 return null;
             }
+            var part = Lib.Pool.picture(_parts[i * PARTS + 1]);
+            if (part == null) {
+                return null;                // no room for the map's own pictures: the frame is the plain time's (Lib.Pool)
+            }
+            var tall = part.getHeight();
+            part = null;                    // let go before the bitmap is made: it may need the room
             try {
-                var ref = Graphics.createBufferedBitmap({:width => _w, :height => (_parts[i * PARTS + 1] as BitmapResource).getHeight(),
+                var ref = Graphics.createBufferedBitmap({:width => _w, :height => tall,
                                                          :palette => base, :colorDepth => 8});
                 var b = ref.get();
                 if (b instanceof Graphics.BufferedBitmap) {
@@ -726,6 +739,8 @@ class ContourView extends WatchUi.WatchFace {
         }
         var drawn = _drawn[i];
         if (fresh || !drawn) {
+            var refusedAt = Lib.Pool.refusedAt;
+            Lib.Pool.refusedAt = null;
             try {
                 map.setPalette(base);
                 var dc = map.getDc();
@@ -737,6 +752,18 @@ class ContourView extends WatchUi.WatchFace {
                 // a picture before the pool ran short): drawn as they are
                 _way = PLAIN;
                 say("Contour: the six not drawn into a buffer; as they are");
+                Lib.Pool.refusedAt = refusedAt;
+                return null;
+            }
+            var hole = Lib.Pool.refusedAt != null;
+            Lib.Pool.refusedAt = refusedAt;
+            if (hole) {
+                // room for the buffer but not for a picture beside it: let
+                // go of, and the six drawn as they are, one at a time
+                _maps[i] = null;
+                _refs[i] = null;
+                _drawn[i] = false;
+                _failed[i] = System.getTimer();
                 return null;
             }
             _drawn[i] = true;
@@ -757,6 +784,10 @@ class ContourView extends WatchUi.WatchFace {
         if (_look == Lib.Look.DAILY && !_fixed && Lib.Look.today() != _day) {
             reloadSettings();
         }
+        if (Lib.Pool.plain(dc, !_awake && _burnIn)) {
+            release();              // something of the face's had no room in the graphics pool: the time alone, for a minute
+            return;
+        }
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
         if (dc has :setAntiAlias) {
@@ -775,9 +806,11 @@ class ContourView extends WatchUi.WatchFace {
         if (fresh) {
             _drawn = [false, false] as Array<Boolean>;
         }
+        var refusedAt = Lib.Pool.refusedAt;
         if (_way == PICTURES && !recolour(standby, fresh)) {
             fallBack();
             fresh = true;
+            Lib.Pool.refusedAt = refusedAt;     // a buffer, or the six as they are, may well have room: no plain time for this
         }
         var map = (_way == BUFFER) ? compose(standby, fresh) : null;
         _composeTook += System.getTimer() - since;
@@ -813,6 +846,8 @@ class ContourView extends WatchUi.WatchFace {
             if (coloured) {
                 drawBody(dc);
             }
+        } else if (Lib.Pool.plain(dc, true)) {
+            release();              // refused in this frame, the only one this minute: the time alone over it
         }
         timed(started);
     }

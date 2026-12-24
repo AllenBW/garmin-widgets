@@ -382,30 +382,33 @@ function testNightSkyChosen(logger as Logger) as Boolean {
     Test.assertEqualMessage(Skies.nearest(0xFFFFFF), 0, "white snaps to the face's white");
     var theme = Application.Properties.getValue("Theme");
     var time = Application.Properties.getValue("TimeColor");
-    var source = Application.Storage.getValue(Skies.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
     Application.Properties.setValue("Theme", 2);
     Application.Properties.setValue("TimeColor", 3);
     Skies.changedOnPhone();
-    Test.assertMessage(Skies.PHONE.equals(Application.Storage.getValue(Skies.SOURCE)), "the phone changed last");
+    Test.assertMessage(Lib.Whose.PHONE.equals(Application.Storage.getValue(Lib.Whose.SOURCE)), "the phone changed last");
     var c = Skies.chosen();
     Test.assertMessage(c[0] == 2 && c[1] == 3, "so the phone's sky and time colour are drawn");
     Test.assertEqualMessage(Skies.colors(Lib.Look.YOURS)[Skies.TIME], Skies.TIMES[3], "in your own look");
-    Skies.changedInEditor();
-    Test.assertMessage(Skies.EDITOR.equals(Application.Storage.getValue(Skies.SOURCE)), "then the editor");
+    Lib.Whose.handOver();
+    Test.assertMessage(Lib.Whose.EDITOR.equals(Application.Storage.getValue(Lib.Whose.SOURCE)), "then the editor");
     c = Skies.chosen();
     Test.assertMessage(c[0] >= 0 && c[0] < Skies.SETS.size() && c[1] >= 0 && c[1] < Skies.TIMES.size(), "the editor's choice is the face's own");
     if (!(Application has :WatchFaceConfig)) {
         Test.assertMessage(c[0] == 2 && c[1] == 3, "with no editor, the phone's stand");
     }
+    Application.Properties.setValue("Theme", 1);
     Skies.changedOnPhone();
     c = Skies.chosen();
-    Test.assertMessage(c[0] == 2 && c[1] == 3, "and the phone again, later, wins");
+    Test.assertEqualMessage(c[0], 1, "and the phone again, later, wins, for the sky it chose");
+    Test.assertMessage(!(Application has :WatchFaceConfig) || !Lib.Whose.phones(Skies.KEYS[1]), "and the time colour is still the editor's");
     Application.Properties.setValue("Theme", (theme instanceof Number) ? theme as Number : 0);
     Application.Properties.setValue("TimeColor", (time instanceof Number) ? time as Number : 0);
     if (source instanceof String) {
-        Application.Storage.setValue(Skies.SOURCE, source as String);
+        Application.Storage.setValue(Lib.Whose.SOURCE, source as String);
     } else {
-        Application.Storage.deleteValue(Skies.SOURCE);
+        Application.Storage.deleteValue(Lib.Whose.SOURCE);
     }
     return true;
 }
@@ -425,12 +428,12 @@ function testNightSkyWatchMenu(logger as Logger) as Boolean {
     }
     var sky = entries[1];
     var was = Application.Properties.getValue("Theme");
-    var source = Application.Storage.getValue(Skies.SOURCE);
-    Skies.changedInEditor();
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
+    Lib.Whose.handOver();
     Lib.WatchMenu.choose(sky, 1);
     Test.assertEqualMessage(Lib.WatchMenu.current(sky), 1, "the choice is where the setting stands");
     Test.assertEqualMessage(Lib.WatchMenu.label(sky), sky[2][1], "and its label shows");
-    Test.assertMessage(Skies.PHONE.equals(Application.Storage.getValue(Skies.SOURCE)), "a choice on the watch wins over the editor");
+    Test.assertMessage(Lib.Whose.phones(sky[1] as String), "a choice on the watch wins over the editor");
     Test.assertEqualMessage(Skies.chosen()[0], 1, "and is the sky drawn");
     var look = Application.Storage.getValue(Lib.Look.KEY);
     var phone = Application.Properties.getValue(Lib.Look.KEY);
@@ -441,9 +444,9 @@ function testNightSkyWatchMenu(logger as Logger) as Boolean {
     restoreLook(look, phone, seen);
     Application.Properties.setValue("Theme", (was instanceof Number) ? was as Number : 0);
     if (source instanceof String) {
-        Application.Storage.setValue(Skies.SOURCE, source as String);
+        Application.Storage.setValue(Lib.Whose.SOURCE, source as String);
     } else {
-        Application.Storage.deleteValue(Skies.SOURCE);
+        Application.Storage.deleteValue(Lib.Whose.SOURCE);
     }
     return true;
 }

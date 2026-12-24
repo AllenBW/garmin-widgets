@@ -2,6 +2,7 @@ import Toybox.Application;
 import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Test;
 import Toybox.Time;
@@ -1001,5 +1002,67 @@ function testDailyPushes(logger as Logger) as Boolean {
     Test.assertMessage(Lib.Daily.wheeled(0, 0, 1200, 3000) && !Lib.Daily.wheeled(4200, 7500, null, null), "the pushes, else the steps");
     var steps = Lib.Daily.steps();
     Test.assertMessage(steps == null || steps >= 0, "a count, or none");
+    return true;
+}
+
+// A day's history a sample every 200 s, with none of it for the hours the
+// watch was off the wrist: as the watch hands them out, one at a time
+(:test)
+class GapSample {
+    var when as Time.Moment;
+    var data as Float?;
+
+    function initialize(t as Number, v as Float?) {
+        when = new Time.Moment(t);
+        data = v;
+    }
+}
+
+(:test)
+class GapHistory {
+    private var _i as Number = 0;
+    private var _off as Number;        // the samples with no height: from here,
+    private var _on as Number;         // to before here
+
+    function initialize(off as Number, on as Number) {
+        _off = off;
+        _on = on;
+    }
+
+    function getOldestSampleTime() as Time.Moment {
+        return new Time.Moment(100000);
+    }
+
+    function getNewestSampleTime() as Time.Moment {
+        return new Time.Moment(100000 + 299 * 200);
+    }
+
+    function next() as GapSample? {
+        if (_i >= 300) {
+            return null;
+        }
+        var i = _i;
+        _i++;
+        return new GapSample(100000 + i * 200, (i >= _off && i < _on) ? null : 300.0 + i);
+    }
+}
+
+// The climb goes on past a stretch with no heights (the watch off the
+// wrist), to where you are now; it ended at the first eight samples without
+(:test)
+function testClimbOverAGap(logger as Logger) as Boolean {
+    var gaps = [[100, 180], [0, 30], [260, 300]] as Array<Array<Number> >;
+    for (var g = 0; g < gaps.size(); g++) {
+        var trace = new Climb.Trace((new GapHistory(gaps[g][0], gaps[g][1]) as Object) as SensorHistory.SensorHistoryIterator, null, null);
+        Test.assertMessage(trace.any(), "a history, gap " + g);
+        var steps = 0;
+        while (!trace.step(40) && steps < 40) {
+            steps++;
+        }
+        Test.assertEqualMessage(trace.controls.size(), Climb.CONTROLS, "every control read, gap " + g);
+        var last = trace.controls[Climb.CONTROLS - 1];
+        var want = (gaps[g][1] == 300) ? 559.0 : 599.0;
+        Test.assertMessage((last - want).abs() < 1.0, "it ends at the last height known: " + last);
+    }
     return true;
 }

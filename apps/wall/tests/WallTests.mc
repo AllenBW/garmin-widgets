@@ -113,7 +113,7 @@ function testWallLooks(logger as Logger) as Boolean {
     var view = new WallView();
     view.onLayout(dc);
     var look = WallHelp.look();
-    var source = Application.Storage.getValue(Lib.Config.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
     Application.Storage.setValue(Lib.Look.KEY, Lib.Look.LOW);
     for (var m = 0; m < Lib.Look.MODES; m++) {
         Test.assertEqualMessage(Lib.Look.next(), Lib.Look.ORDER[(Lib.Look.ORDER.indexOf(Lib.Look.LOW) + m + 1) % Lib.Look.MODES], "the next look");
@@ -165,7 +165,7 @@ function testWallColors(logger as Logger) as Boolean {
     Test.assertEqualMessage(Lib.Numbers.yours(99, 0x123456).sun, own.sun, "a set out of range is Classic");
 
     var look = WallHelp.look();
-    var source = Application.Storage.getValue(Lib.Config.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
     Application.Storage.setValue(Lib.Look.KEY, Lib.Look.YOURS);
     var view = new WallView();
     view.onLayout(dc);
@@ -199,22 +199,24 @@ function testWallColors(logger as Logger) as Boolean {
 (:test)
 function testWallPhoneAndEditor(logger as Logger) as Boolean {
     var look = WallHelp.look();
-    var source = Application.Storage.getValue(Lib.Config.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
     Application.Properties.setValue("Style", 3);
     Application.Properties.setValue("DataColor", 2);
     Lib.Config.changedOnPhone();
     var s = Lib.Config.read(Lib.Numbers.PALETTES.size(), [] as Array<Complications.Type>);
     Test.assertMessage(s[0] == 3 && s[2] == Lib.Config.DATA[2], "the phone changed last: Orchard and Sand");
-    Lib.Config.changedInEditor();
+    Lib.Whose.handOver();
     s = Lib.Config.read(Lib.Numbers.PALETTES.size(), [] as Array<Complications.Type>);
     Test.assertMessage(s[0] >= 0 && s[0] < Lib.Numbers.PALETTES.size(), "then the editor: one of the sets");
     Test.assertMessage(Lib.Config.DATA.indexOf(s[2]) >= 0, "and one of the time's colours");
     if (Application has :WatchFaceConfig && WatchFaceConfig.getSettings(null) != null) {
         Test.assertEqualMessage(s[0], (WatchFaceConfig.getSettings(null) as WatchFaceConfig.Settings).styleId, "the editor's set");
     }
+    Application.Properties.setValue("Style", 2);
+    Application.Properties.setValue("DataColor", 1);
     Lib.Config.changedOnPhone();
     s = Lib.Config.read(Lib.Numbers.PALETTES.size(), [] as Array<Complications.Type>);
-    Test.assertMessage(s[0] == 3 && s[2] == Lib.Config.DATA[2], "and the phone again");
+    Test.assertMessage(s[0] == 2 && s[2] == Lib.Config.DATA[1], "and the phone again");
     Application.Properties.setValue("Style", 0);
     Application.Properties.setValue("DataColor", 0);
     WallHelp.restore(look, source);
@@ -235,10 +237,10 @@ function testWallWatchMenu(logger as Logger) as Boolean {
     Test.assertEqualMessage(entries[1][3].size(), Lib.Numbers.PALETTES.size(), "every set offered");
     Test.assertEqualMessage(entries[2][3].size(), Lib.Config.DATA.size(), "every colour for the time");
     var look = WallHelp.look();
-    var source = Application.Storage.getValue(Lib.Config.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
     Lib.WatchMenu.choose(entries[1], 4);
     Test.assertEqualMessage(Lib.WatchMenu.current(entries[1]), 4, "the choice is where the setting stands");
-    Test.assertMessage(Lib.Config.PHONE.equals(Application.Storage.getValue(Lib.Config.SOURCE)), "a choice on the watch wins over the editor");
+    Test.assertMessage(Lib.Whose.phones(entries[1][1] as String), "a choice on the watch wins over the editor");
     Test.assertEqualMessage(Lib.Config.read(Lib.Numbers.PALETTES.size(), [] as Array<Complications.Type>)[0], 4, "and is the set drawn");
     var muted = entries[3];
     Lib.WatchMenu.choose(muted, 1);
@@ -284,9 +286,9 @@ module WallHelp {
             Application.Storage.deleteValue(Lib.Look.SEEN);
         }
         if (source instanceof String) {
-            Application.Storage.setValue(Lib.Config.SOURCE, source);
+            Application.Storage.setValue(Lib.Whose.SOURCE, source);
         } else {
-            Application.Storage.deleteValue(Lib.Config.SOURCE);
+            Application.Storage.deleteValue(Lib.Whose.SOURCE);
         }
     }
 }

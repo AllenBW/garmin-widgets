@@ -74,7 +74,8 @@ import Toybox.WatchUi;
 // time, shifted each minute (Lib.Aod).
 //
 // Where the watch has no room for the bitmap, the pictures are drawn as
-// they are, in the first colouring, and a hold changes nothing.
+// they are, in the first colouring, and a hold changes nothing; where it has
+// none for a picture either, the time is there in the watch's own numerals.
 //
 // A face with more to show than the time (its readings) is a class of this
 // one: it draws them into the bitmap (extras), so they are in the texture
@@ -121,6 +122,7 @@ class TextureView extends WatchUi.WatchFace {
     // The colouring, and its palette at rest
     protected var _look as Number = 0;
     private var _rest as Array<Number>? = null;
+    private var _day as Number = 0;          // the day it was chosen on: a new colouring each day turns with it (newDay)
 
     // The flutter: ms into it (-1: none), the palette at work, the new colouring's flutter palettes,
     // how many steps are taken, and how far the run down to rest has come (-1: not yet)
@@ -197,6 +199,7 @@ class TextureView extends WatchUi.WatchFace {
         _log = new Lib.Timing.Log("Weave");
         _pacer = new Lib.Motion.Pacer(FRAME, MOST_FRAMES);
         _burnIn = Lib.Aod.required();
+        Looks.started();
         _look = chosen();
         memory("at the start");
     }
@@ -223,7 +226,23 @@ class TextureView extends WatchUi.WatchFace {
     // (Looks). The phone app's list, the watch's menu, the editor and the
     // hold all write the same two settings.
     function chosen() as Number {
+        _day = Looks.day();
         return Looks.palette();
+    }
+
+    // Past midnight: the colouring of a new day, where the look is a new one each day. The face may run for
+    // days, and took it only at a start or a settings change (the opus review, 2026-12-23). Asked in a frame
+    // awake with nothing moving, before the time is drawn, so the first look of the day has it; the store is
+    // read only when the day has turned.
+    private function newDay() as Void {
+        if (_day == Looks.day() || _fixed || _held || _plain || _flutter >= 0 || _wipe >= 0 || _stir >= 0 || page() != null) {
+            return;
+        }
+        var look = chosen();
+        if (look != _look) {
+            _look = look;
+            _rest = null;
+        }
     }
 
     // A colouring or a look chosen anywhere but by a hold: there at once
@@ -333,7 +352,8 @@ class TextureView extends WatchUi.WatchFace {
         // the settings as last known: asked after a pause (a wake, a standby minute) the watch takes 170 to 190 ms to
         // answer (the estimate, 2026-12-19: every wake and standby frame over budget by it); an ordinary awake
         // frame asks afresh (onUpdate), so a change to 12 or 24 hours shows within seconds of looking
-        _want = Rings.places(clock.hour, clock.min, !Lib.Device.last().is24Hour);
+        // (flag: a start's first frame has it as kept from the last run, without asking at all)
+        _want = Rings.places(clock.hour, clock.min, !Lib.Device.flag(Lib.Device.IS24));
         _minute = clock.min;
     }
 
@@ -383,12 +403,32 @@ class TextureView extends WatchUi.WatchFace {
         return WatchUi.loadResource(id) as Array<Number>;
     }
 
-    protected function picture(id as ResourceId) as BitmapResource {
-        return WatchUi.loadResource(id) as BitmapResource;
+    // A picture, or null where the graphics pool has no room for it: get() decodes it into the pool, shared with
+    // whatever ran before, and answers null or throws when the pool is short; drawn as the reference loadResource
+    // gives, it was decoded by the drawing, which threw there instead. Held, what get() gives stays in the pool.
+    protected function picture(id as ResourceId) as BitmapResource? {
+        var got = null;
+        try {
+            got = WatchUi.loadResource(id);
+            if (got instanceof Graphics.BitmapReference) {
+                got = (got as Graphics.BitmapReference).get();
+            }
+        } catch (e) {
+            got = null;
+        }
+        return (got instanceof WatchUi.BitmapResource) ? got as BitmapResource : null;
+    }
+
+    // The same for the bitmap, which goes without it only whole: scene() then draws the pictures as they are
+    private function needed(got as BitmapResource?) as BitmapResource {
+        if (got == null) {
+            throw new Lang.Exception();
+        }
+        return got;
     }
 
     // The ground's picture
-    protected function ground() as BitmapResource {
+    protected function ground() as BitmapResource? {
         return picture(Face.ground());
     }
 
@@ -471,20 +511,21 @@ class TextureView extends WatchUi.WatchFace {
                         bdc.clear();
                         _owing = true;
                     } else {
-                        bdc.drawBitmap(0, 0, ground());
+                        bdc.drawBitmap(0, 0, needed(ground()));
+                        endStir();           // a wake's motion shows no reading put back: over, they are (10:00 and 1:00 on a 12-hour watch)
                         composed();
                         _owing = false;
                     }
                 }
                 for (var p = 0; p < PLACES; p++) {
                     if (_want[p] >= 0 && (whole || _want[p] != _drawn[p])) {
-                        bdc.drawBitmap(_boxes[p * 2], _boxes[p * 2 + 1], picture(Face.patch(p, _want[p], false)));
+                        bdc.drawBitmap(_boxes[p * 2], _boxes[p * 2 + 1], needed(picture(Face.patch(p, _want[p], false))));
                     }
                     _drawn[p] = _want[p];
                 }
             } else {
                 for (var p = 0; p < PLACES; p++) {
-                    _parts[p] = (_want[p] != _drawn[p]) ? picture(Face.patch(p, _want[p], false)) : null;
+                    _parts[p] = (_want[p] != _drawn[p]) ? needed(picture(Face.patch(p, _want[p], false))) : null;
                 }
                 if (Face.DEPTHS == 0) {
                     _lit = (WatchUi.loadResource(Face.lifts(_look)) as Array<Array<Number> >)[0];
@@ -668,7 +709,7 @@ class TextureView extends WatchUi.WatchFace {
     }
 
     // A hold's settings written (Looks.held steps them as press did)
-    private function commit() as Void {
+    function commit() as Void {
         if (_held) {
             _held = false;
             Looks.held();
@@ -1194,6 +1235,7 @@ class TextureView extends WatchUi.WatchFace {
         _first = false;
         _woke = false;
         var page = page();
+        newDay();
         if (page != null && (page[4] as Number) >= 0 && _flutter < 0 && _map == null) {
             // the sample's moment of a flutter: from the colouring before, with whatever else the face
             // shows already in the bitmap
@@ -1214,7 +1256,7 @@ class TextureView extends WatchUi.WatchFace {
             _want = now;
         }
         var owed = _owing;
-        _bare = starting;
+        _bare = lighting;                    // a wake's too: at 10:00 and at 1:00 on a 12-hour watch the ground is owed again
         timed("time");
         var map = scene(_forced || turning || (!lighting && !_still && _stir < 0 && _pacer.proven() && (Face.DEPTHS == 0 || moves())));
         timed("scene");
@@ -1309,12 +1351,28 @@ class TextureView extends WatchUi.WatchFace {
     private function drawPlain(dc as Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        dc.drawBitmap(0, 0, picture(Face.ground()));
+        var under = picture(Face.ground());
+        if (under != null) {
+            dc.drawBitmap(0, 0, under);
+        }
         for (var p = 0; p < PLACES; p++) {
-            if (_want[p] >= 0) {
-                dc.drawBitmap(_boxes[p * 2], _boxes[p * 2 + 1], picture(Face.patch(p, _want[p], false)));
+            var part = (_want[p] >= 0) ? picture(Face.patch(p, _want[p], false)) : null;
+            if (part != null) {
+                dc.drawBitmap(_boxes[p * 2], _boxes[p * 2 + 1], part);
+            } else if (_want[p] >= 0) {
+                dc.clear();
+                drawSpelt(dc, 0, 0);
+                return;
             }
         }
+    }
+
+    // The time in the watch's own numerals: no room in the graphics pool for one of its pictures
+    private function drawSpelt(dc as Dc, dx as Number, dy as Number) as Void {
+        var hour = (_want[4] >= 0) ? _want[4] : _want[0] * 10 + _want[1];
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(_w / 2 + dx, _w / 2 + dy, Graphics.FONT_NUMBER_HOT, hour + ":" + _want[2] + "" + _want[3],
+                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     // Standby's patches are kept from one minute to the next, and from one sleep to the next, and only a changed one
@@ -1330,6 +1388,11 @@ class TextureView extends WatchUi.WatchFace {
                     kept = picture(Face.patch(p, _want[p], true));
                     _asleep[p] = kept;
                     _asleepAt[p] = _want[p];
+                }
+                if (kept == null) {
+                    dc.clear();
+                    drawSpelt(dc, off[0], off[1]);
+                    return;
                 }
                 dc.drawBitmap(_boxes[p * 2] + off[0], _boxes[p * 2 + 1] + off[1], kept);
             }

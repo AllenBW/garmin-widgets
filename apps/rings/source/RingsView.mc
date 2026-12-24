@@ -56,6 +56,7 @@ class RingsView extends WatchUi.WatchFace {
     private var _burnIn as Boolean = false;
     private var _theme as Array<Number> = Themes.colors(Themes.SUNSET);
     private var _look as Number = Lib.Look.YOURS;
+    private var _day as Number = 0;                // the day it was read on: a new day, a new daily look
     private var _white as Number = WHITE;   // the column's text and icons
     private var _stepCount as Boolean = false;   // the outer ring's number: steps, not distance
 
@@ -119,6 +120,7 @@ class RingsView extends WatchUi.WatchFace {
         var theme = Choices.number(Choices.editor(), "Theme", Themes.SUNSET);
         theme = (theme >= 0 && theme < Themes.BLAZE) ? theme : Themes.SUNSET;
         _look = Lib.Look.mode();
+        _day = Lib.Look.today();
         if (_look == Lib.Look.BRIGHT) {
             theme = Themes.BRIGHT;
         } else if (_look == Lib.Look.BRIGHT_BLUE) {
@@ -289,6 +291,9 @@ class RingsView extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Dc) as Void {
+        if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
+            reloadSettings();                  // past midnight: the new day's look
+        }
         var started = System.getTimer();
         refresh();
         _log.part = System.getTimer() - started;   // the readings: the face's costly part

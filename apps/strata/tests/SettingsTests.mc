@@ -18,7 +18,25 @@ function strataClean() as Void {
     Application.Properties.setValue("Look", Lib.Look.YOURS);
     Application.Storage.deleteValue(Lib.Look.KEY);
     Application.Storage.deleteValue(Lib.Look.SEEN);
-    Application.Storage.deleteValue(Lib.Config.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
+}
+
+// A reading chosen in the phone app before the face has ever looked is the
+// phone's: the editor's four come with readings of their own, so what the
+// phone's list stands at is asked, not whether the editor says anything
+(:test)
+function testStrataFirstReading(logger as Logger) as Boolean {
+    strataClean();
+    var was = Application.Properties.getValue("Slot1");
+    if (Application has :WatchFaceConfig) {
+        Application.Properties.setValue("Slot1", 5);
+        (new StrataView()).reloadSettings();
+        Test.assertMessage(Lib.Whose.phones("Slot1"), "the first reading is the phone's");
+        Test.assertMessage(!Lib.Whose.phones("Slot2") && !Lib.Whose.phones("Slot4"), "the others the editor's");
+    }
+    Application.Properties.setValue("Slot1", was);
+    strataClean();
+    return true;
 }
 
 (:test)
@@ -49,7 +67,7 @@ function testStrataMenuAndEditor(logger as Logger) as Boolean {
     view.reloadSettings();
     c = view.chosen();
     Test.assertMessage(c[0] == 3 && c[1] == 4 && c[2] == 1, "the phone's, changed last");
-    Lib.Config.changedInEditor();                  // as the delegate's onWatchFaceConfigEdited
+    Lib.Whose.handOver();                  // as the delegate's onWatchFaceConfigEdited
     view.reloadSettings();
     c = view.chosen();
     if (editor) {
@@ -57,7 +75,9 @@ function testStrataMenuAndEditor(logger as Logger) as Boolean {
     } else {
         Test.assertMessage(c[0] == 3 && c[1] == 4 && c[2] == 1, "no editor: the phone's");
     }
-    Lib.Config.changedOnPhone();
+    Lib.WatchMenu.choose(entries[5], 3);            // picked where the list stood all along: the phone's all the same
+    Lib.WatchMenu.choose(entries[7], 4);
+    Lib.WatchMenu.choose(entries[8], 1);
     view.reloadSettings();
     c = view.chosen();
     Test.assertMessage(c[0] == 3 && c[1] == 4 && c[2] == 1, "the phone's again");

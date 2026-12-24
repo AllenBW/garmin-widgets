@@ -266,7 +266,7 @@ function testStrataDrawsBothModes(logger as Logger) as Boolean {
         Application.Properties.setValue("Slot" + (n + 1), Readings.DEFAULTS[n]);
     }
     Application.Properties.setValue("TimeStyle", 0);
-    Application.Storage.deleteValue(Lib.Config.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
 
     // Each look, the hold stepping from one to the next, the layers redrawn in its colours
     Application.Storage.deleteValue(Lib.Look.KEY);

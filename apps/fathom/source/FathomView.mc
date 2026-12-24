@@ -120,16 +120,16 @@ class FathomView extends WatchUi.WatchFace {
     private var _clockLabel as Boolean = false;   // the Sun's label as its clock time, not the count to it
 
     // What turning on costs, for the watch's log (GARMIN/Apps/LOGS): a start
-    // or a wake draws the whole face in its first frame
-    private var _onSince as Number = -1;       // when the face started or woke; -1 once settled
-    private var _onWhy as String = "start";
-    private var _onFrames as Number = 0;
-    private var _onSlowest as Number = 0;          // the slowest frame since the start or the wake, ms
-    private var _skyTook as Number = 0;            // this frame's shares
-    private var _sceneTook as Number = 0;
-    private var _wordsTook as Number = 0;
-    private var _timeTook as Number = 0;            // of the scene's, the time with its edge
-    private var _layoutTook as Array<Number> = [] as Array<Number>;   // onLayout's: the font, the settings, the readings
+    // or a wake draws the whole face in its first frame. In a development
+    // build only, with all that fills them (turnedOn, lap, timed): this face
+    // has some 8 KB of its memory to spare, and the store's build no use for them
+    (:debug) private var _onSince as Number = -1;  // when the face started or woke; -1 once settled
+    (:debug) private var _onWhy as String = "start";
+    (:debug) private var _onFrames as Number = 0;
+    (:debug) private var _onSlowest as Number = 0;     // the slowest frame since the start or the wake, ms
+    (:debug) private var _lapAt as Number = 0;
+    // ms: onLayout's font, settings and readings; a frame's sky, water, time with its edge, chevron and words
+    (:debug) private var _laps as Array<Number> = [0, 0, 0, 0, 0, 0, 0, 0] as Array<Number>;
 
     private var _readFont as FontType = Graphics.FONT_XTINY;   // the Sun's count
     private var _readEm as Float = 26.0;           // its em, px: READ_EM grown (Lib.Readings.wordEm)
@@ -143,8 +143,8 @@ class FathomView extends WatchUi.WatchFace {
     private var _countEm as Float = 26.0;
 
     function initialize() {
-        _onSince = System.getTimer();
         WatchFace.initialize();
+        turnedOn("start");
         _burnIn = Lib.Aod.required();
         if (standbyShot()) {
             _awake = false;
@@ -185,9 +185,9 @@ class FathomView extends WatchUi.WatchFace {
         _countReach = countReach(_readEm);
         _countLift = 0.0;
         _countText = "";
-        var since = System.getTimer();
+        lap(-1);
         _timeFont = WatchUi.loadResource(Rez.Fonts.Time) as WatchUi.FontResource;
-        var fontTook = System.getTimer() - since;
+        lap(0);
         _edge = pen(Scene.EDGE);
         surfaceY = (Scene.SURFACE * w + 0.5).toNumber();
         // the surface and the floor, as the generator made them for this
@@ -211,15 +211,15 @@ class FathomView extends WatchUi.WatchFace {
         _bandN = [0, 0, 0, 0] as Array<Number>;
         _skyKey = -1;
         _key = [] as Array<Number>;
-        since = System.getTimer();
+        lap(-1);
         if (!_fixedLook) {
             reloadSettings();
         }
-        var settingsTook = System.getTimer() - since;
+        lap(1);
         Lib.Icons.setWidth(w);
-        since = System.getTimer();
+        lap(-1);
         Extras.layout(self, w);
-        _layoutTook = [fontTook, settingsTook, System.getTimer() - since] as Array<Number>;
+        lap(2);
     }
 
     function onEnterSleep() as Void {
@@ -233,10 +233,7 @@ class FathomView extends WatchUi.WatchFace {
     function onExitSleep() as Void {
         Lib.Device.woke();
         _awake = true;
-        _onSince = System.getTimer();
-        _onWhy = "wake";
-        _onFrames = 0;
-        _onSlowest = 0;
+        turnedOn("wake");
         WatchUi.requestUpdate();
     }
 
@@ -405,10 +402,12 @@ class FathomView extends WatchUi.WatchFace {
     // For the tests: the light in its steps ([shafts 1 or 0, the glint's
     // colour, entry px, slant degrees, reach in hundredths, the afterglow's
     // colour]) and how often it was worked out anew
+    (:debug)
     function light() as Array<Number> {
         return [_lit ? 1 : 0, _tint, _entry, _slant, _reach, _glow] as Array<Number>;
     }
 
+    (:debug)
     function paints() as Number {
         return _paints;
     }
@@ -664,28 +663,53 @@ class FathomView extends WatchUi.WatchFace {
         }
         shiftX = 0;
         shiftY = 0;
-        var since = System.getTimer();
+        lap(-1);
         if (_now / 60 != _skyKey || was != standby) {
             _skyKey = _now / 60;
             sky();
         }
-        _skyTook = System.getTimer() - since;
-        since = System.getTimer();
+        lap(3);
         drawScene(dc, text);
         drawChevron(dc);
-        _sceneTook = System.getTimer() - since;
-        since = System.getTimer();
+        lap(6);
         drawWords(dc);
-        _wordsTook = System.getTimer() - since;
+        lap(7);
         timed(started);
     }
 
     // The whole face but the words, straight on the screen
     private function drawScene(dc as Dc, text as String) as Void {
         paint(dc);
-        var since = System.getTimer();
+        lap(4);
         drawTime(dc, w / 2, (Scene.TIME_Y * w).toNumber(), text, colours[Sets.TIME], _edge);
-        _timeTook = System.getTimer() - since;
+        lap(5);
+    }
+
+    // A start or a wake begins (for timed)
+    (:debug)
+    private function turnedOn(why as String) as Void {
+        _onSince = System.getTimer();
+        _onWhy = why;
+        _onFrames = 0;
+        _onSlowest = 0;
+    }
+
+    (:release)
+    private function turnedOn(why as String) as Void {
+    }
+
+    // The time since the last lap is share `i` of _laps; -1 begins one
+    (:debug)
+    private function lap(i as Number) as Void {
+        var now = System.getTimer();
+        if (i >= 0) {
+            _laps[i] = now - _lapAt;
+        }
+        _lapAt = now;
+    }
+
+    (:release)
+    private function lap(i as Number) as Void {
     }
 
     // The watch's log: how long the face took to turn on, its first frame
@@ -698,11 +722,10 @@ class FathomView extends WatchUi.WatchFace {
         var now = System.getTimer();
         var took = now - started;
         if (_onFrames == 0 || took >= 100) {     // a frame worth a line of its own
-            Lib.Timing.say("Fathom: " + _onWhy + " +" + (started - _onSince) + " ms: a frame of " + took + " ms, the sky " + _skyTook
-                           + ", the scene " + _sceneTook + " (the time " + _timeTook + "), the words " + _wordsTook
-                           + ((_layoutTook.size() > 0) ? "; before it the font " + _layoutTook[0] + ", the settings " + _layoutTook[1]
-                                                         + ", the readings " + _layoutTook[2] : ""));
-            _layoutTook = [] as Array<Number>;
+            Lib.Timing.say("Fathom: " + _onWhy + " +" + (started - _onSince) + " ms: a frame of " + took + " ms, the sky " + _laps[3]
+                           + ", the scene " + (_laps[4] + _laps[5] + _laps[6]) + " (the time " + _laps[5] + "), the words " + _laps[7]
+                           + ((_onFrames == 0 && _onWhy.equals("start")) ? "; before it the font " + _laps[0] + ", the settings " + _laps[1]
+                                                         + ", the readings " + _laps[2] : ""));
         }
         _onFrames++;
         _onSlowest = (took > _onSlowest) ? took : _onSlowest;
@@ -715,6 +738,7 @@ class FathomView extends WatchUi.WatchFace {
     }
 
     // For the tests: a start or a wake is still under way
+    (:debug)
     function turningOn() as Boolean {
         return _onSince >= 0;
     }
@@ -775,6 +799,13 @@ class FathomView extends WatchUi.WatchFace {
         }
     }
 
+    // The time's font, or the watch's own numerals while the graphics pool
+    // has no room for it
+    private function timeFont() as FontType {
+        var font = Lib.Pool.font(_timeFont);
+        return (font != null) ? font : Graphics.FONT_NUMBER_THAI_HOT;
+    }
+
     // The time, with a black edge so that the light may pass behind it
     private function drawTime(dc as Dc, x as Number, y as Number, text as String, colour as Number, edge as Number) as Void {
         timePasses(dc, x, y, text, colour, edge, 0, 9);
@@ -788,13 +819,14 @@ class FathomView extends WatchUi.WatchFace {
         var d = (edge * 0.7071 + 0.5).toNumber();
         var dx = [edge, -edge, 0, 0, d, d, -d, -d] as Array<Number>;
         var dy = [0, 0, edge, -edge, d, -d, d, -d] as Array<Number>;
+        var font = timeFont();
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         for (var i = from; i < to && i < 8; i++) {
-            dc.drawText(x + dx[i], y + dy[i], _timeFont, text, just);
+            dc.drawText(x + dx[i], y + dy[i], font, text, just);
         }
         if (to > 8 && colour != Graphics.COLOR_BLACK) {
             dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, y, _timeFont, text, just);
+            dc.drawText(x, y, font, text, just);
         }
     }
 
@@ -929,7 +961,7 @@ class FathomView extends WatchUi.WatchFace {
     // pass behind it, and is black on black where none does. The lines and
     // the time shift together, so the clearance is this screen's.
     private function standbyEdge() as Boolean {
-        var half = Graphics.getFontHeight(_timeFont) / 2 + 2 + 2;   // the numerals' cell, the edge's 2 px, a pixel's smoothing and one more
+        var half = Graphics.getFontHeight(timeFont()) / 2 + 2 + 2;   // the numerals' cell, the edge's 2 px, a pixel's smoothing and one more
         var y = (Scene.TIME_Y * w).toNumber();
         var low = 0;
         for (var hh = 0; hh < _surfaceFill.size(); hh++) {          // the surface's line: each strip's first half
@@ -973,7 +1005,7 @@ class FathomView extends WatchUi.WatchFace {
         if (_standbyEdge) {
             drawTime(dc, x, y, text, Graphics.COLOR_BLACK, 2);
         }
-        Lib.Aod.drawHollowText(dc, x, y, _timeFont, text, Sets.scale(colours[Sets.TIME], Scene.STANDBY_INK),
+        Lib.Aod.drawHollowText(dc, x, y, timeFont(), text, Sets.scale(colours[Sets.TIME], Scene.STANDBY_INK),
                                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

@@ -512,15 +512,16 @@ function testNeonChosen(logger as Logger) as Boolean {
         var v = Application.Properties.getValue(keys[k]);
         was.add((v instanceof Number) ? v as Number : null);
     }
-    var source = Application.Storage.getValue(Lib.Neon.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
     Application.Properties.setValue("Hours", Lib.Neon.RUBY);
     Application.Properties.setValue("Minutes", Lib.Neon.COBALT);
     Application.Properties.setValue("Detail", Lib.Neon.LEMON);
     Lib.Neon.changedOnPhone();
-    Test.assertMessage(Lib.Neon.PHONE.equals(Application.Storage.getValue(Lib.Neon.SOURCE)), "the phone changed last");
+    Test.assertMessage(Lib.Whose.PHONE.equals(Application.Storage.getValue(Lib.Whose.SOURCE)), "the phone changed last");
     Test.assertEqualMessage(SignTesting.joined(Lib.Neon.chosen()), "3 10 13", "so the phone's tubes are drawn");
-    Lib.Neon.changedInEditor();
-    Test.assertMessage(Lib.Neon.EDITOR.equals(Application.Storage.getValue(Lib.Neon.SOURCE)), "then the editor");
+    Lib.Whose.handOver();
+    Test.assertMessage(Lib.Whose.EDITOR.equals(Application.Storage.getValue(Lib.Whose.SOURCE)), "then the editor");
     var t = Lib.Neon.chosen();
     for (var i = 0; i < 3; i++) {
         Test.assertMessage(t[i] >= 0 && t[i] < Lib.Neon.TUBES.size(), "the editor's choice is a tube");
@@ -531,7 +532,7 @@ function testNeonChosen(logger as Logger) as Boolean {
             Application.Properties.setValue(keys[k], v);
         }
     }
-    Application.Storage.setValue(Lib.Neon.SOURCE, (source instanceof String) ? source as String : Lib.Neon.EDITOR);
+    Application.Storage.setValue(Lib.Whose.SOURCE, (source instanceof String) ? source as String : Lib.Whose.EDITOR);
     return true;
 }
 
@@ -549,12 +550,15 @@ function testWatchMenu(logger as Logger) as Boolean {
     }
     var hours = entries[1];
     var was = Application.Properties.getValue("Hours");
-    var source = Application.Storage.getValue(Lib.Neon.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
     var look = SignTesting.look();
+    Lib.Whose.handOver();
+    Lib.Neon.chosen();
     Lib.WatchMenu.choose(hours, Lib.Neon.COBALT);
     Test.assertEqualMessage(Lib.WatchMenu.current(hours), Lib.Neon.COBALT, "the choice is where the setting stands");
     Test.assertEqualMessage(Lib.WatchMenu.label(hours), hours[2][Lib.Neon.COBALT], "and its label shows");
-    Test.assertMessage(Lib.Neon.PHONE.equals(Application.Storage.getValue(Lib.Neon.SOURCE)), "a choice on the watch wins over the editor");
+    Test.assertMessage(Lib.Whose.phones("Hours"), "a choice on the watch wins over the editor");
+    Test.assertMessage(!(Application has :WatchFaceConfig) || !Lib.Whose.phones("Minutes"), "for the tube it chose, not the others");
     Test.assertEqualMessage(Lib.Neon.chosen()[0], Lib.Neon.COBALT, "and is the tube drawn");
     Lib.WatchMenu.choose(entries[0], 4);              // the fifth look in the order: low light
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the look chosen as a hold chooses it");
@@ -564,6 +568,6 @@ function testWatchMenu(logger as Logger) as Boolean {
     if (was instanceof Number) {
         Application.Properties.setValue("Hours", was as Number);
     }
-    Application.Storage.setValue(Lib.Neon.SOURCE, (source instanceof String) ? source as String : Lib.Neon.EDITOR);
+    Application.Storage.setValue(Lib.Whose.SOURCE, (source instanceof String) ? source as String : Lib.Whose.EDITOR);
     return true;
 }

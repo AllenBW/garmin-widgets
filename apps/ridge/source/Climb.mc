@@ -83,6 +83,7 @@ module Climb {
         private var _afterV as Float = 0.0;
         private var _more as Boolean = false;
         private var _empty as Boolean = true;
+        private var _ended as Boolean = false;  // the history's end reached (and not only a stretch with no heights: the watch off the wrist)
 
         function initialize(iterator as SensorHistory.SensorHistoryIterator?, times as Array<Number>?, values as Array<Float>?) {
             _iterator = iterator;
@@ -99,7 +100,7 @@ module Climb {
                 from = times[0];
                 to = times[times.size() - 1];
             }
-            if (from != null && to != null && to > from && pull() && pull()) {
+            if (from != null && to != null && to > from && found() && found()) {
                 _from = from;
                 _to = to;
                 _more = true;
@@ -107,7 +108,18 @@ module Climb {
             }
         }
 
-        // The next sample with a height becomes `after`; false at the end
+        // The first heights, past a stretch of samples without: six pulls' worth
+        private function found() as Boolean {
+            for (var i = 0; i < 6 && !_ended; i++) {
+                if (pull()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // The next sample with a height becomes `after`; false where the next
+        // eight have none, or at the end (_ended)
         private function pull() as Boolean {
             var t = null;
             var v = null;
@@ -118,6 +130,7 @@ module Climb {
                 for (var tries = 0; tries < 8 && v == null; tries++) {
                     var sample = iterator.next();
                     if (sample == null) {
+                        _ended = true;
                         return false;
                     }
                     var data = sample.data;
@@ -131,6 +144,8 @@ module Climb {
                 t = times[_at];
                 v = values[_at];
                 _at++;
+            } else {
+                _ended = true;
             }
             if (t == null || v == null) {
                 return false;
@@ -156,7 +171,7 @@ module Climb {
                         return false;
                     }
                     budget--;
-                    _more = pull();
+                    _more = pull() || !_ended;
                 }
                 var f = (_afterT > _beforeT) ? (t - _beforeT).toFloat() / (_afterT - _beforeT) : 1.0;
                 f = (f < 0.0) ? 0.0 : ((f > 1.0) ? 1.0 : f);

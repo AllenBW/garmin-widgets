@@ -317,7 +317,7 @@ function testLookChosenOnTheWatch(logger as Logger) as Boolean {
     var look = Application.Storage.getValue(Lib.Look.KEY);
     var phone = Application.Properties.getValue(Lib.Look.KEY);
     var seen = Application.Storage.getValue(Lib.Look.SEEN);
-    var source = Application.Storage.getValue(Lib.Config.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
     Application.Properties.setValue(Lib.Look.KEY, Lib.Look.YOURS);
     Application.Storage.setValue(Lib.Look.KEY, Lib.Look.YOURS);
     Application.Storage.setValue(Lib.Look.SEEN, Lib.Look.YOURS);
@@ -345,9 +345,9 @@ function testLookChosenOnTheWatch(logger as Logger) as Boolean {
         Application.Storage.deleteValue(Lib.Look.SEEN);
     }
     if (source instanceof String) {
-        Application.Storage.setValue(Lib.Config.SOURCE, source as String);
+        Application.Storage.setValue(Lib.Whose.SOURCE, source as String);
     } else {
-        Application.Storage.deleteValue(Lib.Config.SOURCE);
+        Application.Storage.deleteValue(Lib.Whose.SOURCE);
     }
     return true;
 }
@@ -373,5 +373,27 @@ function testLookTodayIsTheLocalDate(logger as Logger) as Boolean {
     var date = Gregorian.moment({:year => info.year, :month => info.month as Number, :day => info.day,
                                  :hour => 0, :minute => 0, :second => 0});
     Test.assertEqualMessage(Lib.Look.today(), date.value() / 86400, "today is the watch's own date");
+    return true;
+}
+
+// The Sun's next event where it sets after midnight, far north in June
+// (Reykjavik, 20 June: up at 2:55, down at 0:03): whichever of the two comes
+// first round the clock, all day long
+(:test)
+function testSunSetsAfterMidnight(logger as Logger) as Boolean {
+    var rise = 2 * 3600 + 55 * 60;
+    var set = 3 * 60;
+    var times = [rise, set] as [Number?, Number?];
+    var noon = Lib.Sun.after(times, 12 * 3600) as [Boolean, Number];
+    Test.assertMessage(!noon[0] && noon[1] == set, "at noon, the sunset at 0:03");
+    Test.assertEqualMessage(Lib.Sun.until(set, 12 * 3600), 12 * 3600 + 180, "twelve hours and three minutes off");
+    var late = Lib.Sun.after(times, 60) as [Boolean, Number];
+    Test.assertMessage(!late[0], "at 0:01 still the sunset");
+    var dark = Lib.Sun.after(times, 3600) as [Boolean, Number];
+    Test.assertMessage(dark[0] && dark[1] == rise, "at 1:00 the sunrise");
+    var plain = [6 * 3600, 18 * 3600] as [Number?, Number?];
+    Test.assertMessage((Lib.Sun.after(plain, 5 * 3600) as [Boolean, Number])[0], "an ordinary day: before sunrise");
+    Test.assertMessage(!(Lib.Sun.after(plain, 6 * 3600) as [Boolean, Number])[0], "the sunset from sunrise on");
+    Test.assertMessage((Lib.Sun.after(plain, 18 * 3600) as [Boolean, Number])[0], "and the sunrise from sunset on");
     return true;
 }

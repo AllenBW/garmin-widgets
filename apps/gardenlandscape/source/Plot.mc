@@ -70,16 +70,16 @@ class Plot extends Bed {
     function sunFrom(times as [Number?, Number?]) as Boolean {
         var rise = times[0];
         var set = times[1];
-        if (rise == null || set == null || set <= rise) {
+        if (rise == null || set == null || set == rise) {
             return false;
         }
         _rise = rise / 60;
-        _set = set / 60;
+        _set = set / 60 + ((set < rise) ? 1440 : 0);       // after midnight, far north in June: the next day's minutes
         return true;
     }
 
     protected function down(minute as Number) as Boolean {
-        return !(minute >= _rise && minute < _set);
+        return !(minute >= _rise && minute < _set) && minute + 1440 >= _set;
     }
 
     // Evening here is the Sun's: from its setting to its rising
@@ -97,11 +97,10 @@ class Plot extends Bed {
         day = (day < 1) ? 1 : day;
         var part = 0.0;
         if (night) {
-            var since = minute - _set;
-            since = (since < 0) ? since + 1440 : since;
+            var since = (minute - _set + 2880) % 1440;
             part = since.toFloat() / (1440 - day);
         } else {
-            part = (minute - _rise).toFloat() / day;
+            part = ((minute - _rise + 1440) % 1440).toFloat() / day;
         }
         part = (part < 0.0) ? 0.0 : ((part > 1.0) ? 1.0 : part);
         var under = Math.toRadians(sky[2] / 100.0);

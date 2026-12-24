@@ -130,11 +130,9 @@ class TickerView extends WatchUi.WatchFace {
     // last (Lib.Config.read): the set of the families' colours (Style) and
     // the time and date's (DataColor). The other looks keep their own
     function colors(look as Number) as Lib.Numbers.Colors {
-        if (look != Lib.Look.YOURS) {
-            return Lib.Numbers.colors(look);
-        }
+        // read in every look: who moved a setting last is seen only here
         var s = Lib.Config.read(Lib.Numbers.PALETTES.size(), [] as Array<Complications.Type>);
-        return Lib.Numbers.yours(s[0], s[2]);
+        return (look == Lib.Look.YOURS) ? Lib.Numbers.yours(s[0], s[2]) : Lib.Numbers.colors(look);
     }
 
     private function setting(key as String, fallback as Boolean) as Boolean {
@@ -212,7 +210,7 @@ class TickerView extends WatchUi.WatchFace {
         for (var i = 0; i < 2; i++) {
             var b = i * 2;
             if (y >= (Y0[b] - 0.03) * w && y <= (Y1[b] + 0.03) * w) {
-                return typeOf(_tapes[i][_pos[i]]);
+                return typeOf(centre(i));          // in a move, the one the tape is turning to
             }
         }
         return null;

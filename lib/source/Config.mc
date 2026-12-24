@@ -9,10 +9,11 @@ module Lib {
     // the phone app's settings list (resources/settings: Style, Accent,
     // DataColor, Reading1..ReadingN, Bedside) and the fēnix 8's watch face editor
     // (resources/configs/watchface.xml: styles, accent colours, data
-    // colours, complications 1..N). Whichever was changed last wins: the
-    // app calls changedOnPhone from onSettingsChanged, the delegate
-    // changedInEditor from onWatchFaceConfigEdited. Until either is
-    // changed, the editor's. Also the faces' shared colours.
+    // colours, complications 1..N). Whichever changed a setting last has
+    // it (Lib.Whose, which a face links too): the app calls changedOnPhone
+    // from onSettingsChanged, the delegate changedInEditor from
+    // onWatchFaceConfigEdited. Until either is changed, the editor's. Also
+    // the faces' shared colours.
     (:config)
     module Config {
 
@@ -33,10 +34,6 @@ module Lib {
         ] as Array<[Number, Number]>;
         const NAMES = ["GOLD", "EMBER", "ORCHARD", "DUSK", "BLAZE", "VOLT", "FLARE"] as Array<String>;
 
-        const SOURCE = "Source";
-        const PHONE = "phone";
-        const EDITOR = "editor";
-
         // read() and look(), with their Settings, are linked with slots
         // only: read() makes a Complications.Id, which a face may do only
         // with the complications permission, asked at its install. A face
@@ -53,23 +50,29 @@ module Lib {
             var accent = ACCENTS[number("Accent", 0, ACCENTS.size() - 1)];
             var data = DATA[number("DataColor", 0, DATA.size() - 1)];
             var ids = [] as Array<Complications.Id>;
+            var keys = ["Style", "Accent", "DataColor"] as Array<String>;
+            var kinds = [Whose.STYLE, Whose.ACCENT, Whose.DATA] as Array<Number>;
             for (var n = 0; n < defaults.size(); n++) {
-                var type = value("Reading" + (n + 1));
+                keys.add("Reading" + (n + 1));
+                kinds.add(Whose.SLOT + n + 1);
+                var type = value(keys[3 + n]);
                 ids.add(new Complications.Id(((type instanceof Number && type > 0) ? type : defaults[n]) as Complications.Type));
             }
-            if (Application has :WatchFaceConfig && !PHONE.equals(Application.Storage.getValue(SOURCE))) {
-                var config = WatchFaceConfig.getSettings(null);
+            if (Application has :WatchFaceConfig) {
+                Whose.readings = new Lang.Method(Config, :reading);
+                var editors = Whose.editors(keys, kinds);
+                var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
                 if (config != null) {
                     var styleId = config.styleId;
-                    if (styleId != null && styleId >= 0 && styleId < styles) {
+                    if (editors[0] && styleId != null && styleId >= 0 && styleId < styles) {
                         style = styleId;
                     }
                     var picked = config.accentColor;
-                    if (picked != null && picked.color != null) {
+                    if (editors[1] && picked != null && picked.color != null) {
                         accent = picked.color as Number;
                     }
                     picked = config.complicationColor;
-                    if (picked != null && picked.color != null) {
+                    if (editors[2] && picked != null && picked.color != null) {
                         data = picked.color as Number;
                     }
                     var refs = config.complicationSettings;
@@ -77,7 +80,7 @@ module Lib {
                         for (var i = 0; i < refs.size(); i++) {
                             var slot = refs[i].uniqueIdentifier;
                             var id = refs[i].complicationId;
-                            if (slot != null && slot >= 1 && slot <= ids.size() && id != null) {
+                            if (slot != null && slot >= 1 && slot <= ids.size() && id != null && editors[2 + slot]) {
                                 ids[slot - 1] = id;
                             }
                         }
@@ -86,6 +89,19 @@ module Lib {
             }
             var bedside = value("Bedside");
             return [style, lift(accent), data, ids, (bedside instanceof Boolean) ? bedside : true];
+        }
+
+        // What the editor's reading `slot` is, a complication's type; null where it has none
+        (:slots)
+        function reading(config as WatchFaceConfig.Settings, slot as Number) as Number? {
+            var refs = config.complicationSettings;
+            for (var i = 0; refs != null && i < refs.size(); i++) {
+                var id = refs[i].complicationId;
+                if (id != null && refs[i].uniqueIdentifier == slot) {
+                    return id.getType() as Number;
+                }
+            }
+            return null;
         }
 
         // The settings as the look `mode` has them: high visibility and low
@@ -112,12 +128,12 @@ module Lib {
         }
 
         function changedOnPhone() as Void {
-            Application.Storage.setValue(SOURCE, PHONE);
+            Whose.changedOnPhone();
             Look.changedOnPhone();
         }
 
         function changedInEditor() as Void {
-            Application.Storage.setValue(SOURCE, EDITOR);
+            Whose.changedInEditor();
         }
 
         // A number property within 0..most, else the fallback

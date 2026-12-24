@@ -9,8 +9,9 @@ module Lib {
     // phone app's list as a menu, each setting with its choice under its
     // name, and a list of the choices behind each. A choice writes the very
     // property the phone app does, then calls the app's onSettingsChanged,
-    // so a choice made on the watch is one made on the phone: it wins over
-    // the editor until the editor is used again (Lib.Config, Lib.Neon). The
+    // so a choice made on the watch is one made on the phone: that setting,
+    // and no other, is taken from the editor until the editor is used again
+    // (Lib.Whose; Look.picked says which it was). The
     // look comes first, as on the phone, and choosing one is a hold on the
     // face (Lib.Look). Uses Look, so a face links that too.
     (:watchmenu)
@@ -74,7 +75,9 @@ module Lib {
             } else {
                 Application.Properties.setValue(key, value);
             }
+            Look.picked = (key != null) ? key : Look.KEY;
             Application.getApp().onSettingsChanged();
+            Look.picked = null;
         }
 
         // The settings menu: a setting opens the list of its choices

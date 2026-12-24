@@ -33,6 +33,8 @@ class TextureApp extends Application.AppBase {
         var view = _view;
         if (view != null) {
             view.changedOnPhone();
+        } else {
+            Looks.changedOnPhone();         // the menu alone, no face under it
         }
         WatchUi.requestUpdate();
     }

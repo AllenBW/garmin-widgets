@@ -27,7 +27,7 @@ module ShuttleColours {
         for (var k = 0; k < KEYS.size(); k++) {
             was.add(Application.Properties.getValue(KEYS[k]));
         }
-        was.add(Application.Storage.getValue(Lib.Config.SOURCE));
+        was.add(Application.Storage.getValue(Lib.Whose.SOURCE));
         was.add(Application.Storage.getValue(Lib.Look.KEY));
         was.add(Application.Properties.getValue(Lib.Look.KEY));
         was.add(Application.Storage.getValue(Lib.Look.SEEN));
@@ -43,9 +43,9 @@ module ShuttleColours {
         }
         var source = was[KEYS.size()];
         if (source != null) {
-            Application.Storage.setValue(Lib.Config.SOURCE, source as String);
+            Application.Storage.setValue(Lib.Whose.SOURCE, source as String);
         } else {
-            Application.Storage.deleteValue(Lib.Config.SOURCE);
+            Application.Storage.deleteValue(Lib.Whose.SOURCE);
         }
         var look = was[KEYS.size() + 1];
         if (look != null) {
@@ -137,7 +137,7 @@ function testShuttleColoursLaterWins(logger as Logger) as Boolean {
     var was = ShuttleColours.save();
     ShuttleColours.chosen(4, 3);                      // Dusk with Ice, on the phone
     Test.assertMessage(ShuttleColours.is(ShuttleColours.colors(Lib.Look.YOURS), 4, Lib.Config.DATA[3]), "the phone's choice is drawn");
-    Lib.Config.changedInEditor();                     // as the delegate's onWatchFaceConfigEdited
+    Lib.Whose.handOver();                     // as the delegate's onWatchFaceConfigEdited
     var c = ShuttleColours.colors(Lib.Look.YOURS);
     var config = (Application has :WatchFaceConfig) ? Application.WatchFaceConfig.getSettings(null) : null;
     if (config != null && config.styleId != null) {
@@ -171,10 +171,10 @@ function testShuttleMenu(logger as Logger) as Boolean {
     for (var i = 0; i < entries.size(); i++) {
         Test.assertEqualMessage(entries[i][2].size(), entries[i][3].size(), "a label for every choice");
     }
-    Lib.Config.changedInEditor();
+    Lib.Whose.handOver();
     Lib.WatchMenu.choose(entries[1], 6);              // Smoke
     Test.assertEqualMessage(Lib.WatchMenu.current(entries[1]), 6, "the choice is where the setting stands");
-    Test.assertMessage(Lib.Config.PHONE.equals(Application.Storage.getValue(Lib.Config.SOURCE)), "a choice on the watch wins over the editor");
+    Test.assertMessage(Lib.Whose.phones(entries[1][1] as String), "a choice on the watch wins over the editor");
     Test.assertEqualMessage(ShuttleColours.colors(Lib.Look.YOURS).sun, Lib.Numbers.yours(6, 0).sun, "and is drawn");
     // a switch: written as the phone writes it, a boolean
     var muted = entries[3];

@@ -177,7 +177,10 @@ module Lib {
             s.x = across(s.az, lat, s.north);
             s.y = s.alt / top(lat);
             if (rise != null && set != null) {   // else polar day or night: no next event
-                if (unix < rise) {
+                if (unix < set - 86400) {
+                    s.next = set - 86400;        // far north in June: yesterday's Sun, still up, sets after midnight (to a minute)
+                    s.climbing = false;
+                } else if (unix < rise) {
                     s.nextIsRise = true;
                     s.next = rise;
                 } else if (unix < set) {

@@ -133,7 +133,9 @@ class EdgeView extends WatchUi.WatchFace {
     private var _dirty as Boolean = true;         // the lit face's bitmap is out of date
     private var _ref as BufferedBitmapReference? = null;
     private var _lit as BufferedBitmap? = null;   // held itself: the pool purges a bitmap nothing holds
-    private var _noBitmap as Boolean = false;     // the pool had no room: draw the lit face each update, and nothing strikes
+    private var _noBitmap as Boolean = false;     // the pool had no room: draw the lit face each update, and nothing strikes,
+    private var _noBitmapAt as Number = 0;        // till _again has passed
+    private var _again as Number = 300000;        // ms, twice as long after each time it left no room for the pictures
     private var _thin as FontType? = null;
 
     // The strike
@@ -201,6 +203,18 @@ class EdgeView extends WatchUi.WatchFace {
         _kept = [null, null, null, null] as Array<EdgeTube?>;
         _words = null;
         _dirty = true;
+    }
+
+    // Every bitmap let go, and the face drawn straight to the screen from
+    // here: there may be room for its pictures without them
+    private function letGo() as Void {
+        settle();
+        recolor();
+        _lit = null;
+        _ref = null;
+        _again = (_noBitmap || _again > 20000000) ? _again : _again * 2;
+        _noBitmap = true;
+        _noBitmapAt = System.getTimer();
     }
 
     function onLayout(dc as Dc) as Void {
@@ -438,6 +452,11 @@ class EdgeView extends WatchUi.WatchFace {
         if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
             reloadSettings();     // a new day: the next set
         }
+        if (Lib.Pool.plain(dc, !_awake && _burnIn)) {
+            letGo();              // something of the face's had no room in the graphics pool: the time alone, for a minute
+            _pacer.want(false);
+            return;
+        }
         var started = System.getTimer();
         var step = _pacer.step(started);
         var frame = _step;
@@ -445,6 +464,9 @@ class EdgeView extends WatchUi.WatchFace {
         refresh();
         if (!_awake && _burnIn) {
             drawThin(dc, true);
+            if (Lib.Pool.plain(dc, true)) {
+                letGo();          // refused in this frame, the only one this minute: the time alone over it
+            }
             _pacer.want(false);
             return;
         }
@@ -583,9 +605,11 @@ class EdgeView extends WatchUi.WatchFace {
     // The lit face's bitmap; null when the graphics pool has no room for one
     // (and nothing strikes)
     private function bitmap() as BufferedBitmap? {
-        if (_noBitmap) {
+        var now = System.getTimer();
+        if (_noBitmap && now >= _noBitmapAt && now - _noBitmapAt < _again) {
             return null;
         }
+        _noBitmap = false;
         var lit = _lit;
         if (lit == null || _ref == null) {
             lit = null;
@@ -602,6 +626,7 @@ class EdgeView extends WatchUi.WatchFace {
             }
             if (lit == null) {
                 _noBitmap = true;
+                _noBitmapAt = now;
                 return null;
             }
             _lit = lit;
@@ -850,7 +875,7 @@ class EdgeView extends WatchUi.WatchFace {
     // the lettering's halos and cores (20, 21). The table is made once: a
     // name in Rez is found by a search each time it is read.
     (:tinted)
-    private function sheet(n as Number) as BitmapResource {
+    private function sheet(n as Number) as Graphics.BitmapType? {
         var ids = _ids;
         if (ids == null) {
             ids = [Rez.Drawables.Glow0, Rez.Drawables.Glow1, Rez.Drawables.Glow2, Rez.Drawables.Glow3, Rez.Drawables.Glow4,
@@ -861,7 +886,7 @@ class EdgeView extends WatchUi.WatchFace {
             _ids = ids;
         }
         _loads++;
-        return WatchUi.loadResource(ids[n]) as BitmapResource;
+        return Lib.Pool.picture(WatchUi.loadResource(ids[n]) as BitmapResource);
     }
 
     // How a sheet of halos is drawn: at twice its size, smoothed, in `color`.
@@ -898,6 +923,9 @@ class EdgeView extends WatchUi.WatchFace {
         var pad = t[halos ? Layout.PAD : Layout.CORE_PAD];
         var cell = _adv[d] + 2 * pad;
         var sheet = sheet(halos ? d : 10 + d);
+        if (sheet == null) {
+            return;               // no room for it (Lib.Pool)
+        }
         if (halos) {
             dc.setClip(x, y, cell, t[Layout.H] + 2 * pad);
             dc.drawBitmap2(x, y, sheet, soft(upper));
@@ -959,7 +987,11 @@ class EdgeView extends WatchUi.WatchFace {
     }
 
     // One digit's two glyphs, the cell's corner at x, y
-    private function glyphs(dc as Dc, font as FontType, d as Number, x as Number, y as Number, upper as Number, lower as Number) as Void {
+    private function glyphs(dc as Dc, from as FontType, d as Number, x as Number, y as Number, upper as Number, lower as Number) as Void {
+        var font = Lib.Pool.font(from);
+        if (font == null) {
+            return;               // no room for it (Lib.Pool)
+        }
         dc.setColor(upper, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, font, UPPER[d], LEFT);
         dc.setColor(lower, Graphics.COLOR_TRANSPARENT);
@@ -1039,6 +1071,9 @@ class EdgeView extends WatchUi.WatchFace {
             options = soft(color);
         }
         var sheet = sheet(halos ? 20 : 21);
+        if (sheet == null) {
+            return;               // no room for it (Lib.Pool)
+        }
         var top = (_w - text.size() * step + t[Layout.LINE_GAP]) / 2 - pad + dy;
         for (var k = 0; k < text.size(); k++) {
             var chars = text[k].toCharArray();
@@ -1088,7 +1123,11 @@ class EdgeView extends WatchUi.WatchFace {
     // The same from a font of the lettering: a glyph's cell is the letter's
     // box with the pad all round
     (:plain)
-    private function words(dc as Dc, font as FontType, text as Array<String>, color as Number) as Void {
+    private function words(dc as Dc, from as FontType, text as Array<String>, color as Number) as Void {
+        var font = Lib.Pool.font(from);
+        if (font == null) {
+            return;               // no room for it (Lib.Pool)
+        }
         var pad = _t[Layout.LETTER_PAD];
         var gap = _t[Layout.LETTER_GAP];
         var step = _t[Layout.LETTER] + _t[Layout.LINE_GAP];

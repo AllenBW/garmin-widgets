@@ -6,10 +6,10 @@ import Toybox.SensorHistory;
 // against the floors goal, and Body Battery out of 100.
 module Goals {
 
-    // [steps, goal]; nulls when the watch has nothing yet
+    // [steps, goal], or the pushes and theirs in wheelchair mode (Lib.Daily);
+    // nulls when the watch has nothing yet
     function steps() as [Number?, Number?] {
-        var info = ActivityMonitor.getInfo();
-        return [info.steps, info.stepGoal];
+        return [Lib.Daily.steps(), Lib.Daily.stepGoal()];
     }
 
     function floors() as [Number?, Number?] {

@@ -17,7 +17,8 @@ import Toybox.Lang;
 module Looks {
 
     const COLOUR = "Colour";             // the colouring's property
-    const COLOUR_SEEN = "ColourSeen";    // in storage: the colouring when last taken up,
+    const COLOUR_SEEN = "ColourSaid";    // in storage: the colouring when last taken up ("ColourSeen" until
+                                         // 2026-12-23, kept only while the face ran),
     const MODE_SEEN = "ModeSeen";        // the look then,
     const STYLE_SEEN = "StyleSeen";      // and the editor's style
 
@@ -119,10 +120,25 @@ module Looks {
         var was = Application.Storage.getValue(COLOUR_SEEN);
         var mode = Application.Storage.getValue(MODE_SEEN);
         var same = !(mode instanceof Number) || mode == Lib.Look.mode();
-        if (was instanceof Number && was != colour() && same) {
+        if (same && ((was instanceof Number && was != colour()) || COLOUR.equals(Lib.Look.picked))) {
             yours();
         }
         seen();
+    }
+
+    // From a start: a look chosen on the phone while the face was not running is taken up by Lib.Look.mode();
+    // a colouring chosen there is seen at once in your settings, and in any other look puts it back to them,
+    // as when the face runs (Connect IQ calls onSettingsChanged only while it does). The record is read only
+    // in a look that is not your settings, and written only when something was chosen.
+    function started() as Void {
+        var mode = Lib.Look.mode();
+        if (mode == Lib.Look.YOURS) {
+            return;
+        }
+        var was = Application.Storage.getValue(COLOUR_SEEN);
+        if (!(was instanceof Number) || was != colour() || !mode.equals(Application.Storage.getValue(MODE_SEEN))) {
+            changedOnPhone();
+        }
     }
 
     // The editor's style, a colouring; null where there is none. (Asked in this form, the watch's
@@ -147,15 +163,16 @@ module Looks {
     }
 
     // The editor now shows this style: a new one is the colouring, in your
-    // settings. The first one seen is only recorded: a watch reports its
-    // editor's defaults before anyone has used it.
+    // settings. The first one seen is new where it is not the style the
+    // editor comes with, the colouring the face opens in: a watch reports
+    // that before anyone has used it, and anything else was picked.
     function edited(style as Number?) as Void {
         if (style == null) {
             return;
         }
         var was = Application.Storage.getValue(STYLE_SEEN);
         Application.Storage.setValue(STYLE_SEEN, style);
-        if (was instanceof Number && was != style) {
+        if (((was instanceof Number) ? was : Face.OPENS) != style) {
             put(style);
             yours();
             seen();

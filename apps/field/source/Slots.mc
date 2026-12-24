@@ -120,8 +120,30 @@ module Slots {
         return (hr != null) ? hr.toString() : "--";
     }
 
+    // Today's [steps, their goal, centimetres walked]; in wheelchair mode
+    // (the Venu 3 and 4, the vívoactive 6) the watch gives zeroes for the
+    // first two and holds the day's count, goal and distance as the pushes'
+    // (as Lib.Daily, which this face does not link)
+    function day() as [Number?, Number?, Number?] {
+        var info = ActivityMonitor.getInfo();
+        var steps = info.steps;
+        var goal = info.stepGoal;
+        var cm = info.distance;
+        if ((steps == null || steps == 0) && (goal == null || goal == 0)
+            && (info has :pushes) && (info has :pushGoal) && (info has :pushDistance)) {
+            var pushes = info.pushes;
+            var target = info.pushGoal;
+            if ((pushes != null && pushes > 0) || (target != null && target > 0)) {
+                steps = pushes;
+                goal = target;
+                cm = (cm == null || cm == 0) ? info.pushDistance : cm;
+            }
+        }
+        return [steps, goal, cm];
+    }
+
     function steps() as String {
-        var steps = ActivityMonitor.getInfo().steps;
+        var steps = day()[0];
         return (steps != null) ? Lib.Fmt.thousands(steps) : "--";
     }
 
@@ -137,7 +159,7 @@ module Slots {
     }
 
     function distance() as String {
-        var cm = ActivityMonitor.getInfo().distance;
+        var cm = day()[2];
         return (cm != null) ? Lib.Fmt.distance(cm) : "--";
     }
 

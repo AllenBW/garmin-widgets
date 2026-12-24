@@ -107,11 +107,9 @@ class BlocksView extends WatchUi.WatchFace {
     // last (Lib.Config.read): the set of the families' colours (Style) and
     // the time and date's (DataColor)
     private function colors(look as Number) as Lib.Numbers.Colors {
-        if (look != Lib.Look.YOURS) {
-            return Lib.Numbers.colors(look);
-        }
+        // read in every look: who moved a setting last is seen only here
         var s = Lib.Config.read(Lib.Numbers.PALETTES.size(), [] as Array<Complications.Type>);
-        return Lib.Numbers.yours(s[0], s[2]);
+        return (look == Lib.Look.YOURS) ? Lib.Numbers.yours(s[0], s[2]) : Lib.Numbers.colors(look);
     }
 
     // The complication a press and hold at (x, y) opens, or null on the time

@@ -24,7 +24,7 @@ module Lib {
 
         const COUNT = 3;
         const ED_SEEN = "RdEdSeen";
-        const PH_SEEN = "RdPhSeen";
+        const PH_SEEN = "RdPhSaid";      // "RdPhSeen" until 2026-12-23, kept only while the face ran: not to be compared with
         const TAKE = "RdTake";
 
         // The readings as chosen: the phone's (0, unset, is the slot's default),
@@ -41,7 +41,7 @@ module Lib {
                 var type = phone[n];
                 ids.add((type < 0) ? null : new Complications.Id(((type > 0) ? type : defaults[n]) as Complications.Type));
             }
-            var take = takesOf(kept);
+            var take = given(takesOf(kept), phone);
             var editor = null;
             for (var n = 0; n < ids.size() && n < COUNT; n++) {
                 var t = take[n];
@@ -65,6 +65,34 @@ module Lib {
                 }
             }
             return ids;
+        }
+
+        // The editor's slots, less any whose Reading the phone has moved
+        // since: that slot is the phone's again. Asked at every look, so at a
+        // start too: Connect IQ calls onSettingsChanged only while the face
+        // runs. The phone's record is read only while the editor holds a
+        // slot, and written only when one changes hands.
+        function given(take as Array<Number?>, phone as Array<Number>) as Array<Number?> {
+            if (take[0] == null && take[1] == null && take[2] == null) {
+                return take;
+            }
+            var seen = Application.Storage.getValue(PH_SEEN);
+            if (!(seen instanceof Array)) {        // the first look since the record began: as it stands, nothing let go
+                store(PH_SEEN, phone);
+                return take;
+            }
+            var moved = false;
+            for (var n = 0; n < COUNT && n < seen.size(); n++) {
+                if (take[n] != null && !phone[n].equals(seen[n])) {
+                    take[n] = null;
+                    moved = true;
+                }
+            }
+            if (moved) {
+                store(TAKE, take);
+                store(PH_SEEN, phone);
+            }
+            return take;
         }
 
         // The first time (no record): both sides recorded as they stand,
@@ -104,6 +132,7 @@ module Lib {
             }
             store(TAKE, take);
             store(ED_SEEN, now);
+            store(PH_SEEN, phoneTypes());          // what the phone's list says as the editor takes them (given)
         }
 
         // From onSettingsChanged (the phone app, or the watch's menu)
@@ -117,12 +146,12 @@ module Lib {
             var seen = Application.Storage.getValue(PH_SEEN);
             if (!(seen instanceof Array)) {
                 start();
-                return;
+                seen = now;
             }
             var take = takes();
             for (var n = 0; n < COUNT; n++) {
-                if (n >= seen.size() || !now[n].equals(seen[n])) {
-                    take[n] = null;
+                if (n >= seen.size() || !now[n].equals(seen[n]) || ("Reading" + (n + 1)).equals(Look.picked)) {
+                    take[n] = null;                // moved, or picked in the watch's menu where it already stood
                 }
             }
             store(TAKE, take);

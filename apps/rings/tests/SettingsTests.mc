@@ -18,7 +18,7 @@ function ringsClean() as Void {
     Application.Properties.setValue("Look", Lib.Look.YOURS);
     Application.Storage.deleteValue(Lib.Look.KEY);
     Application.Storage.deleteValue(Lib.Look.SEEN);
-    Application.Storage.deleteValue(Lib.Config.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
 }
 
 (:test)
@@ -45,10 +45,10 @@ function testRingsMenuAndEditor(logger as Logger) as Boolean {
     Test.assertEqualMessage(Application.Properties.getValue("Theme"), 2, "the menu writes the phone's property");
     view.reloadSettings();
     Test.assertEqualMessage(view.colors()[0], forest, "the phone's, changed last");
-    Lib.Config.changedInEditor();                  // as the delegate's onWatchFaceConfigEdited
+    Lib.Whose.handOver();                  // as the delegate's onWatchFaceConfigEdited
     view.reloadSettings();
     Test.assertEqualMessage(view.colors()[0], editor ? sunset : forest, "the editor's (its default in the simulator), changed since");
-    Lib.Config.changedOnPhone();
+    Lib.WatchMenu.choose(entries[1], 2);            // picked where the list stood all along: the phone's all the same
     view.reloadSettings();
     Test.assertEqualMessage(view.colors()[0], forest, "the phone's again");
 

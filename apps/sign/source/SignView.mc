@@ -91,10 +91,13 @@ class SignView extends WatchUi.WatchFace {
     private var _stamp as Number = -1;                // the moment the bitmap shows
     private var _bitmap as Graphics.BufferedBitmap?;  // held itself: the pool purges a bitmap nothing holds
     private var _bitmapRef as Graphics.BufferedBitmapReference?;
-    private var _failed as Boolean = false;           // the pool had no room for it: drawn straight to the screen
+    private var _failed as Boolean = false;           // the pool had no room for it: drawn straight to the screen,
+    private var _failedAt as Number = 0;              // and not asked for again till _again has passed
+    private var _again as Number = 300000;            // ms, twice as long after each time it left no room for the pictures
     private var _thin as WatchUi.FontResource?;
     private var _pics as Dictionary<Number, Array> = {} as Dictionary<Number, Array>;   // the pictures on screen (pics)
     private var _refused as Boolean = false;          // the pool had no room for them: drawn from their masks
+    private var _refusedAt as Number = 0;
     private var _loads as Number = 0;                 // how many pictures' masks were loaded (the tests')
     private var _late as Boolean = true;              // a start's first frame: the numerals alone, straight to the screen
     private var _undated as Boolean = false;          // and its second: the numerals into the bitmap, the date the frame after
@@ -141,6 +144,17 @@ class SignView extends WatchUi.WatchFace {
         _pics = {} as Dictionary<Number, Array>;
         _refused = false;
         _dirty = true;
+    }
+
+    // Every bitmap let go, and the face drawn straight to the screen from
+    // here: there may be room for its pictures without them
+    private function letGo() as Void {
+        recolor();
+        _bitmap = null;
+        _bitmapRef = null;
+        _again = (_failed || _again > 20000000) ? _again : _again * 2;
+        _failed = true;
+        _failedAt = System.getTimer();
     }
 
     function onLayout(dc as Dc) as Void {
@@ -282,6 +296,11 @@ class SignView extends WatchUi.WatchFace {
         if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
             reloadSettings();     // a new day, a new set
         }
+        if (Lib.Pool.plain(dc, !_awake && _burnIn)) {
+            letGo();              // something of the face's had no room in the graphics pool: the time alone, for a minute
+            _pacer.want(false);
+            return;
+        }
         var started = System.getTimer();
         var step = _pacer.step(started);
         var frame = _step;
@@ -293,6 +312,9 @@ class SignView extends WatchUi.WatchFace {
         var minutes = SignText.minutes(moment[1]);
         if (held() || (!_awake && _burnIn)) {
             standby(dc, hours, minutes, moment[1]);
+            if (Lib.Pool.plain(dc, true)) {
+                letGo();          // refused in this frame, the only one this minute: the time alone over it
+            }
             _pacer.want(false);
             return;
         }
@@ -398,9 +420,11 @@ class SignView extends WatchUi.WatchFace {
     // frame); null when the graphics pool has no room for it: the face is
     // then drawn straight to the screen, and nothing strikes
     private function buffer(dc as Dc) as Graphics.BufferedBitmap? {
-        if (_failed) {
+        var now = System.getTimer();
+        if (_failed && now >= _failedAt && now - _failedAt < _again) {
             return null;
         }
+        _failed = false;
         if (_bitmap == null || _bitmapRef == null) {
             _bitmap = null;
             try {
@@ -417,6 +441,7 @@ class SignView extends WatchUi.WatchFace {
             }
             if (_bitmap == null) {
                 _failed = true;
+                _failedAt = now;
                 return null;
             }
             _dirty = true;
@@ -562,7 +587,7 @@ class SignView extends WatchUi.WatchFace {
         var size = Layout.SIZES[_row];
         var numeral = key < LETTER;
         var n = numeral ? key % 10 : key - LETTER;
-        if (!_refused) {
+        if (!refused()) {
             var spare = null as Object?;
             try {
                 spare = Graphics.createBufferedBitmap(numeral
@@ -586,38 +611,39 @@ class SignView extends WatchUi.WatchFace {
     // Its masks drawn in its colours into two small bitmaps, which take
     // their place (in the entry itself, so a strike holding it draws them too)
     private function render(e as Array, key as Number) as Void {
-        if (_refused || (e[2] as Boolean)) {
+        if (refused() || (e[2] as Boolean)) {
             return;
         }
         var since = System.getTimer();
         var made = [null, null] as Array;
         var refs = [null, null] as Array;
+        var color = _colors[(key < LETTER) ? key / 10 : 2];
+        var tints = [color, Lib.Neon.core(color)] as Array<Number>;
+        var refusedAt = Lib.Pool.refusedAt;
         try {
+            // a mask at a time, let go before the next: with both held the
+            // pool can lack the room it had
             for (var k = 0; k < 2; k++) {
-                var mask = e[k] as WatchUi.BitmapResource;
+                var mask = Lib.Pool.picture(e[k] as Graphics.BitmapType?);     // a size asked of a picture there is no room for would end the app
+                if (mask == null) {
+                    throw new Lang.InvalidValueException("no picture");
+                }
                 var ref = Graphics.createBufferedBitmap({:width => mask.getWidth(), :height => mask.getHeight()});
                 var b = ref.get();
                 if (!(b instanceof Graphics.BufferedBitmap)) {
                     throw new Lang.InvalidValueException("no bitmap");
                 }
+                var bdc = b.getDc();
+                bdc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
+                bdc.clear();
+                bdc.drawBitmap2(0, 0, mask, {:tintColor => tints[k]});
                 made[k] = b;
                 refs[k] = ref;
+                mask = null;
             }
         } catch (ex) {
             refuse();
-            return;
-        }
-        var color = _colors[(key < LETTER) ? key / 10 : 2];
-        var tints = [color, Lib.Neon.core(color)] as Array<Number>;
-        try {
-            for (var k = 0; k < 2; k++) {
-                var bdc = (made[k] as Graphics.BufferedBitmap).getDc();
-                bdc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
-                bdc.clear();
-                bdc.drawBitmap2(0, 0, e[k] as WatchUi.BitmapResource, {:tintColor => tints[k]});
-            }
-        } catch (ex) {
-            refuse();         // a mask the pool had to decode again found no room beside them
+            Lib.Pool.refusedAt = refusedAt;     // the masks alone may well have room: no plain time for this
             return;
         }
         e[0] = made[0];
@@ -635,12 +661,23 @@ class SignView extends WatchUi.WatchFace {
             Lib.Timing.say("Sign: no room for the pictures' bitmaps: drawn from their masks");
         }
         _refused = true;
+        _refusedAt = System.getTimer();
+    }
+
+    // Whether the pool had no room for them a short while ago: after ten
+    // minutes they are asked for again
+    private function refused() as Boolean {
+        if (_refused) {
+            var ago = System.getTimer() - _refusedAt;
+            _refused = ago >= 0 && ago < 600000;
+        }
+        return _refused;
     }
 
     // One picture on screen still drawn from its masks gets its bitmaps;
     // whether there was one
     private function upgrade() as Boolean {
-        if (_refused) {
+        if (refused()) {
             return false;
         }
         var keys = _pics.keys();
@@ -657,7 +694,7 @@ class SignView extends WatchUi.WatchFace {
 
     // Whether a picture on screen still waits for its bitmaps
     private function upgradable() as Boolean {
-        if (_refused) {
+        if (refused()) {
             return false;
         }
         var values = _pics.values();
@@ -712,7 +749,10 @@ class SignView extends WatchUi.WatchFace {
                 dc.drawBitmap2(x, y, p as Graphics.BufferedBitmap, {:tintColor => Lib.Neon.wash(Graphics.COLOR_WHITE, 0, level)});
             }
         } else {
-            dc.drawBitmap2(x, y, p as WatchUi.BitmapResource, {:tintColor => (level >= 100) ? color : Lib.Neon.wash(color, 0, level)});
+            var mask = Lib.Pool.picture(p as WatchUi.BitmapResource);
+            if (mask != null) {
+                dc.drawBitmap2(x, y, mask, {:tintColor => (level >= 100) ? color : Lib.Neon.wash(color, 0, level)});
+            }
         }
     }
 
@@ -894,10 +934,12 @@ class SignView extends WatchUi.WatchFace {
         var size = Layout.SIZES[_row];
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        var font = _thin;
+        if (_thin == null) {
+            _thin = WatchUi.loadResource(Rez.Fonts.Thin) as WatchUi.FontResource;
+        }
+        var font = Lib.Pool.font(_thin);
         if (font == null) {
-            font = WatchUi.loadResource(Rez.Fonts.Thin) as WatchUi.FontResource;
-            _thin = font;
+            return;               // no room for it: the plain time, the next minute (Lib.Pool)
         }
         var off = Lib.Aod.offset(minute, size[Layout.AOD_STEP]);
         var rows = [hours, minutes] as Array<String>;

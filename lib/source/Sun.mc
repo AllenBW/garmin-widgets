@@ -46,19 +46,29 @@ module Lib {
         // minute or two of today's).
         function next(times as [Number?, Number?]) as [Boolean, Number]? {
             var clock = System.getClockTime();
-            var now = clock.hour * 3600 + clock.min * 60;
+            return after(times, clock.hour * 3600 + clock.min * 60);
+        }
+
+        // The same from `now`, seconds since midnight: whichever of the two
+        // comes first round the clock. Far north in June the Sun sets after
+        // midnight (Reykjavik, 20 June: rise 2:55, set 0:03), and taken as a
+        // day that ends before midnight its next event was sunrise all day.
+        function after(times as [Number?, Number?], now as Number) as [Boolean, Number]? {
             var rise = times[0];
             var set = times[1];
-            if (rise != null && now < rise) {
-                return [true, rise];
+            if (rise != null && (set == null || until(rise, now) <= until(set, now))) {
+                return [true, rise % 86400];
             }
-            if (set != null && now < set) {
-                return [false, set];
-            }
-            if (rise != null) {
-                return [true, rise];
+            if (set != null && (rise != null || now < set)) {
+                return [false, set % 86400];
             }
             return null;
+        }
+
+        // Seconds from `now` to the next time of day `at`, one to a whole day
+        function until(at as Number, now as Number) as Number {
+            var left = (at - now) % 86400;
+            return (left <= 0) ? left + 86400 : left;
         }
 
         // Where a time of day sits on a 24-hour dial with noon at the top and

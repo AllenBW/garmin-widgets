@@ -86,14 +86,15 @@ module Roll {
 
     // The minutes of the day to roll through from the one shown to now:
     // each of them when at most MOST_STEPS passed, else now alone; none
-    // when nothing passed
+    // when nothing passed, or when the one shown is the minute after now,
+    // a step armed ahead of the clock. Round the day either way: a face last
+    // lit at 19:00 and woken at 8:00 took the evening for a step armed ahead
+    // and stood at 19:00 until the minute turned, and the step to midnight,
+    // armed before it, went back to 23:59 and forward again.
     function steps(shown as Number, now as Number) as Array<Number> {
-        var d = now - shown;
-        if (d < -720) {
-            d += MINUTES;                        // across midnight; a minute behind is a step armed ahead of the clock
-        }
+        var d = ((now - shown) % MINUTES + MINUTES) % MINUTES;
         var out = [] as Array<Number>;
-        if (d <= 0) {
+        if (d == 0 || d == MINUTES - 1) {
             return out;
         }
         if (d > MOST_STEPS) {

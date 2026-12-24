@@ -439,7 +439,11 @@ class ClackView extends WatchUi.WatchFace {
             _dirty = true;
         }
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
-        _dateText = (info.day_of_week + " " + info.day).toUpper();
+        var date = (info.day_of_week + " " + info.day).toUpper();
+        if (!date.equals(_dateText)) {
+            _dateText = date;
+            _dirty = true;                         // it is on a leaf that may not turn for ten minutes yet
+        }
         sample();
         lamp();
         if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
@@ -1046,7 +1050,9 @@ class ClackView extends WatchUi.WatchFace {
         }
         ink(d, color);
         if (_bitmapDigits) {
-            d.drawText(cx, hingeY, _digitFont, digit, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            var font = Lib.Pool.font(_digitFont);     // the watch's own numerals while the graphics pool has no room for it
+            d.drawText(cx, hingeY, (font != null) ? font : Graphics.FONT_NUMBER_THAI_HOT, digit,
+                       Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
         var face = _face;
@@ -1164,7 +1170,7 @@ class ClackView extends WatchUi.WatchFace {
             if (!_powerKnown) {
                 _awake = true;
             }
-            if (_awake) {
+            if (_awake && !dim()) {
                 _proven = true;
                 start("cadence");
             }
@@ -1601,7 +1607,11 @@ class ClackView extends WatchUi.WatchFace {
         var col = _aod;
         var dim = scale(col, 0.8);
         var fill = _t[Layout.AOD_FILL] == 1;
-        var standby = _standbyFont;
+        var standby = Lib.Pool.font(_standbyFont);
+        if (standby == null && _standbyFont != null) {
+            standby = Graphics.FONT_NUMBER_HOT;       // no room for it in the graphics pool: the watch's own
+            fill = false;
+        }
         var digits = Roll.digits(nowMinute(), _is24);     // the clock's, not the leaves': those roll to it on the wake
         for (var i = 0; i < 4; i++) {
             var digit = digits[i];

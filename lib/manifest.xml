@@ -83,6 +83,7 @@
             <iq:annotation>solar</iq:annotation>
             <iq:annotation>location</iq:annotation>
             <iq:annotation>sky</iq:annotation>
+            <iq:annotation>planets</iq:annotation>
             <iq:annotation>cues</iq:annotation>
             <iq:annotation>daily</iq:annotation>
             <iq:annotation>slots</iq:annotation>
@@ -103,6 +104,9 @@
             <iq:annotation>news</iq:annotation>
             <iq:annotation>strike</iq:annotation>
             <iq:annotation>watchmenu</iq:annotation>
+            <iq:annotation>whose</iq:annotation>
+            <iq:annotation>pool</iq:annotation>
+            <iq:annotation>poolplain</iq:annotation>
         </iq:annotations>
     </iq:barrel>
 </iq:manifest>

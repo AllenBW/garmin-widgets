@@ -60,9 +60,11 @@ module Lib {
             return out;
         }
 
-        // Today as a count of days, the same all day long
+        // Today as a count of days, the same all day long: the wearer's own
+        // date (Look.today(); Time.today() / 86400 fell a day behind east of
+        // UTC, and once a year repeated a day where summer time crosses it)
         function today() as Number {
-            return (Time.today().value() / 86400).toNumber();
+            return Look.today();
         }
 
         // ------------------------------------------------- what makes it grow
@@ -200,7 +202,7 @@ module Lib {
         const KEY = "Region";
         const TIME_KEY = "Colour";
         const ED_SEEN = "EdSeen";
-        const PH_SEEN = "PhSeen";
+        const PH_SEEN = "PhSaid";      // "PhSeen" until 2026-12-23, kept only while the face ran: not to be compared with
         const TAKE = "EdTake";
 
         // The editor's [style, time colour] (-1 where it says nothing)
@@ -270,6 +272,7 @@ module Lib {
             }
             Application.Storage.setValue(ED_SEEN, now as Array<Application.Storage.ValueType>);
             Application.Storage.setValue(TAKE, take as Array<Application.Storage.ValueType>);
+            Application.Storage.setValue(PH_SEEN, phone() as Array<Application.Storage.ValueType>);     // what the phone's list says as the editor takes it (given)
         }
 
         // From onSettingsChanged: the phone app or the menu on the watch;
@@ -279,11 +282,14 @@ module Lib {
             Lib.Look.changedOnPhone();
             prime();
             var now = phone();
-            var seen = Application.Storage.getValue(PH_SEEN) as Array<Number>;
+            var seen = Application.Storage.getValue(PH_SEEN);
+            if (!(seen instanceof Array)) {
+                seen = now;
+            }
             var take = Application.Storage.getValue(TAKE) as Array<Boolean>;
             for (var i = 0; i < 2; i++) {
-                if (now[i] != seen[i]) {
-                    take[i] = false;
+                if (!now[i].equals(seen[i]) || ((i == 0) ? KEY : TIME_KEY).equals(Lib.Look.picked)) {
+                    take[i] = false;            // moved, or picked in the watch's menu where it already stood
                 }
             }
             Application.Storage.setValue(PH_SEEN, now as Array<Application.Storage.ValueType>);
@@ -299,8 +305,36 @@ module Lib {
                 prime();
                 take = Application.Storage.getValue(TAKE);
             }
-            var taken = take as Array<Boolean>;
+            var taken = given(take as Array<Boolean>);
             return [pick(0, regions, taken), pick(1, TIME.size(), taken)];
+        }
+
+        // The settings the editor holds, less any the phone has moved since: that
+        // one is the phone's again. Asked at every look, so at a start too: Connect
+        // IQ calls onSettingsChanged only while the face runs. The phone's record is
+        // read only while the editor holds one, and written only when it lets go.
+        function given(take as Array<Boolean>) as Array<Boolean> {
+            if (!take[0] && !take[1]) {
+                return take;
+            }
+            var now = phone();
+            var seen = Application.Storage.getValue(PH_SEEN);
+            if (!(seen instanceof Array)) {            // the first look since the record began: as it stands, nothing let go
+                Application.Storage.setValue(PH_SEEN, now as Array<Application.Storage.ValueType>);
+                return take;
+            }
+            var moved = false;
+            for (var i = 0; i < 2; i++) {
+                if (take[i] && (seen[i] as Number) != now[i]) {
+                    take[i] = false;
+                    moved = true;
+                }
+            }
+            if (moved) {
+                Application.Storage.setValue(TAKE, take as Array<Application.Storage.ValueType>);
+                Application.Storage.setValue(PH_SEEN, now as Array<Application.Storage.ValueType>);
+            }
+            return take;
         }
 
         function pick(i as Number, count as Number, take as Array<Boolean>) as Number {

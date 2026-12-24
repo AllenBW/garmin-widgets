@@ -35,7 +35,12 @@ module Lib {
             var fresh = live();
             if (fresh != null) {
                 remember(fresh);
-                return fresh;
+                // the kept one where it has not moved past what is kept: a
+                // face starts from that, and what is worked out for a place
+                // (the Sun's day, 110 ms) was worked out and written again
+                // for each of the two at every start
+                var kept = _kept;
+                return (kept != null) ? kept : fresh;
             }
             return saved();
         }

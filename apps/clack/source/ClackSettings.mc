@@ -1,5 +1,4 @@
 import Toybox.Application;
-import Toybox.Application.Storage;
 import Toybox.Application.WatchFaceConfig;
 import Toybox.Lang;
 
@@ -7,15 +6,14 @@ import Toybox.Lang;
 // settings, which the watch's own settings menu writes too (resources/
 // settings: Style, Accent, DataColor, Date), and the fēnix 8's watch face
 // editor (resources/configs/watchface.xml: the styles, the accent colours
-// and the data colours). Whichever was changed last wins, as Lib.Config does
-// for the other faces: the app calls changedOnPhone from onSettingsChanged,
+// and the data colours). Whichever changed a setting last has it, as in the
+// other faces (Lib.Whose): the app calls changedOnPhone from onSettingsChanged,
 // the delegate changedInEditor from onWatchFaceConfigEdited. Until either is
 // changed, the editor's. The look (Lib.Look) is the phone's and the hold's.
 module ClackSettings {
 
-    const SOURCE = "Source";
-    const PHONE = "phone";
-    const EDITOR = "editor";
+    const KEYS = ["Style", "Accent", "DataColor"] as Array<String>;     // the settings the editor has too
+    const COMES = [1, 0, 0] as Array<Number>;                           // and what each comes as (properties.xml)
 
     // [the view (a Layout style), the leaves' plastic (its place in
     // Choices.LEAVES), the digits' ink (its place in Choices.DIGITS)]
@@ -23,19 +21,20 @@ module ClackSettings {
         var style = number("Style", 1, Layout.STYLES - 1);
         var leaf = number("Accent", 0, Choices.LEAVES.size() - 1);
         var digit = number("DataColor", 0, Choices.DIGITS.size() - 1);
-        if (editorWins() && Application has :WatchFaceConfig && !PHONE.equals(Storage.getValue(SOURCE))) {
-            var config = WatchFaceConfig.getSettings(null);
+        if (editorWins() && Application has :WatchFaceConfig) {
+            var editors = Lib.Whose.editorsFrom(KEYS, [Lib.Whose.STYLE, Lib.Whose.ACCENT, Lib.Whose.DATA] as Array<Number>, COMES);
+            var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
             if (config != null) {
                 var id = config.styleId;
-                if (id != null && id >= 0 && id < Layout.STYLES) {
+                if (editors[0] && id != null && id >= 0 && id < Layout.STYLES) {
                     style = id;
                 }
                 var picked = config.accentColor;
-                if (picked != null && picked.color != null) {
+                if (editors[1] && picked != null && picked.color != null) {
                     leaf = nearest(picked.color as Number, Choices.LEAVES);
                 }
                 picked = config.complicationColor;
-                if (picked != null && picked.color != null) {
+                if (editors[2] && picked != null && picked.color != null) {
                     digit = nearest(picked.color as Number, Choices.DIGITS);
                 }
             }
@@ -62,12 +61,12 @@ module ClackSettings {
     }
 
     function changedOnPhone() as Void {
-        Storage.setValue(SOURCE, PHONE);
+        Lib.Whose.changedOnPhone();
         Lib.Look.changedOnPhone();
     }
 
     function changedInEditor() as Void {
-        Storage.setValue(SOURCE, EDITOR);
+        Lib.Whose.changedInEditor();
     }
 
     // A number property within 0..most, else the fallback

@@ -108,6 +108,7 @@ class StrataView extends WatchUi.WatchFace {
     private var _stones as Boolean = true;
     private var _slots as Array<Number> = Readings.DEFAULTS;   // the kind in each reading slot
     private var _look as Number = Lib.Look.YOURS;
+    private var _day as Number = 0;                // the day it was read on: a new day, a new daily look
     private var _earth as Float = 1.0;       // the layers' brightness
     private var _cream as Number = CREAM;    // the date, the sun line and the readings
 
@@ -226,8 +227,9 @@ class StrataView extends WatchUi.WatchFace {
 
     // Read the settings (and again when they change in the phone app, the
     // watch's menu or the editor): the editor's style and colours or the
-    // phone's, whichever was changed last (Choices.editor)
+    // phone's, whichever changed each last (Choices.editor)
     function reloadSettings() as Void {
+        Lib.Whose.readings = method(:editorReading);
         var editor = Choices.editor();
         _strata = Choices.number(editor, "Strata", 0);
         _accent = setting("Accent", Palette.ACCENT_TEMPERATURE);
@@ -244,6 +246,7 @@ class StrataView extends WatchUi.WatchFace {
         _stones = (stones instanceof Boolean) ? stones : true;
         readEditor();
         _look = Lib.Look.mode();
+        _day = Lib.Look.today();
         var look = (_look == Lib.Look.BRIGHT) ? BRIGHT : (_look == Lib.Look.BRIGHT_BLUE) ? BRIGHT_BLUE
                    : (_look == Lib.Look.BRIGHT_GREEN) ? BRIGHT_GREEN : ((_look == Lib.Look.LOW) ? LOW : null);
         if (_look == Lib.Look.DAILY) {
@@ -280,17 +283,15 @@ class StrataView extends WatchUi.WatchFace {
     }
 
     // The fēnix 8's watch face editor's readings (resources/configs/watchface.xml:
-    // data 1 to 4) over the properties' while the editor wins (its style and
-    // colours are read with the rest, Choices.editor). Watches without the
+    // data 1 to 4) over the properties', each slot the editor's (Lib.Whose;
+    // its style and colours are read with the rest, Choices.editor). Watches without the
     // editor keep the properties.
     private function readEditor() as Void {
         if (!(Application has :WatchFaceConfig)) {
             return;
         }
-        if (!Choices.editorWins()) {
-            return;
-        }
-        var config = WatchFaceConfig.getSettings(null);
+        var editors = Lib.Whose.editorsFrom(Choices.EDITORS, Choices.PLACES, Choices.COMES);
+        var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
         if (config == null) {
             return;
         }
@@ -299,7 +300,7 @@ class StrataView extends WatchUi.WatchFace {
             for (var i = 0; i < refs.size(); i++) {
                 var slot = refs[i].uniqueIdentifier;
                 var id = refs[i].complicationId;
-                if (slot != null && slot >= 1 && slot <= _slots.size() && id != null) {
+                if (slot != null && slot >= 1 && slot <= _slots.size() && id != null && editors[Choices.EDITORS.indexOf("Slot" + slot)]) {
                     var kind = Readings.fromComplication(id.getType());
                     if (kind != null) {
                         _slots[slot - 1] = kind;
@@ -307,6 +308,18 @@ class StrataView extends WatchUi.WatchFace {
                 }
             }
         }
+    }
+
+    // What the editor's data `slot` is, a complication's type; null where it has none (Lib.Whose)
+    function editorReading(config as WatchFaceConfig.Settings, slot as Number) as Number? {
+        var refs = config.complicationSettings;
+        for (var i = 0; refs != null && i < refs.size(); i++) {
+            var id = refs[i].complicationId;
+            if (id != null && refs[i].uniqueIdentifier == slot) {
+                return id.getType() as Number;
+            }
+        }
+        return null;
     }
 
     // The reading slot (1 to 4) at (x, y), for the editor's taps, or null
@@ -440,6 +453,9 @@ class StrataView extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Dc) as Void {
+        if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
+            reloadSettings();                  // past midnight: the new day's look
+        }
         var started = System.getTimer();
         refresh();
         if (dc has :setAntiAlias) {
@@ -611,7 +627,8 @@ class StrataView extends WatchUi.WatchFace {
                 return null;
             }
             if (base == null) {
-                _base = null;     // reclaimed by the pool; make it again next time
+                _base = null;     // refused, as when it throws: not asked again each frame
+                _failed = true;
                 return null;
             }
             _bitmap = base;

@@ -515,13 +515,9 @@ module Lib {
             var set = times[1];
             var bar = null;
             if (rise != null && set != null) {
-                if (!next[0]) {
-                    bar = between(now, rise, set);                       // the day so far
-                } else {
-                    var length = 86400 - (set - rise);                   // the night, across midnight
-                    var gone = (now >= set) ? now - set : now + 86400 - set;
-                    bar = fraction(gone, length);
-                }
+                // the day so far, or the night: from the one before to the next, either across midnight
+                var length = next[0] ? Lib.Sun.until(rise, set) : Lib.Sun.until(set, rise);
+                bar = fraction(length - Lib.Sun.until(next[1], now), length);
             }
             return [Lib.Fmt.clock(next[1]), "", bar, null, next[0] ? 1 : -1];
         }

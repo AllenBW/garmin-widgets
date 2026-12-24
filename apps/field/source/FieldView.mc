@@ -1,4 +1,3 @@
-import Toybox.ActivityMonitor;
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
@@ -85,6 +84,7 @@ class FieldView extends WatchUi.WatchFace {
     // Settings
     private var _accent as Number = AMBER;
     private var _look as Number = Lib.Look.YOURS;
+    private var _day as Number = 0;                // the day it was read on: a new day, a new daily look
     private var _time as Number = WHITE;     // the time
     private var _text as Number = GRAY;      // the date and the footer
     private var _label as Number = DIM;      // the slots' labels
@@ -181,6 +181,7 @@ class FieldView extends WatchUi.WatchFace {
             numberProperty("Slot3", Slots.BODY_BATTERY)
         ];
         _look = Lib.Look.mode();
+        _day = Lib.Look.today();
         _time = WHITE;
         _text = GRAY;
         _label = DIM;
@@ -216,6 +217,9 @@ class FieldView extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Dc) as Void {
+        if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
+            reloadSettings();                  // past midnight: the new day's look
+        }
         displayMode();           // first: a wake it finds is timed from here
         var started = System.getTimer();
         if (dc has :setAntiAlias) {
@@ -409,9 +413,9 @@ class FieldView extends WatchUi.WatchFace {
         var times = sunTimes();
         var rise = times[0];
         var set = times[1];
-        if (rise != null && set != null && set > rise) {
+        if (rise != null && set != null && set != rise) {
             dc.setColor(_accent, Graphics.COLOR_TRANSPARENT);
-            Lib.Arcs.drawClockwise(dc, cx, cy, r, Lib.Sun.dialDegrees(rise), (set - rise) * 360.0 / 86400.0, width);
+            Lib.Arcs.drawClockwise(dc, cx, cy, r, Lib.Sun.dialDegrees(rise), Lib.Sun.until(set, rise) * 360.0 / 86400.0, width);   // past midnight, far north
         }
 
         var now = nowSeconds();
@@ -433,9 +437,9 @@ class FieldView extends WatchUi.WatchFace {
             return System.getSystemStats().battery / 100.0;
         }
         if (_ring == RING_STEPS) {
-            var info = ActivityMonitor.getInfo();
-            var steps = info.steps;
-            var goal = info.stepGoal;
+            var day = Slots.day();
+            var steps = day[0];
+            var goal = day[1];
             if (steps == null || goal == null || goal <= 0) {
                 return 0.0;
             }

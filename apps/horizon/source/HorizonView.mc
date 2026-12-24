@@ -138,10 +138,12 @@ class HorizonView extends WatchUi.WatchFace {
         }
         // the current conditions read once a minute, for the chance now and the temperature
         var cc = (Toybox has :Weather) ? Weather.getCurrentConditions() : null;
+        var fresh = false;                                  // hours old (the phone away), it is no reading of now
         if (cc != null) {
             var seen = cc.observationTime;
+            fresh = seen == null || now - seen.value() < 3 * 3600;
             var chance = cc.precipitationChance;
-            if (chance != null && (seen == null || now - seen.value() < 3 * 3600)) {
+            if (chance != null && fresh) {
                 hours.add([nowSecs, chance]);
             }
         }
@@ -150,7 +152,7 @@ class HorizonView extends WatchUi.WatchFace {
         _outlook = HorizonModel.build(nowSecs, hours, sun[0], sun[1], sun[2], calendarText());
 
         _temp = "";
-        var celsius = (cc != null) ? cc.temperature : null;
+        var celsius = (cc != null && fresh) ? cc.temperature : null;
         if (celsius != null) {
             _temp = Lib.Fmt.temperature(celsius);
         }

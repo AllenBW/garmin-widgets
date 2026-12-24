@@ -1117,7 +1117,7 @@ class RidgeView extends WatchUi.WatchFace {
         dc.setColor(land[5], Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(hx, hy, r);
         dc.setColor(colours[Sets.TIME], Graphics.COLOR_TRANSPARENT);
-        dc.drawText(w / 2, (Scene.TIME_Y * w).toNumber(), _timeFont, text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(w / 2, (Scene.TIME_Y * w).toNumber(), timeFont(), text, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         drawChevron(dc);
     }
 
@@ -1254,6 +1254,13 @@ class RidgeView extends WatchUi.WatchFace {
         }
     }
 
+    // The time's font, or the watch's own numerals while the graphics pool
+    // has no room for it
+    private function timeFont() as FontType {
+        var font = Lib.Pool.font(_timeFont);
+        return (font != null) ? font : Graphics.FONT_NUMBER_THAI_HOT;
+    }
+
     // Standby: the time's outline, the mountain's line and a hairline ring
     // where the Sun is, all shifted this minute
     private function drawStandby(dc as Dc, text as String) as Void {
@@ -1275,7 +1282,7 @@ class RidgeView extends WatchUi.WatchFace {
             dc.drawLine(xs[i] + shiftX, tops[i] + shiftY, xs[i + 2] + shiftX, tops[i + 2] + shiftY);
         }
         Extras.draw(dc, self, s);
-        Lib.Aod.drawHollowText(dc, w / 2 + shiftX, (Scene.TIME_Y * w).toNumber() + shiftY, _timeFont, text,
+        Lib.Aod.drawHollowText(dc, w / 2 + shiftX, (Scene.TIME_Y * w).toNumber() + shiftY, timeFont(), text,
                                Scene.scale(colours[Sets.TIME], Scene.STANDBY_INK),
                                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }

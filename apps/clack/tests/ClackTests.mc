@@ -46,6 +46,10 @@ function testRollArithmetic(logger as Logger) as Boolean {
     Test.assertEqualMessage(ClackTesting.joinedNumbers(Roll.steps(100, 105)), "105", "five missed: straight to now");
     Test.assertEqualMessage(ClackTesting.joinedNumbers(Roll.steps(1439, 1)), "0 1", "across midnight");
     Test.assertEqualMessage(ClackTesting.joinedNumbers(Roll.steps(1439, 300)), "300", "a long sleep across midnight");
+    Test.assertEqualMessage(ClackTesting.joinedNumbers(Roll.steps(1140, 480)), "480", "last lit at 19:00, woken at 8:00");
+    Test.assertEqualMessage(ClackTesting.joinedNumbers(Roll.steps(480, 420)), "420", "the clock an hour back");
+    Test.assertEqualMessage(Roll.steps(481, 480).size(), 0, "a step armed ahead of the clock");
+    Test.assertEqualMessage(Roll.steps(0, 1439).size(), 0, "and one armed ahead of midnight");
 
     Test.assertEqualMessage(Roll.pushFrames(1.0), 20, "a one-second push is twenty frames");
     Test.assertEqualMessage(Roll.pushFrames(0.01), 1, "one frame at least");
@@ -128,7 +132,7 @@ function testClackDrawsEveryMode(logger as Logger) as Boolean {
         view.release();
     }
     Application.Properties.setValue("Style", 1);
-    Application.Storage.deleteValue(ClackSettings.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
 
     var stats = System.getSystemStats();
     logger.debug("memory: " + stats.usedMemory + " of " + stats.totalMemory + " bytes used");
@@ -244,9 +248,9 @@ module ClackHelp {
             Application.Storage.deleteValue(Lib.Look.KEY);
         }
         if (source instanceof String) {
-            Application.Storage.setValue(ClackSettings.SOURCE, source);
+            Application.Storage.setValue(Lib.Whose.SOURCE, source);
         } else {
-            Application.Storage.deleteValue(ClackSettings.SOURCE);
+            Application.Storage.deleteValue(Lib.Whose.SOURCE);
         }
     }
 
@@ -263,7 +267,7 @@ function testClackLooksAndColors(logger as Logger) as Boolean {
     var dc = (Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight}).get()
               as Graphics.BufferedBitmap).getDc();
     var look = Application.Storage.getValue(Lib.Look.KEY);
-    var source = Application.Storage.getValue(ClackSettings.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
     Application.Storage.setValue(Lib.Look.KEY, Lib.Look.YOURS);
     Application.Properties.setValue("Accent", 0);
     Application.Properties.setValue("DataColor", 0);
@@ -329,7 +333,7 @@ function testClackLooksAndColors(logger as Logger) as Boolean {
 (:test)
 function testClackPhoneAndEditor(logger as Logger) as Boolean {
     var look = Application.Storage.getValue(Lib.Look.KEY);
-    var source = Application.Storage.getValue(ClackSettings.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
     Test.assertEqualMessage(ClackSettings.nearest(0x384C80, Choices.LEAVES), 1, "the editor's navy is navy");
     Test.assertEqualMessage(ClackSettings.nearest(0xFFB431, Choices.DIGITS), 2, "and near amber is amber");
     Application.Properties.setValue("Style", 3);
@@ -338,15 +342,18 @@ function testClackPhoneAndEditor(logger as Logger) as Boolean {
     ClackSettings.changedOnPhone();
     var s = ClackSettings.read();
     Test.assertEqualMessage(ClackHelp.joined(s), "3 2 3", "the phone changed last: Bebas, oxblood, lemon");
-    ClackSettings.changedInEditor();
+    Lib.Whose.handOver();
     s = ClackSettings.read();
     Test.assertMessage(s[0] >= 0 && s[0] < Layout.STYLES && s[1] >= 0 && s[1] < Choices.LEAVES.size()
                        && s[2] >= 0 && s[2] < Choices.DIGITS.size(), "then the editor: a view, a plastic and an ink");
     if (Application has :WatchFaceConfig && WatchFaceConfig.getSettings(null) != null) {
         Test.assertEqualMessage(s[0], (WatchFaceConfig.getSettings(null) as WatchFaceConfig.Settings).styleId, "the editor's view");
     }
+    Application.Properties.setValue("Style", 1);
+    Application.Properties.setValue("Accent", 1);
+    Application.Properties.setValue("DataColor", 2);
     ClackSettings.changedOnPhone();
-    Test.assertEqualMessage(ClackHelp.joined(ClackSettings.read()), "3 2 3", "and the phone again");
+    Test.assertEqualMessage(ClackHelp.joined(ClackSettings.read()), "1 1 2", "and the phone again");
     ClackHelp.restore(look, source);
     return true;
 }
@@ -359,7 +366,7 @@ function testClackHoldAndMenu(logger as Logger) as Boolean {
     var dc = (Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight}).get()
               as Graphics.BufferedBitmap).getDc();
     var look = Application.Storage.getValue(Lib.Look.KEY);
-    var source = Application.Storage.getValue(ClackSettings.SOURCE);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
     Application.Storage.setValue(Lib.Look.KEY, Lib.Look.YOURS);
     var view = new ClackView();
     view.setStill();
@@ -390,7 +397,7 @@ function testClackHoldAndMenu(logger as Logger) as Boolean {
     Test.assertEqualMessage(entries[2][3].size(), Choices.LEAVES.size(), "every plastic");
     Test.assertEqualMessage(entries[3][3].size(), Choices.DIGITS.size(), "every ink");
     Lib.WatchMenu.choose(entries[2], 3);
-    Test.assertMessage(ClackSettings.PHONE.equals(Application.Storage.getValue(ClackSettings.SOURCE)), "a choice on the watch wins over the editor");
+    Test.assertMessage(Lib.Whose.phones(entries[2][1] as String), "a choice on the watch wins over the editor");
     Test.assertEqualMessage(ClackSettings.read()[1], 3, "and is the plastic drawn");
     Lib.WatchMenu.choose(entries[4], 1);
     Test.assertEqualMessage(Application.Properties.getValue("Date"), false, "the date switched off");

@@ -38,6 +38,7 @@ class ReadinessView extends WatchUi.WatchFace {
 
     // The colours as set and as the look has them
     private var _look as Number = Lib.Look.YOURS;
+    private var _day as Number = 0;                // the day it was read on: a new day, a new daily look
     private var _body as Number = 0x46D18A;      // the Body Battery gauge and its number
     private var _stress as Number = 0xFF7A3D;    // the stress gauge and its number
     private var _white as Number = WHITE;        // the time and the tiles' numbers
@@ -106,6 +107,7 @@ class ReadinessView extends WatchUi.WatchFace {
         _dim = DIM;
         _status = CYAN;
         _look = Lib.Look.mode();
+        _day = Lib.Look.today();
         if (Lib.Look.bright(_look)) {
             _body = Lib.Look.blaze(_look);
             _stress = Lib.Look.WHITE;
@@ -219,6 +221,9 @@ class ReadinessView extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Dc) as Void {
+        if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
+            reloadSettings();                  // past midnight: the new day's look
+        }
         var started = System.getTimer();
         refresh();
         _log.part = System.getTimer() - started;   // the readings: the face's costly part

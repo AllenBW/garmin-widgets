@@ -118,6 +118,7 @@ class OverlapView extends WatchUi.WatchFace {
     private var _kinds as Array<Number> = [] as Array<Number>;
     private var _bedside as Boolean = true;
     private var _look as Number = Lib.Look.YOURS;
+    private var _day as Number = 0;                // the day it was read on: a new day, a new daily look
     private var _big as Boolean = false;         // high visibility or low light
     private var _readingEm as Float = READING_EM;
     private var _smallEm as Float = SMALL_EM;
@@ -193,6 +194,7 @@ class OverlapView extends WatchUi.WatchFace {
     function reloadSettings() as Void {
         Lib.Slots.readStepsAs();   // a Steps reading as the steps or the distance walked
         var look = Lib.Look.mode();
+        _day = Lib.Look.today();
         var s = Lib.Config.look(Lib.Config.read(FACES.size(), DEFAULTS), look, STYLES);
         var big = Lib.Look.bright(look) || look == Lib.Look.LOW;
         var restyled = s[0] != _style || big != _big;
@@ -543,6 +545,9 @@ class OverlapView extends WatchUi.WatchFace {
     // ------------------------------------------------------------ drawing
 
     function onUpdate(dc as Dc) as Void {
+        if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
+            reloadSettings();                  // past midnight: the new day's look
+        }
         var started = System.getTimer();
         var woke = _wokeAt;
         if (woke != null && _awake && (started - woke >= Lib.Device.WAKE || started < woke)) {
