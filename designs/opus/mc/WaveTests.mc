@@ -65,26 +65,28 @@ function testWavePalette(logger as Logger) as Boolean {
     return true;
 }
 
-// A view with the sea in, at a time
-(:debug)
-function waveAt(hour as Number, minute as Number, twelve as Boolean) as WaveView {
-    Application.Properties.setValue(TextureView.MOTION, 1);
-    var dc = TextureTest.screen();
-    var view = new WaveView();
-    view.onLayout(dc);
-    view.setAwake(true);
-    view.show(hour, minute, twelve, 1);
-    for (var i = 0; i < 200 && (!view.afloat() || view.washing()); i++) {
-        view.onUpdate(dc);
+// A view with the sea in, at a time. In a module that is (:test) whole, as TextureTest is: a build without the tests has neither
+(:test)
+module WaveTest {
+    function at(hour as Number, minute as Number, twelve as Boolean) as WaveView {
+        Application.Properties.setValue(TextureView.MOTION, 1);
+        var dc = TextureTest.screen();
+        var view = new WaveView();
+        view.onLayout(dc);
+        view.setAwake(true);
+        view.show(hour, minute, twelve, 1);
+        for (var i = 0; i < 200 && (!view.afloat() || view.washing()); i++) {
+            view.onUpdate(dc);
+        }
+        return view;
     }
-    return view;
 }
 
 // A start: the sea comes in to where the hour has it, and stops; and a wake's swells begin and end
 (:test)
 function testWaveOnAWake(logger as Logger) as Boolean {
     var dc = TextureTest.screen();
-    var view = waveAt(12, 38, false);
+    var view = WaveTest.at(12, 38, false);
     Test.assertMessage(view.afloat() && !view.washing(), "the sea is in, and still");
     Test.assertMessage((view.level() - WaveView.tide(38)).abs() < 0.001, "where the hour has it: " + view.level());
     view.wash();
@@ -105,7 +107,7 @@ function testWaveOnAWake(logger as Logger) as Boolean {
 function testWaveWrites(logger as Logger) as Boolean {
     var dc = TextureTest.screen();
     var times = [[12, 38, 12, 39], [12, 59, 13, 0], [9, 59, 10, 0], [12, 59, 1, 0]] as Array<Array<Number> >;
-    var view = waveAt(12, 38, false);        // one face for all of them: each holds its pictures
+    var view = WaveTest.at(12, 38, false);        // one face for all of them: each holds its pictures
     for (var i = 0; i < times.size(); i++) {
         var t = times[i];
         var twelve = i >= 2;
@@ -152,7 +154,7 @@ function testWaveStill(logger as Logger) as Boolean {
 (:test)
 function testWaveCutShort(logger as Logger) as Boolean {
     var dc = TextureTest.screen();
-    var view = waveAt(12, 38, false);
+    var view = WaveTest.at(12, 38, false);
     for (var i = 0; i < 6; i++) {
         logger.debug("cut short, way " + i);
         view.show(12, 38, false, 1);
