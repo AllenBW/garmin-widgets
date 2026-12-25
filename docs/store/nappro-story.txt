@@ -93,4 +93,4 @@ strip
 settings
     Look; Colouring; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
 pictures
-    4af8f857d7b518a3
+    037862db9fc6d13c

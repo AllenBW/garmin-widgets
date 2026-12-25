@@ -93,4 +93,4 @@ strip
 settings
     Look; Colouring; Motion on a wrist raise; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
 pictures
-    34866c9ef78b4f7c
+    2c131b25ef2803f3

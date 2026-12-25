@@ -93,4 +93,4 @@ strip
 settings
     Look; Colouring; Pins sink and rise; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
 pictures
-    5add58ec3e6464ce
+    9c6d8b489cc0939f
