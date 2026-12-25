@@ -67,6 +67,7 @@ function testWavePalette(logger as Logger) as Boolean {
 }
 
 // A view with the sea in, at a time
+(:debug)
 function waveAt(hour as Number, minute as Number, twelve as Boolean) as WaveView {
     Application.Properties.setValue(TextureView.MOTION, 1);
     var dc = TextureTest.screen();

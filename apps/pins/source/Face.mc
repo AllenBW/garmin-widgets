@@ -162,7 +162,7 @@ module Face {
         return Rez.JsonData.R0;
     }
 
-    // Its flutter palettes
+    // Its flutter palettes; half of them, and the other half at look + PALETTES
     function lifts(look as Number) as ResourceId {
         switch (look) {
             case 0: return Rez.JsonData.L0;
@@ -173,6 +173,14 @@ module Face {
             case 5: return Rez.JsonData.L5;
             case 6: return Rez.JsonData.L6;
             case 7: return Rez.JsonData.L7;
+            case 8: return Rez.JsonData.M0;
+            case 9: return Rez.JsonData.M1;
+            case 10: return Rez.JsonData.M2;
+            case 11: return Rez.JsonData.M3;
+            case 12: return Rez.JsonData.M4;
+            case 13: return Rez.JsonData.M5;
+            case 14: return Rez.JsonData.M6;
+            case 15: return Rez.JsonData.M7;
         }
         return Rez.JsonData.L0;
     }

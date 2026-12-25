@@ -131,7 +131,7 @@ class TextureView extends WatchUi.WatchFace {
     private var _from as Array<Number>? = null;      // the colouring it leaves
     private var _gone as Number = 0;                 // the groups wholly gone over, from the first
     private var _others as Boolean = false;          // and what is no group's
-    private var _held as Boolean = false;    // a hold's settings are not yet written
+    protected var _held as Boolean = false;  // a hold's settings are not yet written
     // How a run of frames went (a flutter, or a minute's digits), for the watch's log: its frames, when
     // it began, when the last frame began, and the longest wait for the next
     (:debug)
@@ -159,7 +159,7 @@ class TextureView extends WatchUi.WatchFace {
     private var _swapped as Boolean = false;
 
     // The motion at a wake: owed since the wake, ms into it (-1: none), and the palette at work
-    private var _stirs as Boolean = false;
+    protected var _stirs as Boolean = false;
     private var _moves as Boolean = true;    // the setting has it on, as last read (moves)
     private var _asked as Boolean = false;   // and whether it has been read since it may have changed
     protected var _stir as Number = -1;
@@ -742,8 +742,10 @@ class TextureView extends WatchUi.WatchFace {
         var runs = _runs;
         if (runs == null || _runsOf != want) {
             _home = (runs != null) ? runs[Face.DEPTHS - 1] : null;
-            _runs = null;                    // let go before the next are loaded
+            _runs = null;                    // let go before the next are loaded, and not by the field alone: this held
+            runs = null;                     // them through the loading, 10 KB that a face with readings may not have
             runs = WatchUi.loadResource(Face.lifts(want)) as Array<Array<Number> >;
+            runs.addAll(WatchUi.loadResource(Face.lifts(want + Face.PALETTES)) as Array<Array<Number> >);
             _runs = runs;
             _runsOf = want;
             memory("with the pins' depths held");

@@ -7,6 +7,7 @@ import Toybox.WatchUi;
 
 // The places of the digits, the classes' groups, the palettes' sizes, the
 // looks, and the face drawn in every state.
+(:test)
 module TextureTest {
 
     // A screen-sized dc to draw into
@@ -89,6 +90,9 @@ function testTexturePalettes(logger as Logger) as Boolean {
         Test.assertEqualMessage(rest.size(), Face.CLASSES, "colouring " + look + " at rest");
         Test.assertEqualMessage(rest[0], 0, "black is black in colouring " + look);
         var lifts = WatchUi.loadResource(Face.lifts(look)) as Array<Array<Number> >;
+        if (Face.DEPTHS > 0) {
+            lifts.addAll(WatchUi.loadResource(Face.lifts(look + Face.PALETTES)) as Array<Array<Number> >);
+        }
         Test.assertEqualMessage(lifts.size(), Face.LIFTS, "colouring " + look + "'s flutter palettes");
         for (var i = 0; i < lifts.size(); i++) {
             Test.assertEqualMessage(lifts[i].size(), Face.CLASSES, "colouring " + look + ", flutter palette " + i);

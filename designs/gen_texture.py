@@ -1616,10 +1616,10 @@ module Face {{
         return Rez.JsonData.R0;
     }}
 
-    // Its flutter palettes
+    // Its flutter palettes{"; half of them, and the other half at look + PALETTES" if face.get("depths") else ""}
     function lifts(look as Number) as ResourceId {{
         switch (look) {{
-{chr(10).join(f"            case {i}: return Rez.JsonData.L{i};" for i in looks)}
+{chr(10).join(f"            case {i + n * len(looks)}: return Rez.JsonData.{r}{i};" for n, r in enumerate("LM" if face.get("depths") else "L") for i in looks)}
         }}
         return Rez.JsonData.L0;
     }}
@@ -1753,11 +1753,16 @@ def resources(key):
     data = [f'    <jsonData id="Canon">{numbers(canon(key))}</jsonData>']
     for i in range(palettes(key)):
         data.append(f'    <jsonData id="R{i}">{numbers(palette(key, i))}</jsonData>')
-        data.append(f'    <jsonData id="L{i}">[' + ",".join(numbers(palette(key, i, m)) for m in range(1, face["lifts"] + 1)) + "]</jsonData>")
+        # Pins' eight in two halves: a record takes twice its room while it is loaded, and one of all eight was 21 KB of a
+        # face's memory in the middle of a hold (the compiler says so too: "The serialized form ... is large")
+        half = face["lifts"] // 2 if face.get("depths") else face["lifts"]
+        for r, at in (("L", range(1, half + 1)), ("M", range(half + 1, face["lifts"] + 1))):
+            if at:
+                data.append(f'    <jsonData id="{r}{i}">[' + ",".join(numbers(palette(key, i, m)) for m in at) + "]</jsonData>")
     out["resources/jsondata/palettes.xml"] = (
         HEAD.format("resources") + f"    <!-- {NOTE} The classes' colours: the pictures' own (Canon), and for each\n"
         "         colouring, and after the colourings each look (high visibility in orange, blue and green, low light),\n"
-        "         the face at rest (R) and the palettes its flutter runs through (L). -->\n" + "\n".join(data) + "\n</resources>\n")
+        f"         the face at rest (R) and the palettes its flutter runs through (L{', and the second half of them, M' if face.get('depths') else ''}). -->\n" + "\n".join(data) + "\n</resources>\n")
     return out
 
 
