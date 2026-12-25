@@ -71,8 +71,19 @@ function testGardenGrowsWith(logger as Logger) as Boolean {
     Test.assertEqualMessage(Lib.Garden.stage(p[0], p[1]), 2, "half grown at 11:00");
     p = Lib.Garden.measure(Lib.Garden.HOURS, 0, 0, 0, null, null, null, null, 16 * 60);
     Test.assertEqualMessage(Lib.Garden.stage(p[0], p[1]), 5, "grown at 16:00");
+    p = Lib.Garden.measure(Lib.Garden.HOURS, 0, 0, 0, null, null, null, null, 16 * 60 + 59);
+    Test.assertEqualMessage(Lib.Garden.stage(p[0], p[1]), 5, "in bud until 17:00");
+    p = Lib.Garden.measure(Lib.Garden.HOURS, 0, 0, 0, null, null, null, null, 17 * 60);
+    Test.assertEqualMessage(Lib.Garden.stage(p[0], p[1]), 6, "the first flowers at 17:00");
+    p = Lib.Garden.measure(Lib.Garden.HOURS, 0, 0, 0, null, null, null, null, 18 * 60);
+    Test.assertEqualMessage(Lib.Garden.stage(p[0], p[1]), 7, "full flower at 18:00");
+    p = Lib.Garden.measure(Lib.Garden.HOURS, 0, 0, 0, null, null, null, null, 18 * 60 + 59);
+    Test.assertEqualMessage(Lib.Garden.stage(p[0], p[1]), 7, "and until 19:00");
+    // the last stage an hour before a clock face's evening (Bed.EVENING), so its visitors are seen by day
+    p = Lib.Garden.measure(Lib.Garden.HOURS, 0, 0, 0, null, null, null, null, 19 * 60);
+    Test.assertEqualMessage(Lib.Garden.stage(p[0], p[1]), 8, "the visitors at 19:00");
     p = Lib.Garden.measure(Lib.Garden.HOURS, 0, 0, 0, null, null, null, null, 21 * 60);
-    Test.assertEqualMessage(Lib.Garden.stage(p[0], p[1]), 8, "in full flower at 21:00");
+    Test.assertEqualMessage(Lib.Garden.stage(p[0], p[1]), 8, "and still at 21:00");
     return true;
 }
 

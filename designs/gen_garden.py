@@ -650,7 +650,9 @@ def source(spec):
     for path, text in (spec.get("files") or {}).items():          # a face's own, over these
         out[path] = fill(text, spec, g, d)
     out["source/Plants.mc"] = plants_mc(spec)
-    every = SHOTS + tuple(spec.get("shots", ()))          # a face may add sample days of its own (and their pages)
+    says = spec.get("says") or {}                         # what a day shows where a face flowers at another step count
+    every = tuple((name, shot, says.get(name, what)) for name, shot, what in SHOTS)
+    every += tuple(spec.get("shots", ()))                 # a face may add sample days of its own (and their pages)
     shots = [s for _, s, _ in every]
     j = "project.manifest = manifest.xml\n\n# Unit tests (tests/) are annotated (:test) and only compiled with --unit-test\nbase.sourcePath = source;tests\n\n"
     j += "# Shared code: the Lib barrel at the repo root (lib/). Only the annotated\n# sub-modules listed here are compiled into this app.\n"

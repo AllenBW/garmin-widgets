@@ -79,8 +79,10 @@ module Lib {
         const SOURCES = 4;
         const GROWS_KEY = "Grows";
         const TARGET_KEY = "Target";     // the steps' goal; 0 the watch's own
-        const DAWN = 360;                // the hours: the garden starts at 6:00,
-        const DAYLIGHT = 600;            // is grown at 16:00 and in full flower at 21:00
+        const DAWN = 360;                // the hours: the garden starts at 6:00, is grown at
+        const DAYLIGHT = 600;            // 16:00, and flowers an hour a stage: the last at 19:00
+        const BLOOM = 60;                // (at a sixth of the day a stage it came at 21:00, an hour
+                                         // into a clock face's evening: its visitors were never seen by day)
 
         // [how far, the goal] for a source, from what the watch says.
         // Floors and active minutes fall back to the steps on a watch that
@@ -90,6 +92,9 @@ module Lib {
                          floorGoal as Number?, minutes as Number?, weekGoal as Number?, minuteOfDay as Number) as [Number, Number] {
             if (source == HOURS) {
                 var since = minuteOfDay - DAWN;
+                if (since > DAYLIGHT) {          // past 16:00: a stage each BLOOM minutes, as stage() counts a sixth of the goal
+                    since = DAYLIGHT + (since - DAYLIGHT) * DAYLIGHT / (FLOWER * 2 * BLOOM);
+                }
                 return [(since > 0) ? since : 0, DAYLIGHT];
             }
             if (source == FLOORS && floorGoal != null && floorGoal > 0) {

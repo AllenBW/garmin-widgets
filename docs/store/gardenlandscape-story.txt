@@ -68,4 +68,4 @@ strip
 settings
     Look; Region; Time colour; Grows with; Step goal
 pictures
-    12c9d44c55a263cb
+    c8adc4218b0c861d
