@@ -140,6 +140,7 @@ build_into() {
 # the same name would only leave two, so such a file is kept as it is.
 send() {
     local src="$1" folder="$2" name; name="$(basename "$src")"
+    [ -f "$src" ] || { echo "no $src to send: $name on the watch is left as it is" >&2; return 1; }
     show | awk -v n="$name" '$2==n{print $NF}' | while read -r id; do
         mtp-delfile -n "$id" >/dev/null 2>&1 || true
     done
@@ -185,11 +186,21 @@ flush)
     for prg in "$DEST"/*.PRG; do
         name="$(basename "$prg" .PRG)"
         echo "sending $name.PRG"
+        # a program put in the queue by hand has no log file beside it, and
+        # without one on the watch it writes nothing (2026-12-23)
+        [ -f "$DEST/LOGS/$name.TXT" ] || { mkdir -p "$DEST/LOGS"; printf '\n' > "$DEST/LOGS/$name.TXT"; }
         send "$prg" "$APPS_PATH"
         send "$DEST/LOGS/$name.TXT" "$LOGS_PATH"
     done
     echo "--- on the watch now:"
-    show | grep -E "\.PRG" || true
+    there="$(show)"
+    printf '%s\n' "$there" | grep -E "\.PRG" || true
+    for prg in "$DEST"/*.PRG; do
+        name="$(basename "$prg" .PRG)"
+        for file in "$name.PRG" "$name.TXT"; do
+            printf '%s\n' "$there" | awk -v n="$file" '$2==n{f=1} END{exit !f}' || { echo "flush failed: $file not listed; the queue is kept" >&2; exit 1; }
+        done
+    done
     rm -rf "$DEST"
     echo "queue emptied. Unplug the watch to let it install everything."
     ;;

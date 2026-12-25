@@ -5,8 +5,9 @@
 #   scripts/test.sh field
 #   scripts/test.sh field fenix843mm
 #
-# The simulator must be running (scripts/sim.sh starts it). Output is the
-# simulator console: one line per test and a RESULTS table at the end.
+# Waits in line for a free simulator (scripts/simpool.py status says who has
+# them). Output is the simulator console: one line per test and a RESULTS
+# table at the end.
 set -euo pipefail
 
 APP="${1:?usage: scripts/test.sh <app> [device] [test_name]}"
@@ -18,6 +19,10 @@ source "$ROOT/scripts/sdk-env.sh"
 
 cd "$ROOT/apps/$APP"
 mkdir -p bin
+# monkeyc's temporary files in a folder of this build's own: two builds at once spoil each other's in the shared one
+BUILD_TMP="$(mktemp -d "${TMPDIR:-/tmp}/ciq-build.XXXXXX")"
+trap 'rm -rf "$BUILD_TMP"' EXIT
+export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Djava.io.tmpdir=$BUILD_TMP"
 echo "monkeyc --unit-test -> apps/$APP/bin/$APP-test.prg ($DEVICE)"
 set +e
 "$SDK/bin/monkeyc" -d "$DEVICE" -f monkey.jungle -o "bin/$APP-test.prg" -y "$KEY" -w -l 3 --unit-test 2>&1 \
@@ -26,34 +31,12 @@ STATUS=${PIPESTATUS[0]}
 set -e
 [ "$STATUS" -eq 0 ] || exit "$STATUS"
 
-# The simulator is one process shared by every session on this Mac: claim
-# it by ID for the run (scripts/simlock.sh), and give it back afterwards.
-# A private simulator of this worktree's own (scripts/simprivate.sh) needs
-# no claim.
-# monkeydo's exit code says nothing about the tests: the run passes when
-# the simulator prints a PASSED line, and that is the exit code here.
-run_tests() {
-    # to a file, not a pipe: the simulator shell leaves a process holding the
-    # pipe open, so a capture or a tee would wait on it after the tests end
-    local out; out=$(mktemp)
-    "$@" > "$out" 2>&1 || true   # monkeydo exits non-zero even on a pass; under set -e that would end the script here
-    cat "$out"
-    grep -q "PASSED" "$out"
-    local ok=$?; rm -f "$out"; return $ok
-}
-if "$ROOT/scripts/simprivate.sh" port >/dev/null 2>&1; then
-    run_tests "$ROOT/scripts/simprivate.sh" do "bin/$APP-test.prg" "$DEVICE" -t $TEST_NAME
-    exit $?
-fi
-"$ROOT/scripts/simlock.sh" claim 5
-trap '"$ROOT/scripts/simlock.sh" release >/dev/null 2>&1 || true' EXIT
-
-if ! pgrep -f "ConnectIQ.app/Contents/MacOS/[s]imulator" >/dev/null 2>&1; then
-    # in the background (`open -g`): the SDK's connectiq brings the simulator
-    # to the front, over whatever the owner is working in, and tests need no eyes
-    open -g -a "$SDK/bin/ConnectIQ.app" 2>/dev/null || "$SDK/bin/connectiq" &
-    sleep 14
-fi
-# monkeydo loads into whatever is on port 1234: the shared simulator, or it says why not
-"$ROOT/scripts/sharedsim.sh" check || exit 1
-run_tests "$SDK/bin/monkeydo" "bin/$APP-test.prg" "$DEVICE" -t $TEST_NAME
+# The next free simulator, by scripts/simpool.py, which gives it back when the
+# run is over, however it ends. monkeydo's exit code says nothing about the
+# tests: the run passes when the simulator prints a PASSED line, and that is
+# the exit code here. A run without one that had others beside it is made once
+# more alone, and that one counts.
+# shellcheck disable=SC2086  # an empty test name is no argument
+rm -rf "$BUILD_TMP"
+exec "$ROOT/scripts/simpool.py" do --what "$APP's tests on $DEVICE" --same --want PASSED --fresh --clear \
+    --seconds "${TEST_SECONDS:-600}" "bin/$APP-test.prg" "$DEVICE" -t $TEST_NAME

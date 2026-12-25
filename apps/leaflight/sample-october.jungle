@@ -1,0 +1,3 @@
+# The sample build (12:38 at rest, the branch in October):
+#   CIQ_JUNGLE="monkey.jungle;sample-october.jungle" scripts/build.sh leaflight <device>
+base.excludeAnnotations = live;restshot;standbyshot;fluttershot;aloneshot;turnshot;lowshot;nightshot;januaryshot;marchshot;augustshot;decembershot

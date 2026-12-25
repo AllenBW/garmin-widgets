@@ -17,9 +17,13 @@ source "$ROOT/scripts/sdk-env.sh"
 PRG="$ROOT/apps/$APP/bin/$APP.prg"
 [ -f "$PRG" ] || "$ROOT/scripts/build.sh" "$APP" "$DEVICE"
 
-# The simulator is one process shared by every session on this Mac: claim
-# it by ID (scripts/simlock.sh) and keep the claim while the app is up.
-"$ROOT/scripts/simlock.sh" claim 20
+# One of this computer's places in the pool while the app is up, until this
+# script ends (Ctrl-C). The simulator itself is the shared one, not the
+# pool's: those never come to the front, and this one is for looking at and
+# pressing. scripts/simlock.sh is claimed for checkouts from before the pool.
+eval "$("$ROOT/scripts/simpool.py" take --here --what "$APP on $DEVICE, to look at" --pid $$)" || exit 3
+trap '"$ROOT/scripts/simlock.sh" release >/dev/null 2>&1; "$ROOT/scripts/simpool.py" give >/dev/null' EXIT
+"$ROOT/scripts/simlock.sh" claim 60
 
 if ! pgrep -f "ConnectIQ.app/Contents/MacOS/[s]imulator" >/dev/null 2>&1; then
     "$SDK/bin/connectiq" &

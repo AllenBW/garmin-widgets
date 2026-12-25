@@ -289,7 +289,7 @@ apps/rings/      Rings watch face, same layout
 apps/vessel/     Vessel watch face, same layout (Inscription and Overlap likewise)
 lib/             Lib barrel: manifest.xml, monkey.jungle, source/{Aod,Arcs,Fmt,Sun,Moon,Solar,Location,Sky,Cues,Daily,Slots,Icons,Config,Ink,Look}.mc
 designs/         README.md (the index), gen_*.py, preview_*.py, store_key.py, fonts/
-scripts/         build.sh, sim.sh, test.sh, package.sh, devices.py, simlock.sh, simprivate.sh, watch.sh, sdk-env.sh
+scripts/         build.sh, sim.sh, test.sh, simpool.py, package.sh, devices.py, simlock.sh, simprivate.sh, watch.sh, sdk-env.sh
 ```
 
 Each app is its own Connect IQ project (open `apps/field/` as the VS Code
@@ -362,22 +362,22 @@ scripts/build.sh forage && scripts/sim.sh forage           # and for Forage (lik
 that links a glance-safe `Lib` module (`Fmt`, `Solar`, `Location`) is told
 the `(:glance)` annotation is ignored, which is fine (see `CLAUDE.md`).
 
-The simulator is **one process per Mac** (a second one exits at once),
-and whoever loads an app into it replaces what anyone else was looking
-at. Several sessions or worktrees working at the same time must therefore
-take turns, by ID:
+The SDK's simulator is **one process per computer**, and whoever loads an
+app into it replaces what anyone else was looking at. So the tests don't use
+it: `test.sh` asks `scripts/simpool.py`, which runs up to three simulators
+of its own beside it, each with its own storage and port, and hands them out
+to every session and checkout, first come, first served. A session that dies
+gives its simulator back.
 
 ```sh
-scripts/simlock.sh status          # who holds the simulator
-scripts/simlock.sh claim 10        # take it for ten minutes (fails if another ID holds it)
-scripts/simlock.sh wait 10         # or wait for it, then take it
-scripts/simlock.sh release         # give it back
+scripts/simpool.py status          # who holds which, and who waits, in order
+scripts/simpool.py do <prg> <device>   # run a built .prg in the next free one
+scripts/simpool.py mac 2           # at most two at once on this computer
 ```
 
-The ID defaults to the checkout's folder name, so worktrees differ;
-`CIQ_SIM_ID` overrides it. `test.sh` claims and releases around a run,
-`sim.sh` claims and keeps the claim while the app is on screen, and a
-claim expires by itself so a dead session cannot hold the simulator.
+`sim.sh` is for looking at an app and pressing its buttons: it uses the
+shared simulator, claimed by ID with `scripts/simlock.sh`, and takes one of
+the pool's places while the app is on screen.
 
 Unit tests live in `apps/<app>/tests/`, are annotated `(:test)` and are left
 out of normal builds. `monkeydo … -t` prints one line per test and a RESULTS

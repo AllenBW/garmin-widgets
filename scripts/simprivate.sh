@@ -46,7 +46,7 @@ case "${1:-}" in
         ln -sfn "$HOME/Library/Application Support/Garmin" "$DIR/home/Library/Application Support/Garmin"
         ln -sfn "$HOME/.garmin" "$DIR/home/.garmin"
         # the first free port from 1241
-        PORT=1241
+        PORT="${CIQ_PRIVATE_PORT_FROM:-1241}"   # the pool gives each of its places its own
         while lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; do
             PORT=$((PORT + 1))
         done
@@ -105,11 +105,11 @@ case "${1:-}" in
         # A loaded machine can take most of a minute to listen.
         for _ in $(seq 60); do
             lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1 && break
-            # on 1234 instead (below): stopped at once, not after the minute's
-            # wait, through which every other session's monkeydo loaded into it
-            # and the shared simulator, restarting, was pushed to 1235 (2026-12-05)
-            if [ "$PORT" != 1234 ] && [ -f "$DIR/pid" ] \
-                    && lsof -nP -a -p "$(cat "$DIR/pid")" -iTCP:1234 -sTCP:LISTEN >/dev/null 2>&1; then
+            # on another port instead (below): stopped at once, not after the minute's
+            # wait. On 1234 every other session's monkeydo loaded into it through that
+            # minute, and the shared simulator, restarting, was pushed to 1235 (2026-12-05)
+            if [ -f "$DIR/pid" ] && [ -n "$(cat "$DIR/pid")" ] \
+                    && lsof -nP -a -p "$(cat "$DIR/pid")" -iTCP -sTCP:LISTEN 2>/dev/null | grep -v ":$PORT " | grep -q LISTEN; then
                 break
             fi
             sleep 1

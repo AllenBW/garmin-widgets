@@ -1,0 +1,3 @@
+# The sample build (12:38, part way through a flutter from the colouring it opens in to the next):
+#   CIQ_JUNGLE="monkey.jungle;sample-flutter.jungle" scripts/build.sh leaflight <device>
+base.excludeAnnotations = live;restshot;standbyshot;aloneshot;turnshot;lowshot;nightshot;januaryshot;marchshot;augustshot;octobershot;decembershot

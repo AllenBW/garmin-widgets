@@ -95,6 +95,7 @@
             <iq:annotation>moonpath</iq:annotation>
             <iq:annotation>timing</iq:annotation>
             <iq:annotation>readings</iq:annotation>
+            <iq:annotation>seasons</iq:annotation>
             <iq:annotation>size</iq:annotation>
             <iq:annotation>colors</iq:annotation>
             <iq:annotation>garden</iq:annotation>

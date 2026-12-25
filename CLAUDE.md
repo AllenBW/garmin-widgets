@@ -17,9 +17,9 @@ notes behind them are not part of it.
   simulator; `scripts/test.sh <app> [device]` runs the unit tests in
   `apps/<app>/tests/` (exit 0 on a pass). `scripts/package.sh <app>`
   writes the store package `dist/<app>.iq`.
-- The simulator is one process per machine; `scripts/simlock.sh` claims
-  it, or `scripts/simprivate.sh start` runs a private one for this
-  checkout. `scripts/watch.sh` sideloads to a fēnix 8 over MTP.
+- `scripts/simpool.py` hands out simulators of its own to every checkout
+  on the computer, in order (`test.sh` asks it; `simpool.py status`); the
+  SDK's own is one process per machine, for `sim.sh`. `scripts/watch.sh` sideloads to a fēnix 8 over MTP.
 - Shared code is the `Lib` barrel in `lib/`, linked per app by
   annotation (`apps/<app>/monkey.jungle`); every annotation is declared in
   `lib/manifest.xml`, or each app compiles that module in whether it links

@@ -1099,8 +1099,7 @@ def core_palette(key, look, mode=0):
 # wine and midnight 0.07, where Scales' are 0.45, and each was lifted in value with its hue kept, as far as its
 # colour allowed (a saturated red or blue is dark to the eye at full value): Nap's four by 1.4 to 3.2, Guilloché's
 # blue enamel and anthracite by 1.4. Every face is lit another way since (Weave 2026-12-22, Guilloché and Nap
-# 2026-12-23: a colouring's "gain" is its time's light) and needs none. designs/gen_texturepro.py's legible()
-# holds the Pros' readings to what a lift here leaves.
+# 2026-12-23: a colouring's "gain" is its time's light) and needs none.
 LIFTS = {}
 
 

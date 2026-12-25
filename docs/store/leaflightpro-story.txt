@@ -1,0 +1,84 @@
+1-key
+    Four readings in the light on the wall
+    Leaflight, the same face with no readings, is free
+    day and date
+    heart rate
+    steps
+    time to sunrise or sunset
+    the branch: this is July's
+    Leaflight Pro as it comes, at 12:38
+2-yours
+    Yours to set
+    6 colourings, 6 looks, and your readings in any of them
+    With the day
+    Low sun, two other readings
+    High sun, on a 12-hour watch
+    Moonlight, one reading
+    Green shade, no readings
+    Rose wall, four other readings
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light, for a dark room
+    The sixth look: a new colouring each day
+3-slots
+    Four readings, each one your pick
+    21 in the list, as your watch keeps them, or leave any empty
+    top: watch battery
+    right: Body Battery
+    bottom: stress
+    left: calories
+    day and date
+    heart rate
+    steps
+    watch battery
+    Body Battery
+    stress
+    temperature
+    calories
+    floors climbed
+    intensity minutes
+    altitude
+    Pulse Ox
+    respiration
+    time to sunrise or sunset
+    notifications
+    recovery time
+    VO2 max, running
+    VO2 max, cycling
+    sleep score
+    pressure
+    next calendar event
+    and in the face editor on newer watches, any reading the watch has, other apps' too
+5-minute
+    The new minute
+    a leaf's shade crosses, and it is there
+5-day
+    The light goes with the day
+    by your own sunrise and sunset
+    17:52: the low sun
+    21:05: moonlight
+    always-on: thin lines of light
+    12:38: the high sun
+6-small
+    And the rest
+    The readings are in the time's own light, on a patch dimmed behind them: never brighter than the time
+    The day and the date on top; the sun as the time until it rises or sets
+    Your steps as the distance walked, and gauges on the rim, if you like
+    Press and hold a reading to open it
+    A minute: a leaf's shade crosses the numeral that changes
+    A dim always-on with the time alone; no ads, and nothing leaves your watch
+hero
+    Leaflight Pro
+    6 colourings
+    4 readings, or fewer
+    21 in the list
+    low
+    Four readings in the light on the wall
+    past a branch that lives the year, from bare to blossom to leaf
+strip
+    1-key 5-minute 3-slots 5-day 2-yours
+settings
+    Look; Colouring; The breeze; Seasons; Reading, top; Reading, right; Reading, bottom; Reading, left; Steps shown as; Gauges on the rim
+pictures
+    478083c3971f6c31

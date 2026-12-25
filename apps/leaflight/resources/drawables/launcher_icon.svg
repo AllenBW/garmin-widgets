@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Leaflight: the ground and the time, in its first colouring -->
+  <circle cx="32" cy="32" r="30" fill="#9252AF"/>
+  <rect x="17" y="18" width="12" height="28" rx="3" fill="#FFA78B"/>
+  <rect x="35" y="18" width="12" height="28" rx="3" fill="#FFA78B"/>
+</svg>
