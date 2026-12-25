@@ -9,7 +9,9 @@ base.barrelPath = ../../lib/monkey.jungle
 base.Lib.annotations = aod;sun;ink;fmt;size;look;watchmenu;whose;timing;pool
 
 # A build with a sample time for screenshots, the lamp on (sample.jungle),
-# by day (sample-day.jungle) or held in standby (sample-standby.jungle):
+# by day (sample-day.jungle) or held in standby (sample-standby.jungle), and
+# Midnight's New Year, 21:48 on 31 December (sample-eve.jungle) and 00:00:30
+# on 1 January (sample-newyear.jungle):
 #   CIQ_JUNGLE="monkey.jungle;sample.jungle" scripts/build.sh clack <device>
 # Normal builds leave the samples out.
 base.excludeAnnotations = sample;night;day;standby;lit

@@ -18,6 +18,26 @@ module ClackTesting {
         return s;
     }
 
+    // A screen-sized canvas, and a still view laid out on it
+    function screen() as Graphics.Dc {
+        var settings = System.getDeviceSettings();
+        var bitmap = Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight}).get();
+        return (bitmap as Graphics.BufferedBitmap).getDc();
+    }
+
+    function view(dc as Graphics.Dc) as ClackView {
+        var view = new ClackView();
+        view.setStill();
+        view.onLayout(dc);
+        return view;
+    }
+
+    // The caption on leaf i's lower flap, "-" for none
+    function cap(view as ClackView, i as Number) as String {
+        var text = view.captionOf(i);
+        return (text != null) ? text : "-";
+    }
+
     function joinedNumbers(a as Array<Number>) as String {
         var s = "";
         for (var i = 0; i < a.size(); i++) {
@@ -405,5 +425,243 @@ function testClackHoldAndMenu(logger as Logger) as Boolean {
     Lib.WatchMenu.choose(entries[0], 4);              // the fifth look in the order: low light
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the look chosen as a hold chooses it");
     ClackHelp.restore(look, source);
+    return true;
+}
+
+// Midnight's arithmetic: the count to midnight on the 31st, the new year's
+// window on the 1st, how long the year holds, its digits
+(:test)
+function testMidnightArithmetic(logger as Logger) as Boolean {
+    Test.assertEqualMessage(NewYear.caption(21 * 60 + 48, 2027), "2H12 TO 2027", "21:48: the mockup's moment");
+    Test.assertEqualMessage(NewYear.caption(23 * 60 + 26, 2027), "34 MIN TO 2027", "23:26: the last hour in minutes");
+    Test.assertEqualMessage(NewYear.count(23 * 60), "1H00", "23:00: an hour to go");
+    Test.assertEqualMessage(NewYear.count(23 * 60 + 1), "59 MIN", "23:01");
+    Test.assertEqualMessage(NewYear.count(23 * 60 + 59), "1 MIN", "23:59: one minute");
+    Test.assertEqualMessage(NewYear.count(1), "23H59", "00:01 on the 31st");
+    Test.assertEqualMessage(NewYear.count(0), "24H00", "00:00 on the 31st: a whole day");
+    Test.assertEqualMessage(NewYear.count(12 * 60 + 5), "11H55", "12:05");
+    Test.assertEqualMessage(NewYear.count(-2), "2 MIN", "a minute of the day given as negative");
+    Test.assertEqualMessage(NewYear.flap(23 * 60 + 26, 2027), "34 MIN\nTO 2027", "the zoomed flap: the count over the year");
+
+    Test.assertMessage(NewYear.due(12, 31, 0, true), "the 31st's push into midnight starts the year");
+    Test.assertMessage(!NewYear.due(12, 31, 0, false), "a wake at 00:00 on the 31st does not");
+    Test.assertMessage(!NewYear.due(12, 31, 23 * 60 + 59, true), "nor does 23:59");
+    Test.assertMessage(NewYear.due(1, 1, 0, false), "a wake at 00:00 on the 1st");
+    Test.assertMessage(NewYear.due(1, 1, 23, false), "a wake at 00:23");
+    Test.assertMessage(NewYear.due(1, 1, 59, false), "a wake at 00:59, the end of the first hour");
+    Test.assertMessage(!NewYear.due(1, 1, 60, false), "01:00 is too late");
+    Test.assertMessage(!NewYear.due(1, 1, 23 * 60, false), "and so is the evening");
+    Test.assertMessage(!NewYear.due(1, 2, 5, false), "the 2nd: nothing");
+    Test.assertMessage(!NewYear.due(12, 30, 0, true), "the 30th's midnight: nothing");
+    Test.assertMessage(!NewYear.due(6, 1, 0, true), "the 1st of another month: nothing");
+    Test.assertMessage(NewYear.season(12, 30) && NewYear.season(12, 31) && NewYear.season(1, 1), "the 30th, 31st and 1st");
+    Test.assertMessage(!NewYear.season(1, 2) && !NewYear.season(12, 29) && !NewYear.season(12, 15), "and no other day");
+
+    Test.assertEqualMessage(NewYear.last(23, 50.0), 23, "50 s left: the year holds to the end of this minute");
+    Test.assertEqualMessage(NewYear.last(23, 30.0), 23, "30 s left: still this minute");
+    Test.assertEqualMessage(NewYear.last(23, 12.0), 24, "12 s left: through the next minute too");
+    Test.assertEqualMessage(ClackTesting.joined(NewYear.digits(2027)), "2027", "the new year's digits");
+    return true;
+}
+
+// The date line on the 31st, under the leaves and on the zoomed flaps, drawn
+// in every style; the 1st's date on the flaps
+(:test)
+function testMidnightCaptions(logger as Logger) as Boolean {
+    var dc = ClackTesting.screen();
+    Application.Storage.deleteValue("Year");
+    var view = ClackTesting.view(dc);
+    var times = [[21, 48, "2H12 TO 2027", "2H12"], [23, 26, "34 MIN TO 2027", "34 MIN"], [23, 0, "1H00 TO 2027", "1H00"],
+                 [23, 59, "1 MIN TO 2027", "1 MIN"], [0, 1, "23H59 TO 2027", "23H59"], [9, 5, "14H55 TO 2027", "14H55"]]
+                as Array<Array>;
+    for (var style = 0; style < Layout.STYLES; style++) {
+        Application.Properties.setValue("Style", style);
+        ClackSettings.changedOnPhone();
+        view.reloadSettings();
+        for (var k = 0; k < times.size(); k++) {
+            var t = times[k];
+            view.setMoment(2026, 12, 31, t[0] as Number, t[1] as Number, true, k != 5);
+            Test.assertEqualMessage(view.dateLine(), t[2] as String, "the date line at " + (t[0] as Number) + ":" + (t[1] as Number));
+            Test.assertEqualMessage(ClackTesting.cap(view, 2), (t[3] as String) + "\nTO 2027", "the zoomed tens leaf at " + (t[0] as Number) + ":" + (t[1] as Number));
+            Test.assertEqualMessage(ClackTesting.cap(view, 3), "-", "nothing on the units leaf");
+            view.onUpdate(dc);
+        }
+        view.setMoment(2026, 12, 31, 21, 48, false, true);
+        view.setAwake(false);
+        view.onUpdate(dc);                        // standby: the captions off, as always
+        view.setAwake(true);
+        view.setMoment(2027, 1, 1, 0, 5, true, true);
+        Test.assertEqualMessage(view.dateLine(), "FRI 1", "the 1st: the date again");
+        Test.assertEqualMessage(ClackTesting.cap(view, 2), "FRI 1", "on the flap too");
+        Test.assertMessage(view.captionOf(3) == null, "and nothing on the units leaf");
+        view.onUpdate(dc);
+        view.release();
+    }
+    // the 30th's last minute rolls into the 31st: its leaves carry the 31st's line
+    view.setMoment(2026, 12, 30, 23, 59, true, true);
+    Test.assertEqualMessage(ClackTesting.cap(view, 2), "WED 30", "the 30th");
+    view.targetOf(0, true);
+    Test.assertEqualMessage(ClackTesting.cap(view, 2), "24H00\nTO 2027", "the leaves falling into the 31st: a whole day to go");
+    Application.Properties.setValue("Style", 1);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
+    Application.Storage.deleteValue("Year");
+    return true;
+}
+
+// The new year on the leaves: at midnight when awake, on the first wake in
+// the first hour of the 1st when asleep, once, and then back to the time
+(:test)
+function testMidnightTrigger(logger as Logger) as Boolean {
+    var dc = ClackTesting.screen();
+    Application.Storage.deleteValue("Year");
+    var view = ClackTesting.view(dc);
+    // awake at midnight: the 23:59 push lands on 2027, the next minute's on the time
+    view.setMoment(2026, 12, 31, 23, 59, true, true);
+    Test.assertEqualMessage(ClackTesting.joined(view.targetOf(0, true)), "2027", "the push into midnight rolls to 2027");
+    view.setClock(2027, 1, 1, 0, 0);
+    Test.assertEqualMessage(ClackTesting.joined(view.targetOf(0, false)), "2027", "the year holds through 00:00");
+    Test.assertEqualMessage(ClackTesting.joined(view.targetOf(1, true)), "0001", "and 00:01 is the time again");
+    Test.assertEqualMessage(ClackTesting.joined(view.targetOf(2, false)), "0002", "once a year");
+    view.release();
+
+    // asleep at midnight: the first wake in the first hour rolls the leaves to the year, then back
+    Application.Storage.deleteValue("Year");
+    view = ClackTesting.view(dc);
+    view.setMoment(2026, 12, 31, 22, 10, true, true);
+    view.onUpdate(dc);
+    view.setClock(2027, 1, 1, 0, 23);
+    view.rollTo(23);
+    Test.assertEqualMessage(ClackTesting.joined(view.shows()), "2027", "a wake at 00:23: the leaves show 2027");
+    view.onUpdate(dc);
+    view.setClock(2027, 1, 1, 0, 25);
+    view.rollTo(25);
+    Test.assertEqualMessage(ClackTesting.joined(view.shows()), "0025", "a minute or so later, the time");
+    view.release();
+
+    // a restarted face does not roll the year again (Storage)
+    view = ClackTesting.view(dc);
+    view.setMoment(2027, 1, 1, 0, 30, true, true);
+    Test.assertEqualMessage(ClackTesting.joined(view.targetOf(30, false)), "0030", "rolled already: the time");
+    view.release();
+
+    // the window: the first hour of the 1st and no other
+    var cases = [[2027, 1, 1, 0, 59, "2027"], [2027, 1, 1, 1, 0, "0100"], [2027, 1, 2, 0, 5, "0005"],
+                 [2026, 12, 31, 0, 0, "0000"], [2026, 12, 15, 0, 0, "0000"]] as Array<Array>;
+    for (var k = 0; k < cases.size(); k++) {
+        var c = cases[k];
+        Application.Storage.deleteValue("Year");
+        view = ClackTesting.view(dc);
+        view.setMoment(c[0] as Number, c[1] as Number, c[2] as Number, c[3] as Number, c[4] as Number, true, true);
+        var minute = (c[3] as Number) * 60 + (c[4] as Number);
+        Test.assertEqualMessage(ClackTesting.joined(view.targetOf(minute, false)), c[5] as String,
+                                "a wake at " + (c[3] as Number) + ":" + (c[4] as Number) + " on " + (c[2] as Number) + "/" + (c[1] as Number));
+        view.release();
+    }
+    Application.Storage.deleteValue("Year");
+    return true;
+}
+
+// An ordinary day is unchanged: every minute of 15 December (and of the 29th
+// and 2 January, either side of the new year's days) rolls to the time as
+// before, the date line and the flaps carry the date as before, and the face
+// draws in every style awake and in standby
+(:test)
+function testOrdinaryDayUnchanged(logger as Logger) as Boolean {
+    var dc = ClackTesting.screen();
+    Application.Storage.deleteValue("Year");
+    var view = ClackTesting.view(dc);
+    var days = [[2026, 12, 15, "TUE 15"], [2026, 12, 29, "TUE 29"], [2027, 1, 2, "SAT 2"]] as Array<Array>;
+    for (var k = 0; k < days.size(); k++) {
+        var d = days[k];
+        view.setMoment(d[0] as Number, d[1] as Number, d[2] as Number, 10, 37, true, true);
+        Test.assertEqualMessage(view.dateLine(), d[3] as String, "the date line, as before");
+        Test.assertEqualMessage(ClackTesting.cap(view, 2), d[3] as String, "the date on the zoomed flap, as before");
+        Test.assertMessage(view.captionOf(3) == null, "nothing on the units leaf");
+        for (var m = 0; m < Roll.MINUTES; m++) {
+            var want = ClackTesting.joined(Roll.digits(m, true));
+            if (!ClackTesting.joined(view.targetOf(m, true)).equals(want) || !ClackTesting.joined(view.targetOf(m, false)).equals(want)) {
+                Test.assertMessage(false, "minute " + m + " rolls to the time");
+            }
+        }
+    }
+    view.setMoment(2026, 12, 15, 0, 0, true, false);
+    Test.assertEqualMessage(ClackTesting.joined(view.targetOf(0, false)), "1200", "12-hour midnight, as before");
+    for (var style = 0; style < Layout.STYLES; style++) {
+        Application.Properties.setValue("Style", style);
+        ClackSettings.changedOnPhone();
+        view.reloadSettings();
+        view.setMoment(2026, 12, 15, 10, 37, true, true);
+        view.onUpdate(dc);
+        view.setMoment(2026, 12, 15, 14, 38, false, false);
+        view.onUpdate(dc);
+        view.setAwake(false);
+        view.onUpdate(dc);
+        view.setAwake(true);
+        view.release();
+    }
+    Application.Properties.setValue("Style", 1);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
+    Application.Storage.deleteValue("Year");
+    return true;
+}
+
+// The countdown in its room at every size: on the zoomed leaf inside the
+// leaf and the rim, both lines, and under the original view's leaves inside
+// the rim, from the longest count to the last minute
+(:test)
+function testMidnightFits(logger as Logger) as Boolean {
+    var dc = ClackTesting.screen();
+    Application.Storage.deleteValue("Year");
+    var view = ClackTesting.view(dc);
+    var minutes = [0, 1, 9 * 60 + 5, 21 * 60 + 48, 23 * 60 + 16, 23 * 60 + 59] as Array<Number>;
+    for (var style = 0; style < Layout.STYLES; style++) {
+        Application.Properties.setValue("Style", style);
+        ClackSettings.changedOnPhone();
+        view.reloadSettings();
+        for (var k = 0; k < minutes.size(); k++) {
+            view.setMoment(2026, 12, 31, minutes[k] / 60, minutes[k] % 60, true, false);
+            view.onUpdate(dc);
+            var spare = view.countSpare(dc);
+            logger.debug("style " + style + " " + view.dateLine() + ": " + spare + " px to spare");
+            Test.assertMessage(spare >= 0, "style " + style + ", " + view.dateLine() + " runs " + (-spare) + " px over");
+        }
+        view.release();
+    }
+    Application.Properties.setValue("Style", 1);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
+    return true;
+}
+
+// The countdown changes by a flap, never by the leaves remade under it: a
+// minute of the 31st turns the tens leaf to its own digit with the next
+// count on it. An ordinary midnight still remakes the leaves for its date
+(:test)
+function testMidnightTurnsItsLeaf(logger as Logger) as Boolean {
+    var dc = ClackTesting.screen();
+    Application.Storage.deleteValue("Year");
+    Application.Properties.setValue("Style", 1);      // the zoomed view, whose leaves carry the line
+    ClackSettings.changedOnPhone();
+    var view = ClackTesting.view(dc);
+    view.setMoment(2026, 12, 31, 21, 43, true, true);
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.halvesMade(), 8, "the leaves made");
+    Test.assertEqualMessage(view.printed(2) as String, "2H17\nTO 2027", "21:43 on the leaf");
+    view.setClock(2026, 12, 31, 21, 44);
+    Test.assertEqualMessage(view.halvesMade(), 8, "a new count remakes nothing");
+    Test.assertEqualMessage(view.printed(2) as String, "2H17\nTO 2027", "nor changes the leaf before it turns");
+    view.rollTo(21 * 60 + 44);
+    Test.assertEqualMessage(ClackTesting.joined(view.shows()), "2144", "21:44");
+    Test.assertEqualMessage(view.printed(2) as String, "2H16\nTO 2027", "the tens leaf turned to its own 4 with the next count");
+    view.setMoment(2026, 12, 15, 23, 59, true, true);
+    view.onUpdate(dc);
+    view.setClock(2026, 12, 16, 0, 0);
+    Test.assertEqualMessage(view.halvesMade(), 0, "an ordinary midnight remakes the leaves for the date, as before");
+    view.setMoment(2026, 12, 29, 23, 59, true, true);
+    view.onUpdate(dc);
+    view.setClock(2026, 12, 30, 0, 0);
+    Test.assertEqualMessage(view.halvesMade(), 0, "and so does the one into the 30th");
+    view.release();
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);
+    Application.Storage.deleteValue("Year");
     return true;
 }

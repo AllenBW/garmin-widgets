@@ -3,7 +3,12 @@
 will draw, from the same layout fractions, with Pillow and the watch's own
 Roboto Condensed Bold.
 
-    python3 -I designs/preview_clack.py out.png [day|night|aod_day|aod_night] [454|416|390] [hours=21 minutes=05 format=24|12 date=1|0 zoom=0|1 font=roboto|bebas|antonio|league roll=1:120:06 minute=5]
+    python3 -I designs/preview_clack.py out.png [day|night|aod_day|aod_night] [454|416|390] [hours=21 minutes=05 format=24|12 date=1|0 zoom=0|1 font=roboto|bebas|antonio|league roll=1:120:06 minute=5 eve=2H12 year=2027 digits=2027]
+
+Midnight, the New Year: eve=2H12 draws 31 December's date
+line, the count to midnight ("2H12 TO 2027" under the leaves, moved left
+to clear the bezel; on the zoomed tens leaf's flap in two lines), and
+digits=2027 the leaves rolled to the new year.
 
 Modes: day (awake, plain cards), night (awake, the lamp on after sunset),
 aod_day / aod_night (sleeping: always-on, under 10 % lit, shifted each
@@ -167,7 +172,9 @@ def roll_summary(frames):
     land = next((t for th, t in frames if th >= 179.5), frames[-1][1])
     return dict(creep=round(rel, 2), fall=round(land - rel, 2), total=round(frames[-1][1], 2), frames=len(frames))
 
-DEFAULTS = dict(hours="14", minutes="38", format="24", date="1", minute=None, roll=None, pm=None, dateText="SAT 31", zoom="0", font="roboto")
+DEFAULTS = dict(hours="14", minutes="38", format="24", date="1", minute=None, roll=None, pm=None, dateText="SAT 31", zoom="0", font="roboto",
+                eve=None, year="2027")   # eve=2H12: Midnight's 31 December, the date line counting down to `year` (NewYear.mc)
+LINE = 1.3                             # a two-line caption's line step, of its em (ClackView.LINE)
 SAMPLES = {"day": dict(hours="14", minutes="38"), "night": dict(hours="21", minutes="05")}
 
 
@@ -398,16 +405,34 @@ class Clack:
         m = radial((S, S), lx * S, ly * S, self.L["spill_r"] * S, power=2.2).point(lambda v: int(v * self.L["spill"]))
         self.face.img.paste(Image.new("RGB", (S, S), pal["spill"]), (0, 0), m)
 
-    def caption(self, text, cx, pal, im=None, y=None):
+    def caption(self, text, cx, pal, im=None, y=None, clear=False):
         """Small spaced capitals: the date, the AM/PM flag. Under the leaves on
-        the face, or on a leaf image (im) at y when they are printed on the flap."""
+        the face, or on a leaf image (im) at y when they are printed on the flap.
+        A line break sets a second line LINE ems under the first (Midnight's
+        count over its year); clear moves the line left until its foot
+        clears the bezel (ClackView.countX)."""
         d = ImageDraw.Draw(im if im is not None else self.face.img)
-        gap = 0.10 * self.small.size
-        tw = sum(d.textlength(c, font=self.small) for c in text) + gap * (len(text) - 1)
-        x = cx - tw / 2
-        for c in text:
-            d.text((x, self.S(self.date_y) if y is None else y), c, font=self.small, fill=pal["date"], anchor="lm")
-            x += d.textlength(c, font=self.small) + gap
+        y = self.S(self.date_y) if y is None else y
+        for line in text.split("\n"):
+            gap = 0.10 * self.small.size
+            tw = sum(d.textlength(c, font=self.small) for c in line) + gap * (len(line) - 1)
+            if clear:
+                r = self.S(0.5)
+                foot = y + self.small.size * 1.173 / 2
+                edge = r + math.sqrt(r * r - (foot - r) ** 2) - self.S(0.015)
+                cx = min(cx, edge - tw / 2)
+            x = cx - tw / 2
+            for c in line:
+                d.text((x, y), c, font=self.small, fill=pal["date"], anchor="lm")
+                x += d.textlength(c, font=self.small) + gap
+            y += LINE * self.small.size
+
+    def date_line(self, flap=False):
+        """The date line: the date, or on 31 December (eve=2H12, Midnight) the
+        count to midnight, "2H12 TO 2027", on the zoomed flap in two lines."""
+        if not self.st.get("eve"):
+            return self.st["dateText"]
+        return f"{self.st['eve']}{chr(10) if flap else ' '}TO {self.st['year']}"
 
     def leaf_caption(self, i):
         """The caption printed on leaf i's lower flap, if any: the date on the
@@ -415,7 +440,7 @@ class Clack:
         if self.L["caption"] != "leaf":
             return None
         if i == 2 and self.st["date"] == "1":
-            return self.st["dateText"]
+            return self.date_line(flap=True)
         if i == 1 and self.pm():
             return self.pm()
         return None
@@ -438,7 +463,7 @@ class Clack:
             self.pins(i, pal)
         if self.L["caption"] == "below":
             if self.st["date"] == "1":
-                self.caption(self.st["dateText"], self.S((self.centres[2] + self.centres[3]) / 2), pal)
+                self.caption(self.date_line(), self.S((self.centres[2] + self.centres[3]) / 2), pal, clear=bool(self.st.get("eve")))
             if self.pm():
                 self.caption(self.pm(), self.S((self.centres[0] + self.centres[1]) / 2), pal)
 

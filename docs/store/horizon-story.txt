@@ -15,7 +15,7 @@ horizon
 2-day
     It moves on with the day
     Rain from your phone's forecast, the sun from where you are
-    Evening: rain now, sunrise at 6:50
+    Evening: rain now, sunrise in 11h20
     Night: dry and dark until sunrise
     Morning: dry, then rain from five
     Afternoon: an event at 3:30, then rain

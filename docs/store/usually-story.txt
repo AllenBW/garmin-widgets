@@ -1,0 +1,59 @@
+usually
+1-key
+    Your readings against your usual
+    Free, with no ads. Works on the watch alone.
+    1 How far from your usual
+    2 Now, or its latest
+    3 Today so far, over your usual
+    4 Against your usual by now
+    5 Against this time yesterday
+    6 Which card this is
+    Green: better
+    Red: worse
+    Grey: only a small change
+2-watch
+    Better or worse, at a glance
+    Swipe, or tap a side
+    Heart rate, against the same hour
+    How far Body Battery rose overnight
+    Stress: lower is better
+    Body Battery, as the day spends it
+    Steps, against your usual by now
+3-phone
+    Get more of it on your phone
+    Usually for Android. Coming to Google Play
+    Every day since you started
+    Alerts when it is not your usual
+    Morning and weekly reports
+    A chart on your home screen
+    Your days go to your own phone, and nowhere else.
+    No account. The phone app cannot use the internet.
+4-cards
+    Eight readings. Show the ones you want
+    START, then Cards: hide them, or put them in your order
+    [Body Battery]
+    [Stress]
+    [Resting HR]
+    [Night charge]
+    [Heart rate]
+    [Pulse ox]
+    [Breaths]
+    [Steps]
+    Or all of them on one screen
+    Add the board as a card: START, then Cards
+5-colours
+    Seven colours
+    START, then Colour
+    Teal
+    Cyan
+    Cobalt
+    Steel
+    Violet
+    Magenta
+    White
+    Your colour is you, today. Green and red stay better and worse.
+hero
+    Usually
+    Your readings against your own usual
+    Stress, Body Battery, heart rate and more
+    Free, with no ads. More on your Android phone.

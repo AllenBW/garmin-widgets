@@ -40,6 +40,12 @@ import Toybox.WatchUi;
 // the digits as edges (the hour leaves' upper flaps filled in the original
 // view and in zoomed Roboto, eroded), the hinge across the face, shifted
 // each minute (Lib.Aod), under ten percent lit (designs/preview_clack.py).
+//
+// Midnight, the New Year (NewYear): on 31
+// December the date line counts down to midnight while the leaves keep the
+// time; at midnight, or on the first wake in the first hour of 1 January,
+// the leaves roll to the new year's digits for about a minute and back to
+// the time, by the same steps as any minute. Every other day is untouched.
 class ClackView extends WatchUi.WatchFace {
 
     // The palettes (designs/preview_clack.py DAY and NIGHT)
@@ -72,6 +78,7 @@ class ClackView extends WatchUi.WatchFace {
     // the nearest it has, set when the fonts are made
     private var _face as Number = Lib.Ink.CONDENSED_BOLD;
     private const TRACK = 0.10;                  // the captions' letter spacing, of their em
+    private const LINE = 1.3;                    // a two-line caption's line step, of its em (Midnight)
     private const PERIOD = 1000 / Roll.FPS;      // ms between frames
     private const MOST_FRAMES = 4;               // frames one drawn frame may move the flips: a stall skips, never stretches
     private const QUICK = 1500;                  // ms: an update this soon after the last is the system's once-a-second one
@@ -129,12 +136,14 @@ class ClackView extends WatchUi.WatchFace {
     private const SMALL_MOST = 0.075;            // the captions' line: well clear of the digits and the leaves' foot
     private const LEAF_ROOM = 0.88;              // a caption on a lower flap keeps to this much of the leaf's width
     private const RIM_PAD = 0.015;               // and one by the rim this far (of the width) from it
-    enum Caption { CAP_DATE, CAP_FLAG, CAP_TITLE }
+    enum Caption { CAP_DATE, CAP_FLAG, CAP_TITLE, CAP_COUNT }    // the count: Midnight's date line on the 31st
+    private const PLAIN = 2;                     // the captions' size as laid out, for a count too wide for the floor (smallFont)
+    private var _plain as FontType? = null;
     private var _smalls as Array<FontType> = [Graphics.FONT_XTINY, Graphics.FONT_XTINY] as Array<FontType>;   // grown, then the floor
     private var _tracks as Array<Float> = [2.0, 2.0] as Array<Float>;     // their letter spacing, px
-    private var _rooms as Array<Number> = [0, 0, 0] as Array<Number>;     // each caption's room (Caption), px
-    private var _fitText as Array<String?> = [null, null, null] as Array<String?>;   // the text each was last fitted to
-    private var _fit as Array<Number> = [0, 0, 0] as Array<Number>;       // and the font it got: 0 grown, 1 the floor
+    private var _rooms as Array<Number> = [0, 0, 0, 0] as Array<Number>;     // each caption's room (Caption), px
+    private var _fitText as Array<String?> = [null, null, null, null] as Array<String?>;   // the text each was last fitted to
+    private var _fit as Array<Number> = [0, 0, 0, 0] as Array<Number>;       // and the font it got: 0 grown, 1 the floor
     private var _em as Float = 0.0;              // Roboto's em, when the digits are the vector font
     private var _laidOut as Boolean = false;
 
@@ -205,10 +214,34 @@ class ClackView extends WatchUi.WatchFace {
     // the leaves' halves and the lamp's pool
     private var _timing as Lib.Timing.Log;
 
+    // Midnight (NewYear): on the 30th, 31st and
+    // 1st, today's date, from the watch's clock or a fixed moment (a sample
+    // build, the tests); the new year on the leaves until the last minute it
+    // holds (-1 when it is not on them), and the last year rolled, kept so a
+    // restarted face does not roll it again; the date of the minute the
+    // leaves roll to, and the caption each leaf's latest lower half carries,
+    // so a changed date line flips its leaf (captionDue)
+    private const YEAR_KEY = "Year";
+    private var _fixed as Time.Moment? = null;
+    private var _year as Number = 0;
+    private var _month as Number = 0;
+    private var _monthDay as Number = 0;
+    private var _season as Boolean = false;
+    private var _eve as Boolean = false;
+    private var _yearLast as Number = -1;
+    private var _yearDigits as Array<String> = ["", "", "", ""] as Array<String>;
+    private var _yearDone as Number = 0;
+    private var _atMinute as Number = -1;
+    private var _atEve as Boolean = false;
+    private var _atYear as Number = 0;
+    private var _atText as String = "";
+    private var _caps as Array<String?> = [null, null, null, null] as Array<String?>;
+
     function initialize() {
         WatchFace.initialize();
         _timing = new Lib.Timing.Log("Clack");
         _burnIn = Lib.Aod.required();
+        _fixed = fixedMoment();
         reloadSettings();
     }
 
@@ -405,11 +438,13 @@ class ClackView extends WatchUi.WatchFace {
         var across = Lib.Size.chord(_w, _h, foot, RIM_PAD);
         if (_zoomed) {
             var leaf = (_leafW * LEAF_ROOM).toNumber();
-            _rooms = [leaf, leaf, across] as Array<Number>;
+            _rooms = [leaf, leaf, across, leaf] as Array<Number>;
         } else {
-            _rooms = [byRim((_cx[2] + _cx[3]) / 2, across / 2), byRim((_cx[0] + _cx[1]) / 2, across / 2), across] as Array<Number>;
+            _rooms = [byRim((_cx[2] + _cx[3]) / 2, across / 2), byRim((_cx[0] + _cx[1]) / 2, across / 2), across,
+                      (_w + across) / 2 - _cx[1]] as Array<Number>;
         }
-        _fitText = [null, null, null] as Array<String?>;
+        _fitText = [null, null, null, null] as Array<String?>;
+        _plain = null;
     }
 
     // The room for a line centred on x between the rim's two sides, `half`
@@ -438,16 +473,46 @@ class ClackView extends WatchUi.WatchFace {
             _dusk = night;
             _dirty = true;
         }
-        var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
-        var date = (info.day_of_week + " " + info.day).toUpper();
-        if (!date.equals(_dateText)) {
-            _dateText = date;
-            _dirty = true;                         // it is on a leaf that may not turn for ten minutes yet
-        }
+        dated();
         sample();
         lamp();
         if (_look == Lib.Look.DAILY && Lib.Look.today() != _day) {
             reloadSettings();                      // the next day's plastic and ink
+        }
+    }
+
+    // The date line: the date, or on the 31st the count to midnight. Only a
+    // 30th, 31st or 1st asks for the month and the year (NewYear.season)
+    private function dated() as Void {
+        var now = clockNow();
+        var info = Gregorian.info(now, Time.FORMAT_MEDIUM);
+        var date = (info.day_of_week + " " + info.day).toUpper();
+        var before = _season;
+        _season = false;
+        _eve = false;
+        if (info.day >= 30 || info.day == 1) {
+            var today = Gregorian.info(now, Time.FORMAT_SHORT);
+            _year = today.year;
+            _month = today.month as Number;
+            _monthDay = today.day;
+            _season = NewYear.season(_month, _monthDay);
+            _eve = NewYear.eve(_month, _monthDay);
+        }
+        _atMinute = -1;
+        if (!_season) {
+            _yearLast = -1;
+        } else if (!before) {
+            var done = Application.Storage.getValue(YEAR_KEY);
+            _yearDone = (done instanceof Number) ? done : 0;
+        }
+        if (_eve) {
+            date = NewYear.caption(nowMinute(), _year + 1);
+        }
+        if (!date.equals(_dateText)) {
+            _dateText = date;
+            if (!_season || !before) {
+                _dirty = true;                     // it is on a leaf that may not turn for ten minutes yet
+            }                                      // (in the new year's days its leaf turns to bring it: captionDue)
         }
     }
 
@@ -458,6 +523,50 @@ class ClackView extends WatchUi.WatchFace {
     private function format() as Boolean {
         _ask = _running;
         return (_running ? Lib.Device.last() : Lib.Device.settings()).is24Hour;
+    }
+
+    // The moment now: the watch's clock, or the fixed one of a sample build
+    // or a test
+    private function clockNow() as Time.Moment {
+        var f = _fixed;
+        return (f != null) ? f : Time.now();
+    }
+
+    // A moment at a local date and time (Gregorian.moment takes UTC)
+    private function local(year as Number, month as Number, day as Number, hour as Number, minute as Number,
+                           second as Number) as Time.Moment {
+        var utc = Gregorian.moment({:year => year, :month => month, :day => day, :hour => hour, :minute => minute, :second => second});
+        return utc.add(new Time.Duration(-System.getClockTime().timeZoneOffset));
+    }
+
+    (:live)
+    private function fixedMoment() as Time.Moment? {
+        return null;
+    }
+
+    // The ordinary samples' day, a Saturday the 31st: theirs whatever day
+    // they are captured on, the new year's among them
+    (:sample, :night)
+    private function fixedMoment() as Time.Moment? {
+        return local(2026, 10, 31, 21, 5, 0);
+    }
+
+    (:sample, :day)
+    private function fixedMoment() as Time.Moment? {
+        return local(2026, 10, 31, 14, 38, 0);
+    }
+
+    // Midnight's screenshots: 21:48 on 31 December (sample-eve.jungle), the
+    // date line counting down, and 00:00:30 on 1 January
+    // (sample-newyear.jungle), the leaves rolled from 23:57 to the new year
+    (:sample, :eve)
+    private function fixedMoment() as Time.Moment? {
+        return local(2026, 12, 31, 21, 48, 0);
+    }
+
+    (:sample, :newyear)
+    private function fixedMoment() as Time.Moment? {
+        return local(2027, 1, 1, 0, 0, 30);
     }
 
     (:live)
@@ -481,10 +590,24 @@ class ClackView extends WatchUi.WatchFace {
         roll();
     }
 
+    (:sample, :eve)
+    private function sample() as Void {
+        _dusk = true;
+        roll();
+    }
+
+    (:sample, :newyear)
+    private function sample() as Void {
+        _dusk = true;
+        roll();
+    }
+
     (:sample)
     private function roll() as Void {
+        _yearDone = 0;                            // the new year rolls on every load of the sample
+        _yearLast = -1;
         _dirty = true;
-        _shownMinute = sampleMinute() - 3;
+        _shownMinute = (sampleMinute() - 3 + Roll.MINUTES) % Roll.MINUTES;
         _leaves = Roll.digits(_shownMinute, _is24);
         _queue = [] as Array<Number>;
         _flips = [null, null, null, null] as Array<Roll.Flip?>;
@@ -519,11 +642,26 @@ class ClackView extends WatchUi.WatchFace {
         return 14 * 60 + 38;
     }
 
+    (:sample, :eve)
+    private function sampleMinute() as Number {
+        return 21 * 60 + 48;
+    }
+
+    (:sample, :newyear)
+    private function sampleMinute() as Number {
+        return 0;
+    }
+
     // The minute of the day now, and the seconds to the next one
     private function nowMinute() as Number {
         var fixed = sampleMinute();
         if (fixed >= 0) {
             return fixed;
+        }
+        var f = _fixed;
+        if (f != null) {
+            var info = Gregorian.info(f, Time.FORMAT_SHORT);
+            return info.hour * 60 + info.min;
         }
         var clock = System.getClockTime();
         return clock.hour * 60 + clock.min;
@@ -619,6 +757,80 @@ class ClackView extends WatchUi.WatchFace {
     function setStill() as Void {
         _still = true;
         _gradual = false;
+    }
+
+    // For the tests: the clock held at a local date and time (Midnight), the
+    // leaves showing it
+    (:debug)
+    function setMoment(year as Number, month as Number, day as Number, hour as Number, minute as Number, night as Boolean,
+                       is24 as Boolean) as Void {
+        setClock(year, month, day, hour, minute);
+        _is24 = is24;
+        _dusk = night;
+        lamp();
+        _shownMinute = hour * 60 + minute;
+        _leaves = Roll.digits(_shownMinute, is24);
+        _flips = [null, null, null, null] as Array<Roll.Flip?>;
+        _queue = [] as Array<Number>;
+        _armed = -1;
+        _dirty = true;
+        _yearLast = -1;
+    }
+
+    // For the tests: the clock moved on while the leaves stay as they are,
+    // as when the watch sleeps; the format and the lamp as the test set them
+    (:debug)
+    function setClock(year as Number, month as Number, day as Number, hour as Number, minute as Number) as Void {
+        _fixed = local(year, month, day, hour, minute, 0);
+        _minute = System.getClockTime().min;
+        dated();
+    }
+
+    // For the tests: the date line under the leaves, the caption on leaf i's
+    // lower flap, and the digits a step to `minute` rolls to (armed: the next
+    // minute's push, as frame makes it; else a wake's step, as schedule does)
+    (:debug)
+    function dateLine() as String {
+        return _dateText;
+    }
+
+    (:debug)
+    function captionOf(i as Number) as String? {
+        return leafCaption(i);
+    }
+
+    (:debug)
+    function targetOf(minute as Number, armed as Boolean) as Array<String> {
+        _shownMinute = minute;
+        return target(minute, armed);
+    }
+
+    // For the tests: the caption leaf i's latest lower half was made with;
+    // and in the new year's days, how much room the countdown has to spare at
+    // the size it is drawn, the least of its lines' (on the leaf, by the rim)
+    (:debug)
+    function printed(i as Number) as String? {
+        return _caps[i];
+    }
+
+    (:debug)
+    function countSpare(d as Dc) as Number {
+        var text = _zoomed ? NewYear.flap(_shownMinute, _year + 1) : _dateText;
+        var cut = text.find("\n");
+        var foot = (cut != null) ? text.substring(cut + 1, text.length()) as String : text;
+        var k = captionFit(d, foot, CAP_COUNT);
+        var width = widthIn(d, foot, k);
+        var least = _rooms[CAP_COUNT] - width;
+        var cx = (_zoomed ? _cx[2] : countX(d)).toFloat();
+        var y = _t[Layout.CAPTION_Y] + ((cut != null) ? lineStep(k) : 0.0) + d.getFontHeight(smallFont(k)) * 0.35;
+        var dy = y - _h / 2.0;
+        var rim = _w / 2.0 + Math.sqrt(_w * _w / 4.0 - dy * dy) - (cx + width / 2.0);
+        least = (rim < least) ? rim : least;
+        if (cut != null) {
+            var top = _leafW - widthIn(d, text.substring(0, cut) as String, k);
+            least = (top < least) ? top : least;
+        }
+        return least.toNumber();
     }
 
     // ------------------------------------------------------------ the roll
@@ -764,6 +976,10 @@ class ClackView extends WatchUi.WatchFace {
             _leaves = Roll.digits(m, _is24);
             _dirty = true;
         }
+        if (_season && _yearLast < 0 && _yearDone != _year && NewYear.due(_month, _monthDay, m, false)
+            && _proven && lit() && !busy() && _queue.size() == 0 && _hold == 0) {
+            _queue.add(m);                     // awake in the new year's first hour with nothing to roll (a start):
+        }                                      // a step to the year (target), once the face has lit
         enqueue(m);
         schedule(frames);
         if (!busy() && _queue.size() == 0 && _hold == 0) {
@@ -775,11 +991,39 @@ class ClackView extends WatchUi.WatchFace {
             }
             if (toBoundary() <= _creep) {
                 _shownMinute = next;
-                step(Roll.digits(next, _is24), _creep, false);
+                step(target(next, true), _creep, false);
                 _armed = -1;
             }
         }
         advance(frames);
+    }
+
+    // The digits the leaves roll to for a minute: the time, or from the new
+    // year's first minute (NewYear.due: midnight, or the first wake in the
+    // first hour of 1 January) the year, held through NewYear.last and then
+    // back to the time with the next minute's roll. `armed`: the next
+    // minute's push, landing on its boundary; else a step to a minute come.
+    private function target(minute as Number, armed as Boolean) as Array<String> {
+        if (_season) {
+            var m = ((minute % Roll.MINUTES) + Roll.MINUTES) % Roll.MINUTES;
+            if (_yearLast >= 0) {
+                if (m <= _yearLast) {
+                    return _yearDigits;
+                }
+                _yearLast = -1;
+            } else {
+                var year = _eve ? _year + 1 : _year;
+                if (_yearDone != year && NewYear.due(_month, _monthDay, m, armed)) {
+                    _yearDone = year;
+                    Application.Storage.setValue(YEAR_KEY, year);
+                    _yearDigits = NewYear.digits(year);
+                    _yearLast = armed ? m : NewYear.last(nowMinute(), toBoundary());
+                    log("the new year: " + year + " through minute " + _yearLast);
+                    return _yearDigits;
+                }
+            }
+        }
+        return Roll.digits(minute, _is24);
     }
 
     // The minutes the clock passed that the leaves have not shown or been
@@ -810,7 +1054,7 @@ class ClackView extends WatchUi.WatchFace {
             var minute = _queue[0];
             _queue = _queue.slice(1, null);
             _shownMinute = minute;
-            step(Roll.digits(minute, _is24), Roll.between(Roll.CATCHUP_LO, Roll.CATCHUP_HI), true);
+            step(target(minute, false), Roll.between(Roll.CATCHUP_LO, Roll.CATCHUP_HI), true);
             _hold = Roll.HOLD;
             note("step to " + minute + ", " + _queue.size() + " more queued");
         }
@@ -880,7 +1124,7 @@ class ClackView extends WatchUi.WatchFace {
     }
 
     private function flip(i as Number, to as String, creep as Float, delay as Number) as Void {
-        if (to.equals(_leaves[i])) {
+        if (to.equals(_leaves[i]) && !captionDue(i)) {
             return;
         }
         var current = _flips[i];
@@ -890,6 +1134,22 @@ class ClackView extends WatchUi.WatchFace {
         _flips[i] = new Roll.Flip(_leaves[i], to, Roll.profile(creep, Roll.table()), delay);
         _nextTop[i] = null;                     // built on the flip's first moving frame (advance), so a step
         _nextBot[i] = null;                     // of four leaves spreads its bitmaps over the frames
+    }
+
+    // On the 30th, 31st and 1st the zoomed view's minute leaves carry the
+    // date line (the countdown, the new date): a leaf whose caption would
+    // change flips to the same digit, so the line too changes only by a flap.
+    // Every other day the captions change as they always have.
+    private function captionDue(i as Number) as Boolean {
+        if (!_season || !_zoomed || i < 2) {
+            return false;
+        }
+        var want = leafCaption(i);
+        var have = _caps[i];
+        if (want == null || have == null) {
+            return want != have;
+        }
+        return !want.equals(have);
     }
 
     // The flips `frames` on; a flip that is over lands
@@ -1016,8 +1276,18 @@ class ClackView extends WatchUi.WatchFace {
         d.fillRectangle(r / 2, (top ? hh - slot : hh) - 1, w - r, 1);
         if (!top && _zoomed) {
             var text = leafCaption(i);
+            _caps[i] = text;
             if (text != null) {
-                spaced(d, text, (i == 2) ? CAP_DATE : CAP_FLAG, (w / 2).toFloat(), (_t[Layout.CAPTION_Y] - _hinge).toFloat(), pal[DATE]);
+                var cy = (_t[Layout.CAPTION_Y] - _hinge).toFloat();
+                var cut = text.find("\n");              // Midnight's count over its year
+                if (cut != null) {
+                    var year = text.substring(cut + 1, text.length()) as String;
+                    var k = captionFit(d, year, CAP_COUNT);     // both at one size, the wider's
+                    line(d, text.substring(0, cut) as String, k, (w / 2).toFloat(), cy, pal[DATE]);
+                    line(d, year, k, (w / 2).toFloat(), cy + lineStep(k), pal[DATE]);
+                } else {
+                    spaced(d, text, (i == 2) ? CAP_DATE : CAP_FLAG, (w / 2).toFloat(), cy, pal[DATE]);
+                }
             }
         }
         // the pivot pins, half in each half: a falling flap carries its
@@ -1033,13 +1303,51 @@ class ClackView extends WatchUi.WatchFace {
         if (_titled) {
             return null;                           // the look's name is over the leaves (drawAwake)
         }
+        if (_season && _date && i >= 2) {
+            return seasonCaption(i);
+        }
         if (i == 2 && _date) {
             return _dateText;
         }
-        if (i == 1 && !_is24) {
+        if (i == 1 && !_is24 && _yearLast < 0) {     // no AM or PM under the new year
             return Roll.flag(_shownMinute, false);
         }
         return null;
+    }
+
+    // The minute tens leaf's caption on the 30th, 31st and 1st, by the date
+    // of the minute it rolls to (the leaves fall a moment before it comes):
+    // on the 31st the count to midnight over the year ("2H12" "TO 2027"),
+    // the leaf flipping to its own digit each minute to bring the next
+    // (captionDue); else the date
+    private function seasonCaption(i as Number) as String? {
+        if (i != 2) {
+            return null;
+        }
+        dateOfShown();
+        return _atEve ? NewYear.flap(_shownMinute, _atYear + 1) : _atText;
+    }
+
+    // The date at the minute the leaves show or roll to: today's, or the
+    // day's either side when that minute is across midnight from now
+    private function dateOfShown() as Void {
+        var m = ((_shownMinute % Roll.MINUTES) + Roll.MINUTES) % Roll.MINUTES;
+        if (m == _atMinute) {
+            return;
+        }
+        _atMinute = m;
+        var delta = m - nowMinute();
+        if (delta < -720) {
+            delta += Roll.MINUTES;
+        } else if (delta >= 720) {
+            delta -= Roll.MINUTES;
+        }
+        var at = clockNow().add(new Time.Duration(delta * 60));
+        var short = Gregorian.info(at, Time.FORMAT_SHORT);
+        _atEve = NewYear.eve(short.month as Number, short.day);
+        _atYear = short.year;
+        var medium = Gregorian.info(at, Time.FORMAT_MEDIUM);
+        _atText = (medium.day_of_week + " " + medium.day).toUpper();
     }
 
     // A digit with its ink centred on (cx, hingeY): the bitmap fonts' cells
@@ -1065,9 +1373,13 @@ class ClackView extends WatchUi.WatchFace {
     // Small spaced capitals centred on (cx, y): caption `which` (Caption),
     // in the font that fits its room
     private function spaced(d as Dc, text as String, which as Number, cx as Float, y as Float, color as Number) as Void {
-        var k = captionFit(d, text, which);
-        var font = _smalls[k];
-        var track = _tracks[k];
+        line(d, text, captionFit(d, text, which), cx, y, color);
+    }
+
+    // The same in the captions' font k (smallFont)
+    private function line(d as Dc, text as String, k as Number, cx as Float, y as Float, color as Number) as Void {
+        var font = smallFont(k);
+        var track = trackOf(k);
         var chars = text.toCharArray();
         var width = d.getTextWidthInPixels(text, font) + track * ((chars.size() > 1) ? chars.size() - 1 : 0);
         var x = cx - width / 2;
@@ -1089,15 +1401,55 @@ class ClackView extends WatchUi.WatchFace {
         }
         var k = 0;
         if (_smalls[1] != _smalls[0]) {
-            var gaps = text.length() - 1;
-            var width = d.getTextWidthInPixels(text, _smalls[0]) + _tracks[0] * ((gaps > 0) ? gaps : 0);
-            if (width > _rooms[which]) {
+            if (widthIn(d, text, 0) > _rooms[which]) {
                 k = 1;
             }
+        }
+        if (which == CAP_COUNT && widthIn(d, text, k) > _rooms[which]) {
+            k = PLAIN;                             // the countdown is wider than a date: the size as laid out
         }
         _fitText[which] = text;
         _fit[which] = k;
         return k;
+    }
+
+    // `text` spaced, in the captions' font k: its width
+    private function widthIn(d as Dc, text as String, k as Number) as Float {
+        var gaps = text.length() - 1;
+        return d.getTextWidthInPixels(text, smallFont(k)) + trackOf(k) * ((gaps > 0) ? gaps : 0);
+    }
+
+    // The captions' font k: the grown, its floor, or the size as laid out
+    // (PLAIN), made only when the countdown needs it
+    private function smallFont(k as Number) as FontType {
+        if (k < PLAIN) {
+            return _smalls[k];
+        }
+        var font = _plain;
+        if (font == null) {
+            font = Lib.Fmt.standbyFont("RobotoCondensedRegular", _h, _t[Layout.SMALL] * EM_HEIGHT / _h, Graphics.FONT_XTINY);
+            _plain = font;
+        }
+        return font;
+    }
+
+    // Its letter spacing, and the step to a second line of it
+    private function trackOf(k as Number) as Float {
+        return (k < PLAIN) ? _tracks[k] : _t[Layout.SMALL] * TRACK;
+    }
+
+    private function lineStep(k as Number) as Float {
+        return trackOf(k) / TRACK * LINE;
+    }
+
+    // The original view's countdown ("34 MIN TO 2027") is twice as wide as
+    // the date it replaces: its centre, under the minute pair or as far left
+    // of it as clears the rim
+    private function countX(d as Dc) as Float {
+        var cx = (_cx[2] + _cx[3]) / 2.0;
+        var half = widthIn(d, _dateText, captionFit(d, _dateText, CAP_COUNT)) / 2;
+        var edge = (_w + _rooms[CAP_TITLE]) / 2.0;
+        return (cx + half > edge) ? edge - half : cx;
     }
 
     // ------------------------------------------------------------ drawing
@@ -1299,9 +1651,13 @@ class ClackView extends WatchUi.WatchFace {
             // the captions under the leaves, before any fill tool is set
             var y = _t[Layout.CAPTION_Y].toFloat();
             if (_date) {
-                spaced(dc, _dateText, CAP_DATE, ((_cx[2] + _cx[3]) / 2).toFloat(), y, pal[DATE]);
+                if (_eve) {
+                    spaced(dc, _dateText, CAP_COUNT, countX(dc), y, pal[DATE]);
+                } else {
+                    spaced(dc, _dateText, CAP_DATE, ((_cx[2] + _cx[3]) / 2).toFloat(), y, pal[DATE]);
+                }
             }
-            if (!_is24) {
+            if (!_is24 && _yearLast < 0) {
                 spaced(dc, Roll.flag(_shownMinute, false), CAP_FLAG, ((_cx[0] + _cx[1]) / 2).toFloat(), y, pal[DATE]);
             }
         }
