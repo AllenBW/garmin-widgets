@@ -1,0 +1,68 @@
+1-key
+    A countdown to the next season
+    over a tree and a land that change a little every day
+    the days of the season, today the dot
+    the sun, where it stands now
+    the tree as it is that day
+    days to the next season
+    the day's light, or a day to mark
+    Turning as it comes, on the shortest day of the year
+2-yours
+    Yours to set
+    the land and the time's color, on the watch or in the phone app
+    3 lands
+    6 time colors
+    6 looks
+    Follows where you are, as it comes
+    Green hills, the time in sunlight
+    Kapok by the river, the time in ice
+    Blue ridges, the time in blossom
+    Green hills, the time in white
+    Kapok by the river, the time in leaf
+4-looks
+    Hold the face for another look
+    your own and five more
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new time color each day
+    Your colors
+    Your colors
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light
+    A new time color each day
+    the land stays as you set it
+5-day
+    One tree, every day of its year
+    the season, the sun and the light are those of where you are
+    3 April, in blossom
+    25 June, just after sunset
+    15 July, by moonlight
+    28 October, gold
+    1 February, snow
+    Always-on, dim
+6-small
+    And the rest
+    The land follows where you are, or choose one of the three
+    South of the equator the seasons are the other way round
+    Seasons by the solstices, by the first of the month, or as your country has it
+    A few days a year: a petal storm, gold leaves on the wind, first snow, fireflies
+    A dim always-on that shifts each minute
+    It asks for your location, and has no permission to go online
+hero
+    Turning
+    3 lands
+    6 time colors
+    6 looks
+    blossom
+    A countdown to the next season
+    A tree and a land that change a little every day
+strip
+    1-key 5-day 2-yours 4-looks 6-small
+settings
+    Look; Scene; Seasons begin; Time color; Motion on special days
+pictures
+    532def955b0c213a
