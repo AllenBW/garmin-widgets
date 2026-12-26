@@ -102,7 +102,7 @@ anyone to read. A lot of hours go into each of these. If they've made you
 smile, a Pro is the way to support me making them. Thank you to everyone
 who has. Want a face to do something it doesn't? Write
 to the address on this page and, if it can be done, I'll make it, for you
-and everyone who has it. Every face, side by side: https://allenbw.github.io/garmin/garmin
+and everyone who has it. Every face, side by side: https://allenbw.github.io/garmin/
 
 **Field** (Watch face). Hi, I'm Allen. See what's coming at https://allenbw.github.io/garmin/soon or try one at random: https://allenbw.github.io/garmin/random
 
