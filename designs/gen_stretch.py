@@ -42,6 +42,35 @@ F_FRONT, F_CLOSEUP, F_SIDED, F_WALL, F_PNF, F_WALL_BACK, F_CHAIR = 1, 2, 4, 8, 1
 # Routine flags
 RF_PRE, RF_SLOW, RF_PNF = 1, 2, 4
 
+# A move that goes round (arm circles, a shoulder roll, hip circles) cannot
+# be drawn from two poses: the way back would retrace the way out. It is
+# stored as LOOP_KEYS poses an equal part of the round apart, the first the
+# start (pose A) and the middle one the stretch (pose B), and the figure
+# goes from each to the next and from the last back to the first. A key is
+# the fourteen angles and where the shoulders sit from the top of the spine
+# (the girdle: forward and up, in body heights, stored in 1/GIRDLE_UNIT):
+# a shoulder roll is the shoulders going round, not the arms or the back.
+LOOP_KEYS = 8
+LOOP = 2.0            # StretchFigure.LOOP: a blend from here on is a place on the round
+GIRDLE_UNIT = 500.0
+# Loop flags: the round turns the other way for the second half of the
+# reps; a dot goes round the hips to show the half of a round the view
+# cannot (hips seen from the front only go from side to side)
+LF_TURN, LF_ORBIT = 1, 2
+# That dot's ring, in body heights as StretchFigure has it: how far it goes to
+# either side of the feet's middle, how far below the hips its middle is, and
+# how much lower it passes in front than behind. Low enough that the way back
+# shows in the gap between the legs, under the trunk's round end (0.042 below
+# the hips): at 0.075 it went back unseen behind the hips
+ORBIT_X, ORBIT_DOWN, ORBIT_Y = 0.20, 0.15, 0.045
+
+
+def orbit(u):
+    """The dot at place u of the round: across from the feet's middle, down
+    from the hips, and whether it passes in front."""
+    w = 2 * math.pi * u
+    return -math.cos(w) * ORBIT_X, ORBIT_DOWN + math.sin(w) * ORBIT_Y, math.sin(w) >= -0.01
+
 
 def pt(o, ang, l):
     a = math.radians(ang)
@@ -62,8 +91,9 @@ def ik(o, tgt, l1, l2, bend):
 class Pose:
     """n = near (the side being stretched; the figure's left), f = far."""
 
-    def __init__(self, front=False, **k):
+    def __init__(self, front=False, girdle=(0.0, 0.0), **k):
         self.front = front
+        self.girdle = girdle
         d = dict(torso=90, head=0, nua=-92, nfa=-88, fua=-88, ffa=-92,
                  nth=-90, nsh=-90, fth=-90, fsh=-90, nfoot=None, ffoot=None, bend=0, yaw=0)
         if front:
@@ -72,7 +102,7 @@ class Pose:
         self.a = d
 
     def __getattr__(self, k):
-        if k in ("a", "front"):
+        if k in ("a", "front", "girdle"):
             raise AttributeError(k)
         return self.a[k]
 
@@ -84,7 +114,7 @@ class Pose:
         return [a[s] for s in SLOTS]
 
     def joints(self):
-        return joints(self.angles(), self.front)
+        return joints(self.angles(), self.front, self.girdle)
 
     def reach(self, side, limb, target, bend):
         """Put a hand or ankle on a point (figure units, hip at 0,0)."""
@@ -112,7 +142,7 @@ class Pose:
         return self
 
 
-def joints(ang, front):
+def joints(ang, front, girdle=(0.0, 0.0)):
     torso, head, nua, nfa, fua, ffa, nth, nsh, fth, fsh, nfoot, ffoot, bend, yaw = ang
     hip = (0.0, 0.0)
     lower, upper = torso + bend, torso - bend
@@ -127,6 +157,7 @@ def joints(ang, front):
     for side, s in (("n", 1), ("f", -1)):
         ua, fa, th, shin, foot = limbs[side]
         so = pt(sh, upper - 90, s * w)
+        so = (so[0] + girdle[0], so[1] + girdle[1])
         ho = pt(hip, lower - 90, s * hw)
         el = pt(so, ua, L_UA)
         kn = pt(ho, th, L_TH)
@@ -154,13 +185,13 @@ def chair(j):
             ((hx - SEAT_BACK, seat), (hx - SEAT_BACK, seat + CHAIR_BACK_H))]
 
 
-def placed(st, ang):
+def placed(st, ang, girdle=(0.0, 0.0)):
     """Joints standing on the ground with the anchor's x held at pose A's."""
     front = bool(st["flags"] & F_FRONT)
-    j = grounded(joints(ang, front))
+    j = grounded(joints(ang, front, girdle))
     a = st.get("anchor", "hip")
     if a != "hip":
-        ja = grounded(joints(quant(st["a"].angles())[1], front))
+        ja = grounded(joints(quant(st.get("of", st)["a"].angles())[1], front))
         dx = ja[a][0] - j[a][0]
         j = {k: (x + dx, y) for k, (x, y) in j.items()}
     return j
@@ -191,17 +222,53 @@ def quant(ang):
     return q, [v * 2 for v in q]
 
 
+def quant_girdle(g):
+    """Where the shoulders sit, to the stored bytes and back."""
+    q = [int(round(v * GIRDLE_UNIT)) + 128 for v in g]
+    return q, tuple((v - 128) / GIRDLE_UNIT for v in q)
+
+
+def loop_keys(st):
+    """A round's keys as the watch has them: [(angles, girdle)], or None."""
+    if not st.get("loop"):
+        return None
+    return [(quant(p.angles())[1], quant_girdle(p.girdle)[1]) for p in st["loop"]]
+
+
+def pose_at(st, t):
+    """StretchFigure.angles: the angles and the girdle at blend t. A round is
+    walked key to key, each angle the shorter way: t from 0 to 1 is its
+    first half (the start to the stretch), LOOP + u the place u of the
+    whole round."""
+    keys = loop_keys(st)
+    if keys is None:
+        return lerp_angles(quant(st["a"].angles())[1], quant(st["b"].angles())[1], t), (0.0, 0.0)
+    x = (t - LOOP if t >= LOOP else t / 2) * len(keys)
+    k = int(x)
+    f = x - k
+    (a, ga), (b, gb) = keys[k % len(keys)], keys[(k + 1) % len(keys)]
+    return lerp_angles(a, b, f), tuple(p + (q - p) * f for p, q in zip(ga, gb))
+
+
+def figure_at(st, t):
+    """The joints at blend t, placed as the watch places them."""
+    ang, girdle = pose_at(st, t)
+    return placed(st, ang, girdle)
+
+
 def frame(st):
     """lift (cut below the hips for close-ups) and the box the whole move
     fills, sampled through the blend: a limb that swings wider than either
-    end (an arm raised in front) stays inside it."""
-    qa, qb = quant(st["a"].angles())[1], quant(st["b"].angles())[1]
-    ja = placed(st, qa)
+    end (an arm raised in front) stays inside it. A round is sampled all
+    the way round."""
+    st = st.get("of", st)
+    ja = placed(st, quant(st["a"].angles())[1])
     lift = 0.0
     if st["flags"] & F_CLOSEUP:
         lift = ja["hip"][1] - 0.05
     pts = []
-    for j in (placed(st, lerp_angles(qa, qb, k / 20)) for k in range(21)):
+    ts = [LOOP + k / 48 for k in range(48)] if st.get("loop") else [k / 20 for k in range(21)]
+    for j in (figure_at(st, t) for t in ts):
         pts += [(x, y - lift) for x, y in j.values() if y - lift > -0.01]
         hx, hy = j["head"]
         pts += [(hx - R_HEAD, hy - lift), (hx + R_HEAD, hy - lift + R_HEAD)]
@@ -224,6 +291,7 @@ def wall_back(st):
 
 
 def anchor_x(st):
+    st = st.get("of", st)
     a = st.get("anchor", "hip")
     if a == "hip":
         return 0.0
@@ -319,6 +387,7 @@ def main():
     src = os.path.join(root, "apps", "stretch", "source")
 
     poses, meta, names, cues = [], [], [], []
+    loop_of, loops = [], []
     forms = [""]   # what LEFT and RIGHT mean: index 0 for a stretch with no sides
     for sid in order:
         st = cat[sid]
@@ -328,6 +397,18 @@ def main():
         if word not in forms:
             forms.append(word)
         poses += quant(st["a"].angles())[0] + quant(st["b"].angles())[0]
+        keys = st.get("loop")
+        if keys:
+            if st["kind"] != KIND_REPS or len(keys) != LOOP_KEYS:
+                raise SystemExit(f"{sid}: a round is a moving stretch of {LOOP_KEYS} poses")
+            if keys[0] is not st["a"] or keys[LOOP_KEYS // 2] is not st["b"]:
+                raise SystemExit(sid + ": a round starts at pose A and has pose B half way")
+            loop_of += [index[sid], (LF_TURN if st.get("turn") else 0) | (LF_ORBIT if st.get("orbit") else 0)]
+            for p in keys:
+                loops += quant(p.angles())[0] + [byte(v, 0, 255, sid + " girdle")
+                                                 for v in quant_girdle(p.girdle)[0]]
+        elif any(st[w].girdle != (0.0, 0.0) for w in "ab"):
+            raise SystemExit(sid + ": only a round's poses move the shoulders (girdle=)")
         if wall_back(st):
             st["flags"] |= F_WALL_BACK
         lift, x0, x1, top = frame(st)
@@ -394,6 +475,17 @@ module StretchData {{
 {wrap([str(x) for x in meta], "        ")}
     ]b;
 
+    // The moves that go round: per move its stretch and its flags (1 the
+    // round turns the other way for the second half of the reps, 2 a dot
+    // goes round the hips), then in LOOPS its {LOOP_KEYS} poses, an equal part of
+    // the round apart, the first pose A and the middle one pose B: the
+    // fourteen angles as in POSES, then where the shoulders sit from the
+    // top of the spine, forward and up (+ 128, in 1/{int(GIRDLE_UNIT)} of a body height).
+    const LOOP_OF = [{", ".join(str(x) for x in loop_of)}]b;
+    const LOOPS = [
+{wrap([str(x) for x in loops], "        ")}
+    ]b;
+
     const SIDE_PRE = [{", ".join(mc_string(f.split("%")[0]) for f in forms)}] as Array<String>;
     const SIDE_POST = [{", ".join(mc_string(f.split("%")[-1] if "%" in f else "") for f in forms)}] as Array<String>;
 
@@ -441,7 +533,7 @@ module StretchRoutines {{
     os.makedirs(src, exist_ok=True)
     open(os.path.join(src, "StretchData.mc"), "w").write(data)
     open(os.path.join(src, "StretchRoutines.mc"), "w").write(routines)
-    print(f"{n} stretches ({len(poses) + len(meta)} bytes of poses and framing), "
+    print(f"{n} stretches ({len(poses) + len(meta) + len(loop_of) + len(loops)} bytes of poses and framing), "
           f"{len(C.ROUTINES)} routines")
     for r, s in zip(C.ROUTINES, rsecs):
         print(f"  {r['name']}: {s} s")

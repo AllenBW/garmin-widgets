@@ -6,8 +6,9 @@ import Toybox.Math;
 // blended between the start (t = 0) and the stretch (t = 1) and drawn as
 // thick round-ended lines, the far limbs dimmer, the muscle being
 // stretched in the accent, a dark eye for where the face points. The spine
-// is two halves so the back can round and arch. The model matches
-// designs/gen_stretch.py.
+// is two halves so the back can round and arch. A move that goes round
+// (arm circles, a shoulder roll, hip circles) is a ring of poses instead,
+// walked from each to the next. The model matches designs/gen_stretch.py.
 module StretchFigure {
 
     // Body heights
@@ -31,6 +32,24 @@ module StretchFigure {
 
     const SLOTS = 14;
     const META = 14;         // bytes a stretch in StretchData.META
+
+    // A move that goes round (StretchData.LOOP_OF, LOOPS): KEYS poses of
+    // KEY bytes, the angles and where the shoulders sit. A blend from 0 to
+    // 1 is the first half of the round, the start to the stretch, as for
+    // any stretch; LOOP + u is the place u (0 to 1) of the whole round.
+    const LOOP = 2.0;
+    const KEYS = 8;
+    const KEY = 16;
+    const GIRDLE_UNIT = 500.0;
+    const LF_TURN = 1;       // the round turns the other way for the second half of the reps
+    const LF_ORBIT = 2;      // a dot goes round the hips
+    // That dot's ring: how far it goes to either side of the feet's middle,
+    // how far below the hips its middle is, and how much lower it passes in
+    // front than behind. Low enough that the way back shows in the gap
+    // between the legs, under the trunk's round end (designs/gen_stretch.py)
+    const ORBIT_X = 0.20;
+    const ORBIT_DOWN = 0.15;
+    const ORBIT_Y = 0.045;
 
     // Flags in StretchData.META
     const F_FRONT = 1;
@@ -60,8 +79,66 @@ module StretchFigure {
     // The joint an anchor byte names (designs/gen_stretch.py ANCHORS)
     const ANCHORS = [J_HIP, J_N + AN, J_F + AN, J_N + HA, J_F + HA, J_N + KN, J_F + KN, J_N + TO, J_F + TO] as Array<Number>;
 
+    // Which of the moves that go round stretch i is, or -1
+    function loop(i as Number) as Number {
+        var of = StretchData.LOOP_OF;
+        for (var k = 0; k < of.size(); k += 2) {
+            if (of[k] == i) {
+                return k / 2;
+            }
+        }
+        return -1;
+    }
+
+    function loopFlags(n as Number) as Number {
+        return n < 0 ? 0 : StretchData.LOOP_OF[2 * n + 1];
+    }
+
+    // Where on its round blend t puts a move that goes round, 0 to 1
+    function place(t as Float) as Float {
+        var u = t >= LOOP ? t - LOOP : t / 2;
+        return u < 0.0 ? 0.0 : (u > 1.0 ? 1.0 : u);
+    }
+
+    // The dot at place u of the round: across from the feet's middle and down
+    // from the hips. It is in front of the figure for the first half
+    function orbit(u as Float) as Array<Float> {
+        var w = 2.0 * Math.PI * u;
+        return [-(Math.cos(w) * ORBIT_X).toFloat(), (ORBIT_DOWN + Math.sin(w) * ORBIT_Y).toFloat()] as Array<Float>;
+    }
+
+    // Round n at place u: from one key to the next, the shorter way, the
+    // fourteen angles and then where the shoulders sit (forward, up)
+    function around(n as Number, u as Float) as Array<Float> {
+        var p = StretchData.LOOPS;
+        var x = u * KEYS;
+        var k = x.toNumber();
+        var f = x - k;
+        var a = (n * KEYS + k % KEYS) * KEY;
+        var b = (n * KEYS + (k + 1) % KEYS) * KEY;
+        var out = new Array<Float>[KEY];
+        for (var s = 0; s < SLOTS; s++) {
+            var from = p[a + s] * 2;
+            var d = p[b + s] * 2 - from;
+            if (d > 180) {
+                d -= 360;
+            } else if (d < -180) {
+                d += 360;
+            }
+            out[s] = from + d * f;
+        }
+        for (var s = SLOTS; s < KEY; s++) {
+            out[s] = (p[a + s] - 128 + (p[b + s] - p[a + s]) * f) / GIRDLE_UNIT;
+        }
+        return out;
+    }
+
     // The angles at blend t, in degrees, the shorter way round
     function angles(i as Number, t as Float) as Array<Float> {
+        var n = loop(i);
+        if (n >= 0) {
+            return around(n, place(t));
+        }
         var p = StretchData.POSES;
         var base = i * 2 * SLOTS;
         var out = new Array<Float>[SLOTS];
@@ -120,12 +197,15 @@ module StretchFigure {
         var spy = Math.sin(upper - Math.PI / 2).toFloat();
         var hpx = Math.cos(lower - Math.PI / 2).toFloat();
         var hpy = Math.sin(lower - Math.PI / 2).toFloat();
+        // a round's pose says where the shoulders sit from the top of the spine
+        var gx = ang.size() > SLOTS ? ang[SLOTS] : 0.0;
+        var gy = ang.size() > SLOTS ? ang[SLOTS + 1] : 0.0;
         for (var s = 0; s < 2; s++) {
             var j = s == 0 ? J_N : J_F;
             var sign = s == 0 ? 1.0 : -1.0;
             var w = front ? SH_W * sign : 0.0;
             var hw = front ? HIP_W * sign : 0.0;
-            set(pts, j + SO, sx + w * spx, sy + w * spy);
+            set(pts, j + SO, sx + w * spx + gx, sy + w * spy + gy);
             set(pts, j + HO, hw * hpx, hw * hpy);
             limb(pts, j + SO, j + EL, ang[2 + 2 * s], L_UA);
             limb(pts, j + EL, j + HA, ang[3 + 2 * s], L_FA);
@@ -209,10 +289,29 @@ module StretchFigure {
             // a thin guide, told from the far limbs by shape as well as shade
             pen = pen * 6 / 10;
         }
+        var dim = far;
         if (front) {
             far = near;
         }
         var acc = ghost ? near : accent as Number;
+        // hips going round, seen from the front, only go from side to side: a
+        // dot goes round just under them (clear of the hands on the hips),
+        // dimmer and behind the figure on the half that passes behind
+        var round = !ghost && (loopFlags(loop(i)) & LF_ORBIT) != 0;
+        var ox = 0;
+        var oy = 0;
+        var ahead = false;
+        if (round) {
+            var u = place(t);
+            var at = orbit(u);
+            ox = (xy[2 * (J_N + AN)] + xy[2 * (J_F + AN)]) / 2 + (at[0] * dir).toNumber();
+            oy = xy[2 * J_HIP + 1] + (at[1] * s).toNumber();
+            ahead = Math.sin(2.0 * Math.PI * u) >= -0.01;   // in front at both ends of the half, the start too
+            if (!ahead) {
+                dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(ox, oy, pen * 6 / 10 < 3 ? 3 : pen * 6 / 10);
+            }
+        }
         dc.setColor(far, Graphics.COLOR_TRANSPARENT);
         if ((flags & F_WALL) != 0 && !ghost) {
             // the wall stands just past the hands at full stretch, ahead or behind
@@ -245,6 +344,10 @@ module StretchFigure {
             dc.fillCircle(xy[2 * J_NOSE], xy[2 * J_NOSE + 1], (R_HEAD * R_NOSE * s).toNumber() + 1);
         }
         limbs(dc, xy, J_N, 2, tgt, near, acc, pen);
+        if (round && ahead) {
+            dc.setColor(acc, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(ox, oy, pen * 7 / 10 < 4 ? 4 : pen * 7 / 10);
+        }
         if (lift > 0.0) {
             dc.clearClip();
         }

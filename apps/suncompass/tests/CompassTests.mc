@@ -153,3 +153,151 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
     logger.debug("memory: " + stats.usedMemory + " of " + stats.totalMemory + " bytes used");
     return true;
 }
+
+// The readout in the middle of the rose gives way to the Sun: at a summer
+// noon the Sun stood on "sets 20:39 at 302°" with the hourly dots through the
+// words (listed for the owner on 2026-12-08). Whatever way the wearer faces,
+// the Sun's disc and the two lines never touch; with the Sun low, the lines
+// rest where they always were.
+(:test)
+function testReadoutClearOfSun(logger as Logger) as Boolean {
+    // the arithmetic: a block from 90 to 130, 40 either side of 100
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 100, 200, 10, 0, 5, 20), 0, "a Sun below the block: stay");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 200, 110, 10, 0, 5, 20), 0, "a Sun beside it: stay");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 100, 140, 10, 0, 5, 20), 0, "a Sun just touching: stay");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 100, 125, 10, 0, 5, 20), -15, "a Sun on its foot: up, just clear");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 100, 95, 10, 0, 5, 20), 15, "a Sun on its head: down, just clear");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 100, 110, 10, 0, 5, 20), 30, "in the middle: the shorter way, down on a tie");
+    // the way it went last is kept until the other is clearly shorter
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 100, 108, 10, -1, 5, 20), -32, "up before, 4 px worse: still up");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 100, 106, 10, -1, 5, 20), 26, "8 px worse: over to down");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 100, 112, 10, 1, 5, 20), 32, "down before, 4 px worse: still down");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 100, 114, 10, 1, 5, 20), -26, "8 px worse: over to up");
+    // past its right edge: it never goes for a Sun there, and once gone comes back only when the Sun is well clear
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 155, 100, 10, 0, 5, 20), 0, "5 px past its side, at rest: stay");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 155, 100, 10, 1, 5, 20), 20, "5 px past its side, moved: hold");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 45, 100, 10, 1, 5, 20), 20, "the same on the left");
+    Test.assertEqualMessage(CompassReadout.shift(90, 130, 100, 40, 170, 100, 10, 1, 5, 20), 0, "20 px past: back to rest");
+
+    var settings = System.getDeviceSettings();
+    var w = settings.screenWidth;
+    var h = settings.screenHeight;
+    var screen = (Graphics.createBufferedBitmap({:width => w, :height => h}).get() as Graphics.BufferedBitmap).getDc();
+    var view = new CompassView();
+    view.onLayout(screen);
+    var cx = w / 2;
+    var cy = h / 2;
+    var ring = (w * 0.32).toNumber();
+    var disc = (w * 0.035).toNumber();
+    var rest = cy - (h * 0.035).toNumber();
+
+    // an October afternoon, the Sun low in the south-west: nothing moves
+    view.see(CompassModel.statusAt(39.1, -77.6, 1793471880));
+    view.setHeading(0.0);
+    view.onUpdate(screen);
+    Test.assertEqualMessage(view.readout()[3], rest, "a low Sun leaves the readout where it was");
+
+    // the solstice's noon at 39 N (74 degrees up), an hour either side, and
+    // the tropic, where the Sun is straight overhead: every way a wrist turns
+    var skies = [CompassModel.statusAt(39.1, -77.6, 1782061800),
+                 CompassModel.statusAt(39.1, -77.6, 1782061800 - 4500),
+                 CompassModel.statusAt(39.1, -77.6, 1782061800 + 4500),
+                 CompassModel.statusAt(23.44, -77.6, 1782061800)] as Array<SunSky>;
+    var moved = 0;
+    var furthest = 0;
+    for (var k = 0; k < skies.size(); k++) {
+        var sky = skies[k];
+        Test.assertMessage(sky.up && sky.alt > 55.0, "a high Sun: " + sky.alt);
+        view.see(sky);
+        for (var deg = 0; deg < 720; deg += 7) {
+            view.setHeading(Math.toRadians(deg % 360).toFloat());
+            view.onUpdate(screen);
+            var b = view.readout();
+            // the view smooths its heading: ask it where it drew the Sun
+            var sun = view.sunAt(sky, w, h);
+            var apart = sun[0] + disc <= cx - b[2] || sun[0] - disc >= cx + b[2]
+                || sun[1] + disc <= b[0] || sun[1] - disc >= b[1];
+            Test.assertMessage(apart, "the Sun on the readout, sky " + k + " facing " + deg + ": Sun " + sun + ", block " + b);
+            var d = (b[3] - rest).abs();
+            if (d > 0) { moved += 1; }
+            if (d > furthest) { furthest = d; }
+            // and the block stays inside the horizon ring
+            Test.assertMessage(b[0] > cy - ring && b[1] < cy + ring, "the readout left the ring: " + b);
+        }
+    }
+    logger.debug("moved in " + moved + " frames, " + furthest + " px at most on a " + h + " px screen");
+    Test.assertMessage(moved > 50, "the high Sun does reach the readout: " + moved);
+    Test.assertMessage(furthest < (h * 0.2).toNumber(), "and it never moves far: " + furthest);
+    return true;
+}
+
+// Beside the Sun the two lines hold still: with the Sun between 22 and 39
+// degrees up, off to the left or right of the words, a wrist that swings a few
+// degrees took it in and out of the block's side, and the words' width changes
+// with the heading ("246° SW", "250° W"), so they jumped 26 px and back at
+// every swing (the review, 2026-12-28). After the first swing a line moves by
+// no more than the Sun itself does
+(:test)
+function testReadoutHoldsBesideTheSun(logger as Logger) as Boolean {
+    var settings = System.getDeviceSettings();
+    var w = settings.screenWidth;
+    var h = settings.screenHeight;
+    var screen = (Graphics.createBufferedBitmap({:width => w, :height => h}).get() as Graphics.BufferedBitmap).getDc();
+    var cx = w / 2;
+    var cy = h / 2;
+    var ring = (w * 0.32).toNumber();
+    var disc = (w * 0.035).toNumber();
+    var rest = cy - (h * 0.035).toNumber();
+    // Saturday 31 October 2026 at 39.1 N 77.6 W, from its noon down the afternoon
+    var skies = [] as Array<SunSky>;
+    var heights = "";
+    for (var at = 1793464680; at < 1793464680 + 4 * 3600; at += 900) {
+        var sky = CompassModel.statusAt(39.1, -77.6, at);
+        if (sky.up && sky.alt >= 22.0 && sky.alt <= 39.0) {
+            skies.add(sky);
+            heights += sky.alt.format("%.0f") + " ";
+        }
+    }
+    Test.assertMessage(skies.size() >= 6, "Suns between 22 and 39 degrees: " + heights);
+    var view = new CompassView();
+    view.onLayout(screen);
+    var jumps = 0;
+    var worst = 0;
+    var said = "";
+    var moved = 0;
+    var swings = 0;
+    for (var k = 0; k < skies.size(); k++) {
+        var sky = skies[k];
+        for (var facing = 0; facing < 360; facing += 3) {
+            var wasY = 0;
+            var wasSun = 0;
+            swings += 1;
+            for (var n = 0; n < 6; n++) {
+                var deg = CompassModel.norm360((facing + (n % 2 == 0 ? -2 : 2)).toFloat());
+                view.place(screen, sky, w, h, deg, deg);
+                var b = view.readout();
+                var sun = view.project(sky.alt, sky.az, deg, cx, cy, ring);
+                Test.assertMessage(sun[0] + disc <= cx - b[2] || sun[0] - disc >= cx + b[2]
+                    || sun[1] + disc <= b[0] || sun[1] - disc >= b[1], "the Sun on the readout, " + sky.alt + " up, facing " + deg);
+                if (b[3] != rest) { moved += 1; }
+                if (n >= 2) {
+                    var jump = (b[3] - wasY).abs();
+                    if (jump > (sun[1] - wasSun).abs() + 2) {
+                        jumps += 1;
+                        if (jump > worst) {
+                            worst = jump;
+                            said = sky.alt.format("%.0f") + " degrees up, facing " + facing + ": " + wasY + " to " + b[3];
+                        }
+                    }
+                }
+                wasY = b[3];
+                wasSun = sun[1];
+            }
+        }
+    }
+    logger.debug("Suns " + heights + "degrees up; " + swings + " swings, the words off their rest in " + moved + " frames, "
+        + jumps + " jumps, the worst " + worst + " px (" + said + ")");
+    Test.assertMessage(moved > 20, "the Sun does reach the words' sides: " + moved);
+    Test.assertEqualMessage(jumps, 0, "the words jump beside the Sun: " + worst + " px, " + said);
+    return true;
+}

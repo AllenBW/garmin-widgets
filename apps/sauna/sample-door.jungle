@@ -1,0 +1,3 @@
+# The sample build opening on the demo's second break, over and time to go in again, with
+# no watch temperature where the watch has no thermometer (see sample.jungle)
+base.excludeAnnotations = live;glanceview;shotlive;shotbreak;shotrounds;shotrecovery;shothistory;shotstart

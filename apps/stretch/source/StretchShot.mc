@@ -4,9 +4,10 @@ import Toybox.Lang;
 // beside it, through CIQ_SHOT_JUNGLE): open straight on a screen, without
 // the glance. start() gives [routine, contract-relax (0 or 1), the phase
 // to stop at, how many of that phase to pass first, milliseconds into
-// it], or null for the opening card. A phase of -1 opens the tutorial on
-// the page given fourth. The live build never starts anything
-// by itself.
+// it], or null for the opening card. A sixth number holds that frame
+// still, for a capture of one moment of a move. A phase of -1 opens the
+// tutorial on the page given fourth. The live build never starts
+// anything by itself.
 (:live)
 module StretchShot {
     function start() as Array<Number>? {

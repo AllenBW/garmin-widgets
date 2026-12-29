@@ -6,6 +6,39 @@ import Toybox.Time;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
+// Where the two lines in the middle go so that the Sun never stands on them
+module CompassReadout {
+
+    // How far down the readout moves (up when negative) to keep clear of the
+    // Sun: nothing when the Sun's disc, `r` pixels round (sx, sy), misses the
+    // block that reaches from `top` to `bottom` and `half` either side of
+    // `cx`; otherwise just far enough to clear it, the shorter way. `side` is
+    // the way it went last (-1 up, 1 down, 0 neither): it is kept until the
+    // other is shorter by more than `stay` pixels, and once the readout has
+    // moved the Sun must be `aside` pixels past its left or right edge
+    // before it goes back: a few degrees of a turning wrist take the Sun in
+    // and out of that edge, and the edge itself moves with the heading's
+    // words, so without the two margins the readout jumps to and fro
+    function shift(top as Number, bottom as Number, cx as Number, half as Number,
+                   sx as Number, sy as Number, r as Number, side as Number, stay as Number, aside as Number) as Number {
+        if (side != 0) {
+            half += aside;
+        }
+        if (sx + r <= cx - half || sx - r >= cx + half || sy + r <= top || sy - r >= bottom) {
+            return 0;
+        }
+        var up = sy - r - bottom;   // negative: the block's foot just above the Sun
+        var down = sy + r - top;    // positive: its head just below
+        if (side < 0) {
+            return (-up <= down + stay) ? up : down;
+        }
+        if (side > 0) {
+            return (down <= -up + stay) ? down : up;
+        }
+        return (down <= -up) ? down : up;
+    }
+}
+
 // The full app: a compass rose that turns so the direction you face is at
 // the top, and inside it the sky seen from above: the horizon is the ring,
 // straight up is the centre, and the sun's hourly positions run across it
@@ -34,6 +67,14 @@ class CompassView extends WatchUi.View {
     private var _lineFont as FontType = Graphics.FONT_XTINY;
     private var _letterFont as FontType = Graphics.FONT_SMALL;
     private var _labelFont as FontType = Graphics.FONT_XTINY;
+    private var _side as Number = 0;         // which way the readout last moved off the Sun: -1 up, 1 down
+    // the readout's block this frame, set by place(): its two lines' middles,
+    // its top and bottom and its half width
+    private var _headY as Number = 0;
+    private var _lineY as Number = 0;
+    private var _top as Number = 0;
+    private var _bottom as Number = 0;
+    private var _half as Number = 0;
 
     function initialize() {
         View.initialize();
@@ -128,6 +169,24 @@ class CompassView extends WatchUi.View {
         return true;
     }
 
+    // A sky to draw in place of the one overhead, kept for a minute (the tests)
+    function see(sky as SunSky) as Void {
+        _sky = sky;
+        _now = Time.now().value();
+    }
+
+    // The readout's block as last drawn: its top, its bottom, its half width
+    // and the middle of its first line (the tests)
+    function readout() as [Number, Number, Number, Number] {
+        return [_top, _bottom, _half, _headY];
+    }
+
+    // Where the Sun's disc is drawn for a sky, at the heading now held (the tests)
+    function sunAt(s as SunSky, w as Number, h as Number) as [Number, Number] {
+        var heading = _heading;
+        return project(s.up ? s.alt : 0.0, s.az, heading != null ? heading : 0.0, w / 2, h / 2, (w * 0.32).toNumber());
+    }
+
     // The sky the store screenshot shows (sample.jungle); nothing in a normal build
     (:live)
     private function sample() as Void {
@@ -139,9 +198,17 @@ class CompassView extends WatchUi.View {
     }
 
     // Saturday 31 October 2026, 14:38 EDT, at 39.1 N 77.6 W, facing north
-    (:sample)
+    (:sample, :shotday)
     private function sample() as Void {
         _sky = CompassModel.statusAt(39.1, -77.6, 1793471880);
+    }
+
+    // The same place at the summer solstice's noon, Sunday 21 June 2026,
+    // 13:10 EDT: the Sun 74 degrees up, so in the middle of the rose, where
+    // the heading and the next sun event are written (sample-noon.jungle)
+    (:sample, :shotnoon)
+    private function sample() as Void {
+        _sky = CompassModel.statusAt(39.1, -77.6, 1782061800);
     }
 
     (:sample)
@@ -166,6 +233,7 @@ class CompassView extends WatchUi.View {
         dc.clear();
 
         drawRose(dc, w, h, turn);
+        place(dc, s, w, h, heading, turn);
         drawSky(dc, s, w, h, turn);
         drawCentre(dc, s, w, h, heading);
         drawIndex(dc, w, h);
@@ -233,9 +301,14 @@ class CompassView extends WatchUi.View {
                 continue;
             }
             var away = (dist < ring * 0.6) ? labelGap : -labelGap;
+            var lx = p[0] + (dx / dist * away).toNumber();
+            var ly = p[1] + (dy / dist * away).toNumber();
+            // nor where the readout is written: half a label would be left
+            if ((lx - cx).abs() < _half + labelGap && ly > _top - labelGap && ly < _bottom + labelGap) {
+                continue;
+            }
             dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(p[0] + (dx / dist * away).toNumber(), p[1] + (dy / dist * away).toNumber(),
-                        _labelFont, CompassText.hourLabel(hour), center);
+            dc.drawText(lx, ly, _labelFont, CompassText.hourLabel(hour), center);
         }
 
         var mark = (w * 0.024).toNumber();
@@ -265,21 +338,65 @@ class CompassView extends WatchUi.View {
         }
     }
 
-    // The heading, and the next sun event under it
-    private function drawCentre(dc as Dc, s as SunSky, w as Number, h as Number, heading as Float?) as Void {
+    // The words in the middle: the heading, or that there is no compass
+    private function headText(heading as Float?) as String {
+        return heading != null ? CompassText.degrees(heading) + " " + CompassModel.cardinal(heading) : "no compass";
+    }
+
+    // Where the readout goes this frame. It rests on the middle of the rose,
+    // which is where the Sun stands when it is high: at a summer noon, and
+    // for hours of every day in the tropics. So when the Sun's disc would
+    // touch the two lines they move up or down, just clear of it
+    // (CompassReadout.shift). The Sun is the reading; the words give way.
+    // Called each frame by onUpdate (and by the tests).
+    function place(dc as Dc, s as SunSky, w as Number, h as Number, heading as Float?, turn as Float) as Void {
         var cx = w / 2;
         var cy = h / 2;
-        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        if (heading != null) {
-            dc.setColor(WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, cy - (h * 0.035).toNumber(), _headingFont,
-                        CompassText.degrees(heading) + " " + CompassModel.cardinal(heading), center);
-        } else {
-            dc.setColor(GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, cy - (h * 0.035).toNumber(), _lineFont, "no compass", center);
+        var headFont = heading != null ? _headingFont : _lineFont;
+        var headH = dc.getFontHeight(headFont);
+        var lineH = dc.getFontHeight(_lineFont);
+        var headW = dc.getTextWidthInPixels(headText(heading), headFont);
+        var lineW = dc.getTextWidthInPixels(CompassText.nextLine(s), _lineFont);
+        _headY = cy - (h * 0.035).toNumber();
+        _lineY = cy + (h * 0.055).toNumber();
+        _top = _headY - headH * 2 / 5;
+        _bottom = _lineY + lineH * 2 / 5;
+        _half = (headW > lineW ? headW : lineW) / 2 + (w * 0.015).toNumber();
+        var move = 0;
+        if (s.located && s.up) {
+            var ring = (w * 0.32).toNumber();
+            var sun = project(s.alt, s.az, turn, cx, cy, ring);
+            var r = (w * 0.035).toNumber() + (w * 0.012).toNumber();
+            move = CompassReadout.shift(_top, _bottom, cx, _half, sun[0], sun[1], r, _side,
+                                        (h * 0.03).toNumber(), (w * 0.06).toNumber());
         }
+        _side = move < 0 ? -1 : (move > 0 ? 1 : 0);
+        _headY += move;
+        _lineY += move;
+        _top += move;
+        _bottom += move;
+    }
+
+    // The heading, and the next sun event under it, each on a black patch
+    // its own size so that no dot of the path and no hairline runs through
+    // the letters
+    private function drawCentre(dc as Dc, s as SunSky, w as Number, h as Number, heading as Float?) as Void {
+        var cx = w / 2;
+        var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var headFont = heading != null ? _headingFont : _lineFont;
+        var head = headText(heading);
+        var line = CompassText.nextLine(s);
+        var pad = (w * 0.012).toNumber();
+        var headW = dc.getTextWidthInPixels(head, headFont) / 2 + pad;
+        var lineW = dc.getTextWidthInPixels(line, _lineFont) / 2 + pad;
+        var mid = (_headY + _lineY) / 2;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.fillRectangle(cx - headW, _top, headW * 2, mid - _top);
+        dc.fillRectangle(cx - lineW, mid, lineW * 2, _bottom - mid);
+        dc.setColor(heading != null ? WHITE : GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, _headY, headFont, head, center);
         dc.setColor(AMBER, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, cy + (h * 0.055).toNumber(), _lineFont, CompassText.nextLine(s), center);
+        dc.drawText(cx, _lineY, _lineFont, line, center);
     }
 
     // The fixed mark at the top of the screen: the direction you face

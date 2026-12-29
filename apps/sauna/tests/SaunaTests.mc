@@ -1,6 +1,7 @@
 import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Test;
 import Toybox.Time;
@@ -290,6 +291,171 @@ function testTrackerDoorEachWay(logger as Logger) as Boolean {
     return true;
 }
 
+// A watch with no thermometer (the vívoactive 6): nothing is noticed, whatever
+// the two settings say, and the coach names the button that marks the door at
+// every moment it used to wait for the thermometer
+(:test)
+function testNoThermometer(logger as Logger) as Boolean {
+    var t = new SaunaTracker();
+    t.thermometer = false;
+    t.plan.roundTarget = 120;
+    t.plan.roundMax = 180;
+    t.plan.breakTarget = 60;
+    t.plan.rounds = 2;
+    t.plan.heatCap = 0;
+    Test.assertMessage(t.autoIn && t.autoOut, "both settings on, as the watch starts");
+    for (var s = 0; s < 200; s++) {
+        Test.assertEqualMessage(t.tick(null, null), EVENT_NONE, "quiet without readings");
+    }
+    Test.assertEqualMessage(t.coach(), "Press IN when you go in", "arrival: the button, not a walk it cannot feel");
+    Test.assertEqualMessage(t.mark(), EVENT_ENTER, "the button goes in");
+    for (var s = 0; s < 119; s++) {
+        t.tick(120, null);
+    }
+    Test.assertEqualMessage(t.coach(), "Target 2 min", "the round's target, as everywhere");
+    Test.assertEqualMessage(t.tick(120, null), EVENT_ROUND_TARGET, "the plan still speaks");
+    Test.assertEqualMessage(t.coach(), "Cool down · press OUT", "told which button ends the round");
+    for (var s = 0; s < 60; s++) {
+        t.tick(120, null);
+    }
+    Test.assertEqualMessage(t.coach(), "Over 3 min · come out, press OUT", "and again past the longest round");
+    Test.assertEqualMessage(t.phase, PHASE_SAUNA, "and nothing ended the round for him");
+    Test.assertEqualMessage(t.mark(), EVENT_LEAVE, "the button goes out");
+    var ready = false;
+    for (var s = 0; s < 200 && !ready; s++) {
+        ready = t.tick(100, null) == EVENT_BREAK_TARGET;
+    }
+    Test.assertMessage(ready, "ready after the break");
+    Test.assertEqualMessage(t.coach(), "Round 2 · press IN", "told which button starts the next round");
+    for (var s = 0; s < 600; s++) {
+        Test.assertEqualMessage(t.tick(100, null), EVENT_NONE, "and it waits for the button, for as long as it takes");
+    }
+    Test.assertEqualMessage(t.phase, PHASE_BREAK, "still the break");
+    Test.assertEqualMessage(t.mark(), EVENT_ENTER, "the button goes in again");
+
+    // readings that would count as the door on another watch count for nothing here
+    var blind = new SaunaTracker();
+    blind.thermometer = false;
+    var seen = new SaunaTracker();
+    var temp = 30.0;
+    var blindEvents = 0;
+    var seenEnter = false;
+    for (var s = 0; s < 400; s++) {
+        temp += 0.05;
+        if (blind.tick(100, temp) != EVENT_NONE) { blindEvents += 1; }
+        if (seen.tick(100, temp) == EVENT_ENTER) { seenEnter = true; }
+    }
+    Test.assertMessage(seenEnter, "the same warming is going in on a watch with a thermometer");
+    Test.assertEqualMessage(blindEvents, 0, "and nothing on one without");
+    Test.assertEqualMessage(blind.phase, PHASE_ARRIVAL, "still arriving");
+
+    // a free visit
+    var free = new SaunaTracker();
+    free.thermometer = false;
+    free.guided = false;
+    free.tick(90, null);
+    free.mark();
+    free.tick(120, null);
+    Test.assertEqualMessage(free.coach(), "Press OUT when you leave", "free heat line");
+    free.mark();
+    for (var s = 0; s < 100; s++) {
+        free.tick(100, null);
+    }
+    Test.assertEqualMessage(free.coach(), "Press IN when you go in", "free break line");
+
+    // the menu's line, and what this watch itself is taken for
+    Test.assertEqualMessage(SaunaDoor.summaryFor(false), "No thermometer", "the menu says why");
+    Test.assertMessage(SaunaDoor.summaryFor(true).find("No thermometer") == null, "and not on a watch that has one");
+    var view = new SaunaView();
+    view.start(KIND_SAUNA, true, false);
+    var vt = view.tracker() as SaunaTracker;
+    Test.assertEqualMessage(vt.thermometer, SaunaDoor.thermometer(), "a visit takes the watch's own answer");
+    var keeps = (Toybox has :SensorHistory) && (SensorHistory has :getTemperatureHistory);
+    Test.assertEqualMessage(SaunaDoor.thermometer(), keeps, "which is whether it keeps a temperature history");
+    logger.debug("thermometer on this watch: " + keeps);
+    view.discard();
+    return true;
+}
+
+// With no thermometer, every line that sends the wearer out names the button.
+// The default guided sauna reaches its 45 minutes of heat in its last round,
+// at or before that round's target, so there the cap's line is the only one:
+// it said "come out" alone, and "press OUT" never came (the review, 2026-12-28)
+(:test)
+function testNoThermometerEveryWarning(logger as Logger) as Boolean {
+    var lates = [0, 40, 400] as Array<Number>;   // seconds past each target before the button
+    for (var k = 0; k < lates.size(); k++) {
+        var t = new SaunaTracker();
+        t.thermometer = false;
+        t.plan = new SaunaPlan(KIND_SAUNA);
+        t.coachHrHigh = false;
+        Test.assertMessage(t.plan.rounds == 3 && t.plan.roundTarget == 900 && t.plan.heatCap == 2700, "the default sauna");
+        var capped = 0;
+        t.mark();
+        for (var r = 1; r <= 3; r++) {
+            for (var s = 0; s < t.plan.roundTarget + lates[k]; s++) {
+                t.tick(110, null);
+                var due = t.phaseSeconds() >= t.plan.roundTarget || t.saunaSeconds() >= t.plan.heatCap;
+                if (due && s % 20 == 0) {
+                    Test.assertMessage(t.coach().find("press OUT") != null, "round " + r + ", " + lates[k] + " s late, at " + t.phaseSeconds() + ": " + t.coach());
+                }
+                if (t.saunaSeconds() >= t.plan.heatCap) {
+                    capped++;
+                }
+            }
+            Test.assertMessage(t.coach().find("press OUT") != null, "as round " + r + " ends: " + t.coach());
+            Test.assertEqualMessage(t.mark(), EVENT_LEAVE, "out");
+            if (r < 3) {
+                for (var s = 0; s < 95; s++) {
+                    t.tick(100, null);
+                }
+                Test.assertEqualMessage(t.mark(), EVENT_ENTER, "in again");
+            }
+        }
+        Test.assertMessage(capped > 0, "the last round met the cap: " + capped);
+    }
+
+    var t = new SaunaTracker();
+    t.thermometer = false;
+    t.plan.heatCap = 45 * 60;
+    t.plan.roundTarget = 0;
+    t.plan.roundMax = 0;
+    t.hrCeiling = 150;
+    t.mark();
+    t.tick(110, null);
+    Test.assertEqualMessage(t.coach(), "Press OUT when you leave", "no target: the button, not \"In the heat\"");
+    for (var s = 0; s < 60; s++) {
+        t.tick(155, null);
+    }
+    Test.assertEqualMessage(t.coach(), "HR 155 · come out, press OUT", "the heart's warning");
+
+    // a watch with a thermometer keeps its words
+    var seen = new SaunaTracker();
+    seen.plan.roundTarget = 0;
+    seen.plan.roundMax = 0;
+    seen.mark();
+    seen.tick(110, 40.0);
+    Test.assertEqualMessage(seen.coach(), "In the heat", "with a thermometer, as before");
+
+    // the longest of them, at the most the settings allow, whole on this screen
+    var settings = System.getDeviceSettings();
+    var screen = (Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight}).get() as Graphics.BufferedBitmap).getDc();
+    var view = new SaunaView();
+    view.onLayout(screen);
+    var longest = ["180 min heat · come out, press OUT", "Over 90 min · come out, press OUT", "HR 220 · come out, press OUT",
+                   "Press OUT when you leave", "Press IN when you go in", "Round 12 · press IN"] as Array<String>;
+    for (var i = 0; i < longest.size(); i++) {
+        Test.assertMessage(view.coachFits(screen, longest[i]), "cut on this screen: " + longest[i]);
+    }
+
+    // the door menu: before a visit the lower button is EXIT, and it is a visit's choice that starts round one
+    var before = SaunaDoor.marking(false);
+    var during = SaunaDoor.marking(true);
+    Test.assertMessage(view.backCue().equals("EXIT") && before[1][1].find("IN") == null, "no button called IN before a visit: " + before[1][1]);
+    Test.assertMessage(during[1][1].find("press IN") != null && during[2][1].find("press OUT") != null, "both words during one");
+    return true;
+}
+
 // The last door taken back: a false going out reopens the round, a false
 // going in returns to the break; once only, and never the visit's first
 (:test)
@@ -338,10 +504,12 @@ function testDoorSettings(logger as Logger) as Boolean {
     SaunaDoor.set("AutoIn", true);
     SaunaDoor.set("AutoOut", true);
     SaunaDoor.set("DoorSensitivity", 10);
-    Test.assertEqualMessage(SaunaDoor.summary(), "In and out · Normal", "the defaults");
+    // the words are a watch with a thermometer's; one without says so instead (testNoThermometer)
+    Test.assertEqualMessage(SaunaDoor.summaryFor(true), "In and out · Normal", "the defaults");
+    Test.assertEqualMessage(SaunaDoor.summary(), SaunaDoor.summaryFor(SaunaDoor.thermometer()), "the menu's line is this watch's");
     SaunaDoor.set("AutoIn", false);
     SaunaDoor.set("DoorSensitivity", 22);
-    Test.assertEqualMessage(SaunaDoor.summary(), "Out only · Very relaxed", "going in off, very relaxed");
+    Test.assertEqualMessage(SaunaDoor.summaryFor(true), "Out only · Very relaxed", "going in off, very relaxed");
     SaunaDoor.set("DoorSensitivity", 12);
     Test.assertEqualMessage(SaunaDoor.level(), 1, "an odd value reads as the nearest step");
     var view = new SaunaView();
@@ -351,7 +519,7 @@ function testDoorSettings(logger as Logger) as Boolean {
     SaunaDoor.set("AutoOut", false);
     view.reloadSettings();
     Test.assertMessage(!t.autoIn && !t.autoOut, "and a change mid-visit");
-    Test.assertEqualMessage(SaunaDoor.summary(), "Off · you mark it", "both off");
+    Test.assertEqualMessage(SaunaDoor.summaryFor(true), "Off · you mark it", "both off");
     view.discard();
     SaunaDoor.set("AutoIn", true);
     SaunaDoor.set("AutoOut", true);
@@ -864,7 +1032,7 @@ function testGlanceAndAppDraw(logger as Logger) as Boolean {
     f.autoOut = false;
     view.onUpdate(screen);
     Test.assertMessage(f.phase == PHASE_SAUNA, "in from the start, free too");
-    Test.assertEqualMessage(f.coach(), "Out when you like", "free coaching");
+    Test.assertEqualMessage(f.coach(), f.thermometer ? "Out when you like" : "Press OUT when you leave", "free coaching");
     view.setGuided(true);
     Test.assertMessage(view.guided() && f.coach().equals("Target 15 min"), "guided from here: " + f.coach());
     // touches do nothing during a visit: a drop of sweat is not a button

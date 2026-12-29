@@ -59,6 +59,7 @@ class SaunaView extends WatchUi.View {
     private var _startUnix as Number = 0;
     private var _hr as Number? = null;          // the latest readings, recording or not
     private var _temp as Float? = null;
+    private var _sampleBlind as Boolean = false;   // the sample build's picture of a watch with no thermometer
     private var _breath as Number? = null;
     private var _stress as Number? = null;
     private var _sinceHistory as Number = HISTORY_FALLBACK_EVERY;
@@ -251,6 +252,7 @@ class SaunaView extends WatchUi.View {
     function applySettings(t as SaunaTracker) as Void {
         t.autoIn = SaunaSettings.autoIn();
         t.autoOut = SaunaSettings.autoOut();
+        t.thermometer = SaunaDoor.thermometer();
         t.sensitivity = SaunaSettings.sensitivity();
         t.hotTemp = SaunaSettings.hotTemp();
         t.plan = SaunaSettings.plan(t.plan.kind);
@@ -454,6 +456,21 @@ class SaunaView extends WatchUi.View {
         return SCREEN_LIVE;
     }
 
+    // The demo's second break, over: time to go in for round three, as this
+    // watch can know it. On one with no thermometer (the vívoactive 6) the
+    // demo's made-up watch temperature is taken away, so the screen is what
+    // its wearer has (sample-door.jungle)
+    (:sample, :shotdoor)
+    private function sampleScreen(t as SaunaTracker) as Number {
+        t.now += t.breakGoal();
+        if (!(Toybox has :SensorHistory) || !(SensorHistory has :getTemperatureHistory)) {
+            t.temp = null;
+            _temp = null;
+            _sampleBlind = true;
+        }
+        return SCREEN_LIVE;
+    }
+
     (:sample, :shotrounds)
     private function sampleScreen(t as SaunaTracker) as Number {
         return SCREEN_ROUNDS;
@@ -490,7 +507,7 @@ class SaunaView extends WatchUi.View {
         }
         if (_demo) {
             _hr = 94 + (t.now % 5);
-            _temp = 44.6;
+            _temp = _sampleBlind ? null : 44.6;
             _breath = 14;
             _stress = 48;
         } else {
@@ -785,6 +802,11 @@ class SaunaView extends WatchUi.View {
             dc.setColor(i == _screen ? WHITE : DIM, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(x + i * gap, y, i == _screen ? 5 : 3);
         }
+    }
+
+    // Whether the coach's line shows these words whole (the tests)
+    function coachFits(dc as Dc, text as String) as Boolean {
+        return fit(dc, text, _lineFont, (dc.getWidth() * 0.9).toNumber()).equals(text);
     }
 
     // A line that must fit: trimmed with an ellipsis rather than running off the round edge

@@ -3,7 +3,7 @@
 # ghost behind the stretch, the stretched muscle in the accent:
 #   python3 -I designs/preview_stretch.py out.png [stretch_id ...]
 # or, with --frames, a filmstrip a stretch: the move at nine points of its
-# blend in the watch's arithmetic, to look for a body moving as no body can
+# blend (of its whole round, for a move that goes round) in the watch's arithmetic, to look for a body moving as no body can
 # (a range-of-motion check walks the same frames by number):
 #   python3 -I designs/preview_stretch.py --frames out.png [stretch_id ...]
 # Pillow lives in a scratchpad venv (see the watch-face-review skill).
@@ -22,11 +22,9 @@ LIMBS = [("ho", "kn", "th"), ("kn", "an", "sh"), ("an", "to", "foot"), ("so", "e
 
 def figure(d, st, t, near, far, accent, cx, ground, bw, bh, mirror=False):
     """StretchFigure.draw, in Python."""
-    qa = G.quant(st["a"].angles())[1]
-    qb = G.quant(st["b"].angles())[1]
     front = bool(st["flags"] & G.F_FRONT)
-    ang = G.lerp_angles(qa, qb, t)
-    j = G.placed(st, ang)
+    ang, girdle = G.pose_at(st, t)
+    j = G.placed(st, ang, girdle)
     lift, x0, x1, top = G.frame(st)
     s = min(bw / (x1 - x0), bh / top)
     mid = (x0 + x1) / 2
@@ -60,6 +58,15 @@ def figure(d, st, t, near, far, accent, cx, ground, bw, bh, mirror=False):
             hit = side + name in tg
             seg(side + a, side + b, accent if hit else col, pen * (0.8 if name == "foot" else 1) * (1.25 if hit else 1))
 
+    # hips going round: the dot, behind the figure on the half that passes behind
+    orbit = st.get("orbit") and not ghost
+    if orbit:
+        across, down, ahead = G.orbit(t - G.LOOP if t >= G.LOOP else t / 2)
+        ox = (xy["nan"][0] + xy["fan"][0]) / 2 + across * dirn
+        oy = xy["hip"][1] + down * s
+        if not ahead:
+            r = max(3 * SS, pen * 0.6)
+            d.ellipse([ox - r, oy - r, ox + r, oy + r], fill=FAR)
     limbs("f", far)
     if front:
         seg("nso", "fso", near, pen)
@@ -76,6 +83,9 @@ def figure(d, st, t, near, far, accent, cx, ground, bw, bh, mirror=False):
         rn = r * G.R_NOSE
         d.ellipse([nx - rn, ny - rn, nx + rn, ny + rn], fill=near)
     limbs("n", near)
+    if orbit and ahead:
+        r = max(4 * SS, pen * 0.7)
+        d.ellipse([ox - r, oy - r, ox + r, oy + r], fill=accent)
     return lift > 0, pen
 
 
@@ -119,7 +129,8 @@ def strip(st, cell=240):
     f = ImageFont.truetype(FONT, 20 * SS)
     d.text((8 * SS, 4 * SS), st["id"], font=f, fill=WHITE)
     for k in range(STEPS):
-        t = k / (STEPS - 1)
+        # a move that goes round is shown all the way round, back to its start
+        t = G.LOOP + k / (STEPS - 1) if st.get("loop") else k / (STEPS - 1)
         args = (k * W + W // 2, ground, int(0.84 * W), int(0.74 * W))
         if k:
             figure(d, st, 0.0, GHOST, GHOST, None, *args)
@@ -127,7 +138,8 @@ def strip(st, cell=240):
         if not st["top"] and not closeup:
             d.line([(k * W + 0.05 * W, ground + 2 * SS), (k * W + 0.95 * W, ground + 2 * SS)], fill=GHOST, width=2 * SS)
         small = ImageFont.truetype(FONT.replace("Bold", "Regular"), 16 * SS)
-        d.text((k * W + W // 2, 4 * SS), f"t={t:.2f}", font=small, fill=GRAY, anchor="ma")
+        d.text((k * W + W // 2, 4 * SS), f"round {t - G.LOOP:.2f}" if st.get("loop") else f"t={t:.2f}",
+               font=small, fill=GRAY, anchor="ma")
         if k:
             d.line([(k * W, 30 * SS), (k * W, im.height)], fill=(40, 40, 40), width=SS)
     return im.resize((im.width // SS, im.height // SS), Image.LANCZOS)

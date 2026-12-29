@@ -118,6 +118,9 @@ class SaunaTracker {
     var guided as Boolean = true;      // false: a free session, in and out as you like, no targets
     var autoIn as Boolean = true;      // the thermometer notices going in
     var autoOut as Boolean = true;     // and going out, each its own setting
+    var thermometer as Boolean = true; // false on a watch that has none (the vívoactive 6):
+                                       // nothing is noticed there, whatever the two say, and
+                                       // the coach says which button marks the door
     var sensitivity as Float = 1.0;    // scales the plan's door rates and how long a change
                                        // must hold: under 1 is more eager
     var hotTemp as Float = 50.0;       // 0 turns the heat guard off
@@ -230,7 +233,7 @@ class SaunaTracker {
         // arm moved, a ladle of water, a towel) is not a round
         var event = EVENT_NONE;
         var door = false;
-        if ((autoIn || autoOut) && now - _lastChange >= MIN_PHASE && now - _lastManual >= MANUAL_HOLD) {
+        if (thermometer && (autoIn || autoOut) && now - _lastChange >= MIN_PHASE && now - _lastManual >= MANUAL_HOLD) {
             door = phase != PHASE_SAUNA ? (autoIn && warming()) : (autoOut && cooling());
         }
         _doorFor = door ? _doorFor + 1 : 0;
@@ -600,6 +603,13 @@ class SaunaTracker {
         return roundCount() < plan.rounds && (plan.heatCap == 0 || saunaSeconds() < plan.heatCap);
     }
 
+    // The end of a line that sends you out. With no thermometer nothing
+    // notices the walk out, and a wearer already outside who forgot the
+    // button is told each minute what the watch still needs
+    private function comeOut() as String {
+        return thermometer ? "come out" : "come out, press OUT";
+    }
+
     // The coaching line for the live screen
     function coach() as String {
         if (hot) {
@@ -607,7 +617,7 @@ class SaunaTracker {
         }
         var h = hr;
         if (hrHigh() && h != null) {
-            return "HR " + h + " · come out";
+            return "HR " + h + " · " + comeOut();
         }
         var na = _notRecoveredAt;
         if (na != null && now - na < RECOVERY_SHOWN) {
@@ -628,6 +638,9 @@ class SaunaTracker {
             if (ps < 90 && guided) {
                 return "Drink, shower, then go in";
             }
+            if (!thermometer) {
+                return "Press IN when you go in";
+            }
             return autoIn ? "Walk in when ready" : "LAP when you go in";
         }
         // from when the door was noticed, not the dated-back start, so none is skipped
@@ -637,24 +650,27 @@ class SaunaTracker {
         }
         if (!guided) {
             if (phase == PHASE_SAUNA) {
-                return "Out when you like";
+                return thermometer ? "Out when you like" : "Press OUT when you leave";
             }
-            return since < DRINK_SHOWN ? "Drink some water" : "In again when ready";
+            if (since < DRINK_SHOWN) {
+                return "Drink some water";
+            }
+            return thermometer ? "In again when ready" : "Press IN when you go in";
         }
         if (phase == PHASE_SAUNA) {
             if (plan.heatCap > 0 && saunaSeconds() >= plan.heatCap) {
-                return (plan.heatCap / 60) + " min of heat · come out";
+                return (plan.heatCap / 60) + (thermometer ? " min of heat · " : " min heat · ") + comeOut();
             }
             if (plan.roundMax > 0 && ps >= plan.roundMax) {
-                return "Over " + (plan.roundMax / 60) + " min · come out";
+                return "Over " + (plan.roundMax / 60) + " min · " + comeOut();
             }
             if (plan.roundTarget > 0 && ps >= plan.roundTarget) {
-                return "Time to cool down";
+                return thermometer ? "Time to cool down" : "Cool down · press OUT";
             }
             if (plan.roundTarget > 0) {
                 return "Target " + (plan.roundTarget / 60) + " min";
             }
-            return "In the heat";
+            return thermometer ? "In the heat" : "Press OUT when you leave";
         }
         if (since < DRINK_SHOWN) {
             return "Drink some water";
@@ -667,7 +683,8 @@ class SaunaTracker {
             return morePlanned() ? "Cool down, then round " + (roundCount() + 1) : "Cool down, then done";
         }
         if (morePlanned()) {
-            return "Ready for round " + (roundCount() + 1);
+            // with no thermometer nothing notices the walk back in: say which button does
+            return thermometer ? "Ready for round " + (roundCount() + 1) : "Round " + (roundCount() + 1) + " · press IN";
         }
         return "Done · START to save";
     }

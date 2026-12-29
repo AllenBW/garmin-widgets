@@ -524,6 +524,32 @@ class StretchSession {
         return 0.0;
     }
 
+    // Where the figure is drawn: the blend, or for a move that goes round
+    // (StretchFigure.LOOP) its place on the round, so that it comes back
+    // the other way than it went: once round a rep, and once round, slowly,
+    // while a setup shows it. Hip circles turn the other way for the second
+    // half of their reps, as their cue says.
+    function figureAt() as Float {
+        var n = StretchFigure.loop(stretch());
+        if (n < 0) {
+            return blend();
+        }
+        var p = phase();
+        if (p == PH_REPS) {
+            var tempo = StretchData.META[stretch() * StretchFigure.META + 5] * 100;
+            var u = (_in % tempo).toFloat() / tempo;
+            if ((StretchFigure.loopFlags(n) & StretchFigure.LF_TURN) != 0 && rep() > repCount() / 2) {
+                u = 1.0 - u;
+            }
+            return StretchFigure.LOOP + u;
+        }
+        if (p == PH_SETUP && demoing()) {
+            var m = _in % DEMO;
+            return StretchFigure.LOOP + (m < 5100 ? smooth(m / 5100.0) : 0.0);
+        }
+        return blend();
+    }
+
     // A setup shows the stretch until its last seconds, then the start pose
     function demoing() as Boolean {
         return phase() == PH_SETUP && remaining() > READY;

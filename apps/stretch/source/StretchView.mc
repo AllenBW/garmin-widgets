@@ -40,6 +40,7 @@ class StretchView extends WatchUi.View {
     private var _recorder as StretchRecorder = new StretchRecorder();
     private var _timer as Timer.Timer? = null;
     private var _paused as Boolean = false;
+    private var _still as Boolean = false;    // a sample build holding one frame (StretchShot)
     private var _last as Number = 0;          // System.getTimer() at the last frame
     private var _step as Number = -1;         // for a lap at each new stretch
     private var _suggest as Array<Number> = [0, 0, -1] as Array<Number>;
@@ -155,9 +156,14 @@ class StretchView extends WatchUi.View {
                         finish(true);
                     }
                 }
+                if (shot.size() > 5) {
+                    // a sixth number holds that frame: a capture of one moment of a move
+                    _still = true;
+                    stopTimer();
+                }
             }
         }
-        if (_state == STATE_RUN && !_paused) {
+        if (_state == STATE_RUN && !_paused && !_still) {
             startTimer();
         }
     }
@@ -803,7 +809,7 @@ class StretchView extends WatchUi.View {
         if (p == PH_PUSH && (s.phaseMs() / 500) % 2 == 1) {
             accent = THROB;   // the push throbs
         }
-        StretchFigure.draw(dc, st, s.blend(), mirror, cx, ground, bw, bh, WHITE, FAR, accent);
+        StretchFigure.draw(dc, st, s.figureAt(), mirror, cx, ground, bw, bh, WHITE, FAR, accent);
 
         // the coach
         // (saving refused at the start: said once, while there's time to do something about it)

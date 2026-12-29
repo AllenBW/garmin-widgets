@@ -7,9 +7,11 @@
 # Seen from the side the figure faces left for LEFT, so the near limb is
 # the left one; seen from the front the figure's left is on the screen's
 # right.
+import math
+
 from gen_stretch import (Pose, pt, KIND_HOLD, KIND_REPS, KIND_BREATH, F_FRONT, F_CLOSEUP,
                          F_SIDED, F_WALL, F_PNF, F_CHAIR, RF_PRE, RF_PNF, SEAT_BACK, HIP_W, R_HEAD,
-                         grounded)
+                         LOOP_KEYS, grounded)
 
 # Phase lengths in seconds; StretchSession.mc uses the same numbers
 # A setup shows the stretch on a loop (in, hold, out) until its last 3 s,
@@ -40,6 +42,25 @@ def stretch(id, name, a, b, targets, dose, cues, pos, kind=KIND_HOLD, tempo=0, f
 def reps(id, name, a, b, targets, dose, tempo, cues, pos, flags=0, anchor="hip", fold=False, bent=""):
     stretch(id, name, a, b, targets, dose, cues, pos, kind=KIND_REPS, tempo=tempo, flags=flags,
             anchor=anchor, fold=fold, bent=bent)
+
+
+# A move that goes round. Two poses can only go out and come back the same
+# way, which draws a circle as a swing: a round is LOOP_KEYS poses an equal
+# part of the way round apart, made by pose(k / LOOP_KEYS), and the figure
+# goes from each to the next and from the last back to the first. The first
+# is the start and the middle one the stretch. turn=True: the round goes the
+# other way for the second half of the reps (the cue says so). orbit=True: a
+# dot goes round the hips, in front on one half and behind on the other, for
+# a round the view cannot show (hips seen from the front only go from side
+# to side). arms_round=True: the arms go all the way round the shoulder, as
+# they do in an arm circle, where the arm comes down behind out to the side:
+# seen from the side that is an arm behind the trunk, past what a shoulder
+# bends straight back.
+def circle(id, name, pose, targets, dose, tempo, cues, pos, flags=0, anchor="hip", turn=False,
+           orbit=False, arms_round=False):
+    keys = [pose(k / LOOP_KEYS) for k in range(LOOP_KEYS)]
+    reps(id, name, keys[0], keys[LOOP_KEYS // 2], targets, dose, tempo, cues, pos, flags=flags, anchor=anchor)
+    STRETCHES[-1].update(loop=keys, turn=turn, orbit=orbit, arms_round=arms_round)
 
 
 # ---- Starting shapes
@@ -179,16 +200,30 @@ stretch("chest_opener", "Chest opener", seated(),
         ["Sit forward, hands behind", "Push chest forward and up", "Squeeze shoulder blades",
          "Neck stays long"], "chair", flags=F_CHAIR)
 
-reps("arm_circles", "Arm circles", stand(nua=-80, nfa=-78, fua=-76, ffa=-74),
-     stand(nua=86, nfa=90, fua=90, ffa=94), ["nua", "fua"], 12, 20,
-     ["Stand tall, arms loose", "Start small, grow bigger", "Big slow circles",
-      "Keep ribs down"], "stand")
+# all the way round: up in front, over the top, down behind
+def arms_at(u):
+    a = -84 + 360 * u
+    return stand(nua=a, nfa=a + 2, fua=a + 4, ffa=a + 6)
 
-# the arms hang: the roll is the shoulders' and the chest's, not an arm swing
-reps("shoulder_rolls", "Shoulder roll", stand(head=-4, nua=-88, nfa=-86),
-     stand(bend=-6, head=0, nua=-95, nfa=-93, fua=-94, ffa=-92), ["neck"], 10, 30,
-     ["Arms loose at your sides", "Lift, roll back, drop", "Slow full circles",
-      "Finish back and down"], "stand", flags=F_CLOSEUP)
+
+circle("arm_circles", "Arm circles", arms_at, ["nua", "fua"], 12, 20,
+       ["Stand tall, arms loose", "Start small, grow bigger", "Big slow circles",
+        "Keep ribs down"], "stand", arms_round=True)
+
+
+# the arms hang: the roll is the shoulders', going round (up in front, back
+# over the top, down behind) with the chest opening as they pass behind,
+# not an arm swing. The upper arm is in the accent with the neck: it hangs
+# in front of the trunk, and in the trunk's colour its going round is lost
+def shoulders_at(u, r=0.025):
+    w = 2 * math.pi * u
+    return stand(head=-2, nua=-90, nfa=-88, bend=-6 * max(0.0, -math.sin(w)),
+                 girdle=(r * math.sin(w), r - r * math.cos(w)))
+
+
+circle("shoulder_rolls", "Shoulder roll", shoulders_at, ["neck", "nua"], 10, 30,
+       ["Arms loose at your sides", "Lift, roll back, drop", "Slow full circles",
+        "Finish back and down"], "stand", flags=F_CLOSEUP)
 
 # ---- Upper back
 
@@ -236,10 +271,13 @@ stretch("knees_to_chest", "Knees to chest", supine(), p, ["torso"], 30,
         ["Lie on your back, knees bent", "Hug knees to chest", "Low back softens down",
          "Breathe into your belly"], "floor")
 
-# seen from above: arms out, knees fall to the near side, the face turns away
+# seen from above: arms out, knees fall to the near side, the face turns away.
+# The start is knees bent, feet on the floor: straight from above that is a
+# short straight leg, which a figure of fixed lengths cannot draw, so the
+# knees are shown as from a little to the near side, bent and standing
+TWIST_START = dict(nth=30, nsh=-30, fth=22, fsh=-38)
 stretch("supine_twist", "Lying twist",
-        Pose(front=True, torso=180, nua=90, nfa=90, fua=-90, ffa=-90, nth=0, fth=0, nsh=0, fsh=0,
-             nfoot=0, ffoot=0),
+        Pose(front=True, torso=180, nua=90, nfa=90, fua=-90, ffa=-90, nfoot=0, ffoot=0, **TWIST_START),
         Pose(front=True, torso=180, nua=90, nfa=90, fua=-90, ffa=-90, nth=78, fth=70, nsh=-5,
              fsh=-12, nfoot=0, ffoot=0, yaw=-70),
         ["torso"], 30,
@@ -344,16 +382,21 @@ stretch("butterfly", "Butterfly", butterfly(0.035), butterfly(0.012), ["nth", "f
         ["Sit, soles of feet together", "Sit tall on your sit bones", "Let your knees fall open",
          "Hold feet, don't push", "Gently lift knees into elbows"], "floor", flags=F_FRONT | F_PNF)
 
-reps("hip_circles", "Hip circles",
-     wide(torso=84).plant(wide(), (-0.05, 0)), wide(torso=96).plant(wide(), (0.05, 0)),
-     ["torso"], 16, 20,
-     ["Hands on hips, knees soft", "Draw big slow circles", "Change direction halfway",
-      "Head stays still"], "stand", flags=F_FRONT, anchor="nan")
-for st in STRETCHES[-1:]:
-    for p in (st["a"], st["b"]):
-        j = p.joints()
-        p.reach("n", "arm", pt(j["nho"], 30, 0.03), +1)
-        p.reach("f", "arm", pt(j["fho"], 150, 0.03), -1)
+# seen from the front the hips go from side to side, the head still over the
+# feet; the halves of the round that pass in front and behind look the same
+# from here, so the dot says which one it is
+def hips_at(u):
+    c = math.cos(2 * math.pi * u)
+    p = wide(torso=90 - 6 * c).plant(wide(), (-0.05 * c, 0))
+    j = p.joints()
+    p.reach("n", "arm", pt(j["nho"], 30, 0.03), +1)
+    p.reach("f", "arm", pt(j["fho"], 150, 0.03), -1)
+    return p
+
+
+circle("hip_circles", "Hip circles", hips_at, ["torso"], 16, 20,
+       ["Hands on hips, knees soft", "Draw big slow circles", "Change direction halfway",
+        "Head stays still"], "stand", flags=F_FRONT, anchor="nan", turn=True, orbit=True)
 
 reps("glute_bridge", "Glute bridge", supine(),
      # the neck bends so the head stays on the floor with the shoulders
