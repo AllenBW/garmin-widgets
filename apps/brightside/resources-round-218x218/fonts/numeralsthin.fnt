@@ -1,0 +1,14 @@
+info face="numeralsthin" size=22 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=2,2 outline=0
+common lineHeight=22 base=22 scaleW=160 scaleH=26 pages=1 packed=0 alphaChnl=1 redChnl=4 greenChnl=4 blueChnl=4
+page id=0 file="numeralsthin.png"
+chars count=10
+char id=48 x=2 y=2 width=15 height=21 xoffset=2 yoffset=1 xadvance=19 page=0 chnl=15
+char id=49 x=19 y=2 width=7 height=21 xoffset=2 yoffset=0 xadvance=11 page=0 chnl=15
+char id=50 x=28 y=2 width=15 height=20 xoffset=2 yoffset=1 xadvance=19 page=0 chnl=15
+char id=51 x=45 y=2 width=14 height=21 xoffset=2 yoffset=1 xadvance=18 page=0 chnl=15
+char id=52 x=61 y=2 width=16 height=20 xoffset=2 yoffset=1 xadvance=20 page=0 chnl=15
+char id=53 x=79 y=2 width=15 height=21 xoffset=2 yoffset=1 xadvance=19 page=0 chnl=15
+char id=54 x=96 y=2 width=14 height=21 xoffset=2 yoffset=1 xadvance=18 page=0 chnl=15
+char id=55 x=112 y=2 width=15 height=20 xoffset=2 yoffset=1 xadvance=19 page=0 chnl=15
+char id=56 x=129 y=2 width=13 height=21 xoffset=2 yoffset=1 xadvance=17 page=0 chnl=15
+char id=57 x=144 y=2 width=14 height=21 xoffset=2 yoffset=1 xadvance=18 page=0 chnl=15

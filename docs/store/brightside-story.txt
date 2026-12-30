@@ -1,0 +1,55 @@
+1-key
+    Made for sunlight
+    fēnix 7, fēnix 8 Solar, Forerunner 255 and 955
+    painted numerals
+    sword hands, filled with the same paint
+    a triangle at twelve
+    a second hand, while you look
+    Bright Side as it comes, at 10:09: free, with no ads
+2-yours
+    Yours to set
+    2 paints and 6 looks: hold the face, or use the settings
+    Cream, as it comes
+    Ice
+    No second hand, or one that sweeps
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light, for a dark room
+    The sixth look: the other paint each day
+3-only
+    Drawn for this screen
+    the numerals and the hour hand, close up
+    Its partner, Nightlight, is for the AMOLED watches
+    flat, clear colors: the 64 this screen has
+    the brighter the day, the easier it reads
+    a numeral for every hour but twelve
+    twelve has a triangle, so the top is easy to find
+5-day
+    On your wrist
+    the looks you choose, on at every hour
+    in ice
+    low light, for a dark room
+    always on, without the second hand
+    wrist raised: the second hand ticks
+6-small
+    And the rest
+    Nightlight is the same dial for the AMOLED watches
+    Drawn for each of the four screen sizes these watches have
+    The second hand sweeps, ticks, or isn't there: your choice
+    Always on: the same face asleep as awake, without its second hand
+    Set it on the watch or in the phone app
+    Free, with no ads, and it asks for no permissions at all
+hero
+    Bright Side
+    2 paints
+    6 looks
+    Made for sunlight
+    fēnix 7, fēnix 8 Solar, Forerunner 255 and 955
+    Free, with no ads. One of eleven classical faces
+strip
+    1-key 5-day 3-only 2-yours 6-small
+settings
+    Look; Paint; Second hand
+pictures
+    2a822a363e681985

@@ -341,13 +341,16 @@ def log_job(t):
                                     int(t["alone"]), t.get("ended", "done"), round(os.getloadavg()[0])))) + "\n")
 
 
-def tend():
-    """what everyone who looks does: clear up after the dead, deal, and look again at a machine whose look is old"""
+def tend(everywhere=False):
+    """what everyone who looks does: clear up after the dead, deal, and look again at a machine whose look is old.
+    Not when every job in the line stays on this computer (--here): a look at another may ask its owner to
+    approve a key, for a machine nobody waits for"""
     with the_line() as state:
         mine = sweep_up(state)
         deal(state)
         look = []
-        for m in MACHINES:
+        asked = everywhere or any(t["state"] == "waiting" and not (HERE and t["on"] == HERE.name) for t in state["tickets"].values())
+        for m in MACHINES if asked else []:
             old = state["machines"].get(m.name)
             if m.here or not m.check:
                 if not m.here:
@@ -729,7 +732,7 @@ def ago(then):
 
 
 def status():
-    tend()
+    tend(everywhere=True)
     clock = lambda s: time.strftime("%H:%M:%S", time.localtime(s))
     with the_line() as state:
         deal(state)

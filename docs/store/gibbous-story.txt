@@ -1,0 +1,57 @@
+1-key
+    The Moon as it is tonight
+    in a small sky, with the day and the date
+    the Moon, as it is tonight
+    the day and the date
+    dauphine hands
+    polished batons
+    Gibbous as it comes, at 10:09: free, with no ads
+2-yours
+    Yours to set
+    2 dials and 6 looks: hold the face for the next look
+    Blue, as it comes
+    Silver
+    No second hand, or one that ticks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light, for a dark room
+    The sixth look: the other dial each day
+3-only
+    Six nights of the Moon
+    December 28 to January 22
+    Gibbous: more than half lit, but not full
+    December 28, four days past full
+    January 3, nearly gone
+    January 11, a new crescent
+    January 15, the first quarter
+    January 19, gibbous
+    January 22, full
+5-day
+    On your wrist
+    the looks you choose, and always-on
+    in silver
+    low light, for a dark room
+    always-on: the time in thin light
+    as it comes: blue
+6-small
+    And the rest
+    South of the equator the Moon is the other way up: a setting turns it over
+    The Moon is worked out on the watch, with no connection
+    The second hand sweeps, ticks, or isn't there: your choice
+    A dim always-on that shifts each minute
+    Set it on the watch or in the phone app
+    Free, with no ads, and it asks for no permissions at all
+hero
+    Gibbous
+    2 dials
+    6 looks
+    The Moon as it is tonight
+    in a small sky, with the day and the date
+    Free, with no ads. One of eleven classical faces
+strip
+    1-key 5-day 3-only 2-yours 6-small
+settings
+    Look; Dial; Second hand; Where you are
+pictures
+    5aa55486907f20f8

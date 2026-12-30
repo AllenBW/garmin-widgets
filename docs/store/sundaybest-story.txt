@@ -1,0 +1,56 @@
+1-key
+    A dress watch, and only that
+    no date, no numerals, no readings
+    polished batons, two at twelve
+    hands with a lit side and a shaded side
+    a second hand of blued steel
+    a brushed dial
+    Sunday Best as it comes, at 10:09: free, with no ads
+2-yours
+    Yours to set
+    3 dials and 6 looks: hold the face for the next look
+    Silver, as it comes
+    Champagne
+    Midnight blue
+    No second hand, or one that ticks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light, for a dark room
+    The sixth look: a different dial each day
+3-only
+    Made of light and metal
+    the hands and the batons, close up
+    Nothing else is on it
+    two polished batons at twelve
+    each hand is ridged: one side lit, one in shade
+    they throw their shadows on the dial
+    the brushing catches the light, as it does on steel
+5-day
+    On your wrist
+    the looks you choose, and always-on
+    in champagne
+    low light, for a dark room
+    always-on: the time in thin light
+    as it comes: silver
+6-small
+    And the rest
+    The light on the hands changes as they turn
+    The second hand is pale on the blue dial, blued on the other two
+    The second hand sweeps, ticks, or isn't there: your choice
+    A dim always-on that shifts each minute
+    Set it on the watch or in the phone app
+    Free, with no ads, and it asks for no permissions at all
+hero
+    Sunday Best
+    3 dials
+    6 looks
+    A dress watch, and only that
+    no date, no numerals, no readings
+    Free, with no ads. One of eleven classical faces
+strip
+    1-key 5-day 3-only 2-yours 6-small
+settings
+    Look; Dial; Second hand
+pictures
+    f7d44457079d518e

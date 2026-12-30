@@ -11,7 +11,8 @@ needs them). Left out: the Venu 2 family, D2 Air X10, vívoactive 5,
 Approach S50, Descent G2 and the Instinct 3 AMOLEDs (no vector fonts, so
 every scaled word would fall back to a fixed system font), the Venu X1
 (rectangular) and the MIP watches (64 colours, no always-on rules),
-except Battery Planner, which is built for the ones in MIP.
+except Battery Planner, which is built for the ones in MIP, and what an
+app's devices.class names MIP.
 Sound Level needs a microphone (Toybox.Audio), so it gets only the
 watches that have one.
 """
@@ -65,7 +66,7 @@ PNG_AMBIENT = [d for d in PNG_ONLY if d not in NO_AMBIENT]
 PER_APP = {"battery": ALL + MIP, "sound": MICROPHONE, "sign": PNG_ONLY, "noir": PNG_ONLY}
 # An app may name its own list in apps/<app>/devices.class: one of the names below on its first line, the
 # reason on the lines after. An app's own choice then lives in its own folder
-CLASSES = {"ALL": ALL, "PNG_ONLY": PNG_ONLY, "MICROPHONE": MICROPHONE, "AMBIENT": AMBIENT, "PNG_AMBIENT": PNG_AMBIENT}
+CLASSES = {"ALL": ALL, "PNG_ONLY": PNG_ONLY, "MICROPHONE": MICROPHONE, "AMBIENT": AMBIENT, "PNG_AMBIENT": PNG_AMBIENT, "MIP": MIP}
 
 
 def products(app):

@@ -1,0 +1,55 @@
+1-key
+    Painted numerals that glow
+    cream or ice by day, green or blue in always-on
+    painted numerals
+    sword hands, filled with the same paint
+    a triangle at twelve
+    a dot of it on the second hand
+    Nightlight as it comes, at 10:09: free, with no ads
+2-yours
+    Yours to set
+    2 paints and 6 looks: hold the face for the next look
+    Cream, glows green, as it comes
+    Ice, glows blue
+    No second hand, or one that ticks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light, for a dark room
+    The sixth look: the other paint each day
+3-only
+    Easy to read, day or night
+    the numerals and the hour hand, close up
+    In the settings the paint is called Lume, as watchmakers say it
+    a numeral for every hour but twelve
+    the hands are steel, with paint down the middle
+    twelve has a triangle, so the top is easy to find
+    in always-on the paint is all you see, and it glows
+5-day
+    On your wrist
+    the looks you choose, and always-on
+    always-on: the paint glows green
+    in ice
+    low light, for a dark room
+    as it comes: cream
+6-small
+    And the rest
+    Cream glows green in always-on, and ice glows blue
+    On a fēnix 7, fēnix 8 Solar, Forerunner 255 or 955? Bright Side is the same dial
+    The second hand sweeps, ticks, or isn't there: your choice
+    A dim always-on that shifts each minute
+    Set it on the watch or in the phone app
+    Free, with no ads, and it asks for no permissions at all
+hero
+    Nightlight
+    2 paints
+    6 looks
+    Painted numerals that glow
+    cream or ice by day, green or blue in always-on
+    Free, with no ads. One of eleven classical faces
+strip
+    1-key 5-day 3-only 2-yours 6-small
+settings
+    Look; Lume; Second hand
+pictures
+    07af8855a2d9e437

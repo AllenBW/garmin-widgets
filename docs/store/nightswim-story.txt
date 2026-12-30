@@ -1,0 +1,55 @@
+1-key
+    Bars of light in steel frames
+    made to be read in the dark
+    a bar of light for every hour
+    two at twelve
+    broad hands with round ends
+    a dial like deep water
+    Night Swim as it comes, at 10:09: free, with no ads
+2-yours
+    Yours to set
+    2 dials and 6 looks: hold the face for the next look
+    Sea, glows blue, as it comes
+    Black, glows green
+    No second hand, or one that ticks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light, for a dark room
+    The sixth look: the other dial each day
+3-only
+    A dial like deep water
+    with the bars and the hour hand, close up
+    A look, not an instrument: it doesn't time a dive
+    each bar sits in polished steel
+    the pair at twelve tells you which way is up
+    the hands are filled with the same light
+    the water is lightest in the middle
+5-day
+    On your wrist
+    the looks you choose, and always-on
+    always-on: the light glows blue
+    in black
+    low light, for a dark room
+    as it comes: sea
+6-small
+    And the rest
+    Sea glows blue in always-on, and black glows green
+    The black dial's second hand is orange
+    The second hand sweeps, ticks, or isn't there: your choice
+    A dim always-on that shifts each minute
+    Set it on the watch or in the phone app
+    Free, with no ads, and it asks for no permissions at all
+hero
+    Night Swim
+    2 dials
+    6 looks
+    Bars of light in steel frames
+    made to be read in the dark
+    Free, with no ads. One of eleven classical faces
+strip
+    1-key 5-day 3-only 2-yours 6-small
+settings
+    Look; Dial; Second hand
+pictures
+    705a3e3d7a2c4877

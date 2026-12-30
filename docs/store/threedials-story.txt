@@ -1,0 +1,55 @@
+1-key
+    Your pulse, your battery, your steps
+    three small dials, each with a hand of its own
+    your pulse, 0 to 200
+    the watch's battery
+    steps, a red mark at your goal
+    straight hands
+    Three Dials as it comes, at 10:09: free, with no ads
+2-yours
+    Yours to set
+    2 colors and 6 looks: hold the face for the next look
+    Slate, as it comes
+    Silver
+    No second hand, or one that ticks
+    High visibility, orange
+    High visibility, blue
+    High visibility, green
+    Low light, for a dark room
+    The sixth look: the other dial each day
+3-only
+    Three readings, no numbers
+    the small dials, close up
+    It has no stopwatch: the small dials are for your day
+    a heart: your pulse
+    a bolt: the battery
+    a shoe: your steps
+    red: the parts to notice
+5-day
+    On your wrist
+    the looks you choose, and always-on
+    in silver
+    low light, for a dark room
+    always-on: the time in thin light
+    as it comes: slate
+6-small
+    And the rest
+    The last dial can show the distance walked: a mark for each kilometer or mile
+    The end of the pulse's scale and the battery's last fifth are red
+    The second hand sweeps, ticks, or isn't there: your choice
+    A dim always-on that shifts each minute
+    Set it on the watch or in the phone app
+    Free, with no ads, and it asks for no permissions at all
+hero
+    Three Dials
+    2 colors
+    6 looks
+    Your pulse, your battery, your steps
+    three small dials, each with a hand of its own
+    Free, with no ads. One of eleven classical faces
+strip
+    1-key 5-day 3-only 2-yours 6-small
+settings
+    Look; Dial; Second hand; Steps shown as
+pictures
+    c1531084230f32b1

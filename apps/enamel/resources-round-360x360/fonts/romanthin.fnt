@@ -1,0 +1,15 @@
+info face="romanthin" size=56 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=2,2 outline=0
+common lineHeight=56 base=56 scaleW=462 scaleH=60 pages=1 packed=0 alphaChnl=1 redChnl=4 greenChnl=4 blueChnl=4
+page id=0 file="romanthin.png"
+chars count=11
+char id=65 x=2 y=2 width=22 height=34 xoffset=0 yoffset=11 xadvance=22 page=0 chnl=15
+char id=66 x=26 y=2 width=40 height=30 xoffset=0 yoffset=13 xadvance=40 page=0 chnl=15
+char id=67 x=68 y=2 width=40 height=24 xoffset=0 yoffset=16 xadvance=40 page=0 chnl=15
+char id=68 x=110 y=2 width=48 height=46 xoffset=0 yoffset=5 xadvance=48 page=0 chnl=15
+char id=69 x=160 y=2 width=32 height=40 xoffset=0 yoffset=8 xadvance=32 page=0 chnl=15
+char id=71 x=194 y=2 width=48 height=48 xoffset=0 yoffset=4 xadvance=48 page=0 chnl=15
+char id=72 x=244 y=2 width=52 height=56 xoffset=0 yoffset=0 xadvance=52 page=0 chnl=15
+char id=73 x=298 y=2 width=40 height=26 xoffset=0 yoffset=15 xadvance=40 page=0 chnl=15
+char id=74 x=340 y=2 width=40 height=32 xoffset=0 yoffset=12 xadvance=40 page=0 chnl=15
+char id=75 x=382 y=2 width=40 height=44 xoffset=0 yoffset=6 xadvance=40 page=0 chnl=15
+char id=76 x=424 y=2 width=36 height=40 xoffset=0 yoffset=8 xadvance=36 page=0 chnl=15

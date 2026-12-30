@@ -75,7 +75,7 @@ the face on a fēnix 8 Pro; the words on them are in `<face>-story.txt`.
 | Guilloché Pro | <https://apps.garmin.com/apps/adbd4e8b-efab-4c7d-af39-dbb1da6abaa1> | Submitted 2026-12-19 as 1.0.0 (Stylish; $2.49, sold through the Connect IQ merchant account; 44 devices, not the Forerunner 165, 165 Music or 70), Guilloché with four readings set into the texture round the time, each any complication or none; with its story from the start (the key, its day on the watch, the colourings, the readings place by place, the looks; `guillochepro-hero.jpg`) and a cover with the PRO mark; its source is not public; approved 2026-12-21, 1.0.0 live since 2026-12-21; 1.0.1 on 2026-12-23 (tap a reading in the watch's face editor to change it; Reset to defaults in the face's settings; a reading set to Steps can show the distance walked; readings and words are larger on the smaller watches and follow the watch's text size; the always-on view and wakes do less work), live; 1.0.2 on 2026-12-23 (redrawn as cut metal: every cut has two polished faces, so the light stands across the dial in fans, the readings cut in the same metal), live 2026-12-23, the listing's words and pictures re-made for it the same day; 1.0.3 on 2026-12-23 (Reset to defaults switched on in the phone app while the face isn't showing works at its next start; a new colouring each day changes at midnight; the readings up to date from the first look), live since 2026-12-23; 1.0.4 submitted 2026-12-25 (the readings round the time have smooth edges, still cut in the metal), live since 2026-12-25, the listing's pictures re-made for it the same day |
 | Pins Pro | <https://apps.garmin.com/apps/1764b484-6594-4b92-847e-75bf66fe7cce> | Submitted 2026-12-19 as 1.0.0 (Stylish; $2.49, sold through the Connect IQ merchant account; 44 devices, not the Forerunner 165, 165 Music or 70), Pins with four readings set into the texture round the time, each any complication or none; with its story from the start (the key, its day on the watch, the colourings, the readings place by place, the looks; `pinspro-hero.jpg`) and a cover with the PRO mark; its source is not public; approved 2026-12-21, 1.0.0 live since 2026-12-21; 1.0.1 on 2026-12-22 (the pins sink and rise when the minute changes and at a press and hold, Pins sink and rise turns it off; the readings hold still), approved and live the same day, the listing's words and pictures re-made for it on 2026-12-23; 1.0.2 on 2026-12-23 (Reset to defaults switched on in the phone app while the face isn't showing works at its next start; a new colouring each day changes at midnight; the readings up to date from the first look), live since 2026-12-23; 1.0.3 submitted 2026-12-25 (the readings round the time have smooth edges, still made of the pins, and a press and hold needs less memory), live since 2026-12-25, the listing's pictures re-made for it the same day |
 | Nap Pro | <https://apps.garmin.com/apps/21e75a6a-be39-4e73-ba8d-046bcc1b7399> | Submitted 2026-12-19 as 1.0.0 (Stylish; $2.49, sold through the Connect IQ merchant account; 44 devices, not the Forerunner 165, 165 Music or 70), Nap with four readings set into the texture round the time, each any complication or none; with its story from the start (the key, its day on the watch, the colourings, the readings place by place, the looks; `nappro-hero.jpg`) and a cover with the PRO mark; its source is not public; approved 2026-12-21, 1.0.0 live since 2026-12-21; 1.0.1 on 2026-12-23 (tap a reading in the watch's face editor to change it; Reset to defaults in the face's settings; a reading set to Steps can show the distance walked; readings and words are larger on the smaller watches and follow the watch's text size; the always-on view and wakes do less work), live; 1.0.2 on 2026-12-23 (redrawn as velvet in soft folds, a fine even pile where the long streaks were, the readings brushed into it; a hold brings the next colouring over in broad bands), live 2026-12-23, the listing's words and pictures re-made for it the same day; 1.0.3 on 2026-12-23 (Reset to defaults switched on in the phone app while the face isn't showing works at its next start; a new colouring each day changes at midnight; the readings up to date from the first look), live since 2026-12-23; 1.0.4 submitted 2026-12-25 (the readings round the time have smooth edges, still brushed into the velvet), live since 2026-12-25, the listing's pictures re-made for it the same day |
-| Usually | <https://apps.garmin.com/apps/0d5835d3-8efb-4958-9e53-d93080d8d6f2> | Submitted 2026-12-23 as 1.0.0 (Health & Fitness, Other; free; 44 watches), built and kept with its Android app, so its source is not here; with its story from the start (`designs/usually/story.py`: the key, the cards on the watch, the phone app, the eight readings and the board, the seven colours; the hero; a cover of its stress card); user data answered Yes, with the policy at https://allenbw.github.io/usually/privacy/ (its readings go to its phone app and nowhere else); no companion app address yet, the phone app not being on Google Play; approved 2026-12-28, 1.0.0 live since 2026-12-28 |
+| Usually | <https://apps.garmin.com/apps/0d5835d3-8efb-4958-9e53-d93080d8d6f2> | Submitted 2026-12-23 as 1.0.0 (Health & Fitness, Other; free; 44 watches), built and kept with its Android app, so its source is not here; with its story from the start (`designs/usually/story.py`: the key, the cards on the watch, the phone app, the eight readings and the board, the seven colours; the hero; a cover of its stress card); user data answered Yes, with the policy at https://allenbw.github.io/usually/privacy/ (its readings go to its phone app and nowhere else); no companion app address yet, the phone app not being on Google Play; **the description live on the store is not the one under Listings here (read 2026-12-28; its author not confirmed yet): do not send that one to the store; the live one is in the app's own listings file**; approved 2026-12-28, 1.0.0 live since 2026-12-28 |
 | Leaflight | <https://apps.garmin.com/apps/5960a1ec-eba2-474b-b9eb-60cd7978b28f> | Submitted 2026-12-25 as 1.0.0 (Nature; free; 44 devices, not the Forerunner 165, 165 Music or 70), one of the three Linger faces: sunlight on a wall, past a branch that lives the year, and the time is the light; a leaf's shade crosses the numeral that changes; six colourings (it opens in one that goes with the day, by the watch's own sunrise and sunset, its one permission) and six looks; with its story from the start (the key, a new minute coming, the branch through the year, the light through its day, the colourings and looks; `leaflight-hero.jpg`) and a cover that goes through its light; approved 2026-12-28, 1.0.0 live since 2026-12-28 |
 | Swash | <https://apps.garmin.com/apps/c92bcb9c-551d-454a-9771-2a397b9caaf4> | Submitted 2026-12-25 as 1.0.0 (Nature; free; 44 devices, not the Forerunner 165, 165 Music or 70), one of the three Linger faces: the time drawn with a finger in wet black sand, under a tide that comes in through the hour; a wave takes the old minute and leaves the new; five colourings (it opens in one that goes with the day, by the watch's own sunrise and sunset, its one permission) and six looks; with its story from the start (the key, a new minute coming, the tide through the hour, the light through its day, the colourings and looks; `swash-hero.jpg`) and a cover that goes through its light; approved 2026-12-28, 1.0.0 live since 2026-12-28 |
 | Still Up | <https://apps.garmin.com/apps/16d08cee-084c-4d8f-a1fc-4ea26870a2bd> | Submitted 2026-12-25 as 1.0.0 (Fun; free; 47 devices), one of the three Linger faces: a building at night, and the time is the rooms with a light on, no two windows alike; lights go off in the old numeral and on in the new; five colourings (it opens in one that goes with the day, by the watch's own sunrise and sunset, its one permission) and six looks; with its story from the start (the key, a new minute coming, who is behind the windows, the light through its day, the colourings and looks; `stillup-hero.jpg`) and a cover that goes through its light; approved 2026-12-28, 1.0.0 live since 2026-12-28 |
@@ -486,7 +486,7 @@ the minutes and the date, from sixteen, and six looks, all set on the watch
 or in the phone app; free, with no ads, and it asks for no permissions at
 all.
 
-If the sign's for you, Neon Sign Pro ($2.99) supports me and adds six readings of your choosing: https://allenbw.github.io/garmin/neonpro
+If the sign's for you, Neon Sign Pro ($2.99) supports me and adds six readings of your choosing: https://apps.garmin.com/apps/b770631d-419e-4815-87cf-fe3a25656fe4
 
 When you raise your wrist, any numeral that changed since you last looked
 comes on the way a tube lights: a stutter, a dim glow, then full. When the
@@ -522,7 +522,7 @@ and for the date, from sixteen, and six looks, all set on the watch or in
 the phone app; free, with no ads, and it asks for no permissions at all.
 
 If you'd like to support me, Neon Edge Pro ($2.99) adds six readings in a
-border of tube: https://allenbw.github.io/garmin/neonpro
+border of tube: https://apps.garmin.com/apps/53458f16-a5db-4ac1-bd62-847a1233d8a7
 
 Where an edge turns away from both signs there is no light at all. Each run
 is a real tube, one width from end to end with round ends, a pale core and a
@@ -563,7 +563,7 @@ and the date, from sixteen, and six looks, all set on the watch or in the
 phone app; free, with no ads, and it asks for no permissions at all.
 
 Enjoying it? Neon Noir Pro ($2.99) supports my work and sets six readings
-into the dial: https://allenbw.github.io/garmin/neonpro
+into the dial: https://apps.garmin.com/apps/2d9d5021-afc8-4066-b1f7-5d32e1b3f867
 
 When you raise your wrist the hands sweep from where you last saw them to
 the time now, and a new date comes on with a flicker, as a tube does.
@@ -1183,7 +1183,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 A garden under glass that grows with your day: six plants in a terrarium's earth, a stage taller with each fifth of your step goal, in bud at the goal and in flower past it. Yours to choose: two regions, Cottage and Desert, eighteen plants between them; what grows it (steps, active minutes, the hours, or floors on a watch that counts them); five colours for the time; six looks. Free, with no ads, and it asks for no permissions at all.
 
-Like watching it grow? Terrarium Pro ($2.49) supports me and adds four readings and four more regions: https://allenbw.github.io/garmin/gardenpro
+Like watching it grow? Terrarium Pro ($2.49) supports me and adds four readings and four more regions: https://apps.garmin.com/apps/c654ee1d-d0d3-4f68-8358-b2a51663d8c6
 
 The day starts with seedlings. Under the soil line the roots go down as the plants come up, through the earth toward the charcoal and the pebbles, deepest when you reach your goal. Each day one plant rests and the next takes its place.
 
@@ -1205,7 +1205,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 A garden on the horizon that grows with your day, under a sun that keeps your own sunrise and sunset: six plants, a stage taller with each fifth of your step goal, in bud at the goal and in flower past it. Yours to choose: two regions, Cottage and Desert, eighteen plants between them; what grows it (steps, active minutes, the hours, or floors on a watch that counts them); five colours for the time; six looks. Free, with no ads.
 
-If the garden's made you smile, Garden Pro ($2.49) is how to support me, with three readings on plant labels and four more regions: https://allenbw.github.io/garmin/gardenpro
+If the garden's made you smile, Garden Pro ($2.49) is how to support me, with three readings on plant labels and four more regions: https://apps.garmin.com/apps/c640f9dc-6d8c-4f35-8316-665e4c473d39
 
 Under a big time the region's own country lies dim along the skyline, a picket fence and hills behind the Cottage garden, mesas behind the Desert; four plants stand along it and two grow large in front. Each day one plant rests and the next takes its place. The one permission it asks for is the watch's complications, and all it reads with it is your sunrise and sunset.
 
@@ -1227,7 +1227,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time in a wreath that grows with your day: twelve plants round the screen, a stage taller with each fifth of your step goal, in bud at the goal and in flower all the way round past it. Yours to choose: two regions, Cottage and Desert, eighteen plants between them; what grows it (steps, active minutes, the hours, or floors on a watch that counts them); five colours for the time; six looks. Free, with no ads, and it asks for no permissions.
 
-If this one's grown on you, please consider Wreath Pro ($2.49) to support me. It adds four readings and four more regions: https://allenbw.github.io/garmin/gardenpro
+If this one's grown on you, please consider Wreath Pro ($2.49) to support me. It adds four readings and four more regions: https://apps.garmin.com/apps/b5ee2e04-5c9f-4732-b34f-acb872a60f70
 
 The plants are rooted in a ring of earth and grow in toward the time and the date, from seedlings in the morning. The day's six plants go twice round the ring, three to each quarter, the middle one of each three the tallest, so the wreath is fullest at the corners and leaves the time clear. Each day one plant rests and the next takes its place.
 
@@ -1314,7 +1314,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time in fish scales: overlapping scales fill the screen, and the time is the scales turned to the light. Nothing is drawn on top of them. Yours to choose: four colourings (Koi, Mackerel, Arowana and Betta; it opens in Koi) and six looks. Free, with no ads, and it asks for no permissions.
 
-If you appreciate the art, please consider Scales Pro ($2.49) to support me. It adds four readings set into the scales: https://allenbw.github.io/garmin/texturepro
+If you appreciate the art, please consider Scales Pro ($2.49) to support me. It adds four readings set into the scales: https://apps.garmin.com/apps/e0f59154-4048-48c3-9ee3-fe5a299def42
 
 Press and hold the face and the next colouring comes down the fish, scale after scale, each catching the light as it turns. When a minute passes, the scales of the old numeral turn away and the new numeral's turn in.
 
@@ -1351,7 +1351,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time in two-sided sequins: sequins fill the screen, and the time is the sequins flipped to their other face. Nothing is drawn on top of them. Yours to choose: four colourings (Black and pearl, Midnight and gold, Rose and silver, and Emerald and champagne; it opens in Black and pearl) and six looks. Free, with no ads, and it asks for no permissions.
 
-Enjoying the sparkle? Sequins Pro ($2.49) is how to support me, with four readings in the sequins: https://allenbw.github.io/garmin/texturepro
+Enjoying the sparkle? Sequins Pro ($2.49) is how to support me, with four readings in the sequins: https://apps.garmin.com/apps/2284c68e-3c00-4ee5-b89c-75f7df0acfd4
 
 Press and hold the face and the sequins go over to the next colouring in handfuls, each glinting as it flips. When a minute passes, the sequins of the old numeral flip away and the new numeral's flip in.
 
@@ -1388,7 +1388,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time in damask: cloth of one dye fills the screen, and the time is where the weave runs the other way and catches the light. Nothing is drawn on top of it. Yours to choose: four colourings (Crimson, Jade, Indigo and Gold; it opens in Crimson) and six looks. Free, with no ads, and it asks for no permissions.
 
-If this one's yours, Weave Pro ($2.49) supports me and weaves in four readings: https://allenbw.github.io/garmin/texturepro
+If this one's yours, Weave Pro ($2.49) supports me and weaves in four readings: https://apps.garmin.com/apps/df7e8e74-4973-4698-9c43-97b360394598
 
 Press and hold the face and the cloth takes its next dye fold by fold, the threads lighting as they change. When a minute passes, the old numeral's threads lie back into the ground and the new numeral's rise.
 
@@ -1425,7 +1425,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time on an engine-turned dial: a wave rosette cut in metal fills the screen, and the time is where the cut changes to small pyramids. Nothing is drawn on top of it. Yours to choose: four colourings (Silver, Blue enamel, Salmon and Anthracite; it opens in Silver) and six looks. Free, with no ads, and it asks for no permissions.
 
-If the dial catches your eye, Guilloché Pro ($2.49) supports me and cuts four readings into it: https://allenbw.github.io/garmin/texturepro
+If the dial catches your eye, Guilloché Pro ($2.49) supports me and cuts four readings into it: https://apps.garmin.com/apps/adbd4e8b-efab-4c7d-af39-dbb1da6abaa1
 
 Press and hold the face and the next colouring comes round the dial facet by facet, by the way each faces the light. When a minute passes, the old numeral's facets turn back into the ground and the new numeral's turn out.
 
@@ -1458,7 +1458,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time on a pinscreen: thousands of pins fill the screen, and the time is the pins pushed out toward you, shown by their height alone. Nothing is drawn on top of them. Yours to choose: four colourings (Steel, Anodised, Brass and Ember; it opens in Steel) and six looks. Free, with no ads, and it asks for no permissions.
 
-Fond of the pins? Pins Pro ($2.49) supports me and pushes four readings out of them: https://allenbw.github.io/garmin/texturepro
+Fond of the pins? Pins Pro ($2.49) supports me and pushes four readings out of them: https://apps.garmin.com/apps/1764b484-6594-4b92-847e-75bf66fe7cce
 
 When a minute passes, the old numeral's pins sink into the bed and the new numeral's rise out of it. Press and hold the face and every pin sinks and comes up in the next colouring. Pins sink and rise, in the settings, turns this off: the change is then there at once.
 
@@ -1491,7 +1491,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time in velvet: pile fills the screen in soft folds, and the time is the pile brushed against the grain, the way a finger leaves a mark. Nothing is drawn on top of it. Yours to choose: four colourings (Teal, Wine, Midnight and Moss; it opens in Teal) and six looks. Free, with no ads, and it asks for no permissions.
 
-If the velvet's won you over, Nap Pro ($2.49) supports me and brushes four readings into the pile: https://allenbw.github.io/garmin/texturepro
+If the velvet's won you over, Nap Pro ($2.49) supports me and brushes four readings into the pile: https://apps.garmin.com/apps/21e75a6a-be39-4e73-ba8d-046bcc1b7399
 
 Press and hold the face and the next colouring comes over the velvet in broad bands, one side of each fold and then the other. When a minute passes, the old numeral's pile is smoothed back and the new numeral is brushed in.
 
@@ -1546,7 +1546,7 @@ Help: bluffworksllc@gmail.com. Privacy: https://allenbw.github.io/usually/privac
 
 Sunlight falls on a wall past a branch, and the time is the light. The branch lives the year: bare in January, in blossom in spring, in full leaf by June, in plums by August, one last leaf in December. It shows the time and nothing else. Yours to choose: six colourings and six looks. Free, with no ads.
 
-If you like the light in this one, Leaflight Pro ($2.49) supports me and adds four readings on the wall: https://allenbw.github.io/garmin/lingerpro
+If you like the light in this one, Leaflight Pro ($2.49) supports me and adds four readings on the wall: https://apps.garmin.com/apps/1cdc15af-24ac-4553-9d0b-adebab2334f9
 
 The colouring it opens in goes with the day: a violet wall when the Sun is low, blue when it is high, and moonlight after dark, by your own sunrise and sunset. The other five stay as they are: Low sun, High sun, Moonlight, Green shade and Rose wall. In high visibility and low light the branch stays away, so nothing dims a numeral.
 
@@ -1584,7 +1584,7 @@ Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu,
 
 The time, drawn with a finger in wet black sand, with the sky's colour in it. The tide comes in over it through the hour, in water you can see through. Each minute you watch, a wave runs up and leaves the new number behind it. It shows the time and nothing else. Yours to choose: five colourings and six looks. Free, with no ads.
 
-If you'd go and stand in this one, Swash Pro ($2.49) supports me and adds four readings round the time: https://allenbw.github.io/garmin/lingerpro
+If you'd go and stand in this one, Swash Pro ($2.49) supports me and adds four readings round the time: https://apps.garmin.com/apps/9854b94e-8646-47e5-ba1c-0b67e345e091
 
 On the hour the sea is at the bottom of the screen. By a quarter to, it's most of the way up the minutes. On the next hour a wave takes everything, and the tide goes out again. Press and hold the face and one goes over all of it and leaves the next colouring. As you raise your wrist the water swells and the light moves on the sand. The waves can be turned off in the settings, and the tide still comes in.
 
@@ -1624,7 +1624,7 @@ A building at night, and the time is the rooms with a light on. There are people
 
 Over 189 septillion possible scenes. Some have a rocket. Good luck.
 
-If you're the one still up, Still Up Pro ($2.49) supports me and adds four readings on the building: https://allenbw.github.io/garmin/lingerpro
+If you're the one still up, Still Up Pro ($2.49) supports me and adds four readings on the building: https://apps.garmin.com/apps/c1e0aeaf-6110-41d3-9e13-3b45ab402304
 
 When a minute passes, only the rooms that differ change: lights go off in the old numeral and on in the new, one room after another. No two windows have the same thing in them, and in about half of the rooms something moves while you look: someone climbs the stairs, a fan turns, somebody plays the piano. Lights that move, in the settings, turns both off.
 
@@ -1659,3 +1659,117 @@ On a watch set to 12 hours, an hour below ten stands alone in the middle of its 
 Bought it and want it to do something it doesn't? A reading it doesn't show, a colour, a change for your watch: write to the address on this page and I'll make it, for you and everyone who has it.
 
 Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that draws each numeral as lines of light from window to window and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the soft shade behind the readings.
+
+**Sunday Best** (Watch face). Hi, I'm Allen. Sometimes a watch should just be a watch. Ten more classical faces: https://allenbw.github.io/garmin/classical
+
+A dress watch: polished batons on a brushed dial, two hands with a lit side and a shaded side, and a thin blued second hand. It shows the time and nothing else. Yours to choose: three dials (Silver, Champagne, Midnight blue) and six looks. Free, with no ads, and it asks for no permissions.
+
+The light on the hands changes as they turn, and their shadows fall across the dial and the batons. On the blue dial the hands are steel and the second hand is pale.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, a different dial each day, and back to your own. The dial and the second hand, which sweeps, ticks or isn't there, are set on the watch or in the phone app. The dial you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the hands and the batons in thin light and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the dial's fine grain and soft shadows.
+
+**Nightlight** (Watch face). Allen here. This one is for whoever checks the time at 3 in the morning. The other ten: https://allenbw.github.io/garmin/classical
+
+Painted numerals on a black dial, and sword hands filled with the same paint. In always-on the paint glows: cream turns green, ice turns blue. Yours to choose: two paints and six looks. Free, with no ads, and it asks for no permissions.
+
+Every hour has its numeral but twelve, which has a triangle, so you can tell which way is up in the dark. There is a dot of paint on the second hand too. The paint is called Lume in the settings, as watchmakers say it.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, the other paint each day, and back to your own. The paint and the second hand, which sweeps, ticks or isn't there, are set on the watch or in the phone app. The paint you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that glows green or blue, as the paint does, and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the dial's fine grain and soft shadows.
+
+For a fēnix 7, fēnix 8 Solar, Forerunner 255 or Forerunner 955, its partner is Bright Side: the same dial, drawn for the screens those watches have.
+
+**Cufflink** (Watch face). Hello from Allen. Small, shiny, and there to look good. The rest of the classical faces: https://allenbw.github.io/garmin/classical
+
+A 12 and a 6 cut from metal on an ivory dial, and straight hands to match. A line of black runs down the middle of each hand, so the time is easy to read on the pale dial. Yours to choose: gold or steel, and six looks. Free, with no ads, and it asks for no permissions.
+
+The hands, the ten markers and the two numerals are all the one metal. They stand up off the ivory and throw a shadow on it.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, the other metal each day, and back to your own. The metal and the second hand, which sweeps, ticks or isn't there, are set on the watch or in the phone app. The metal you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the hands, the markers and the numerals in thin light and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the dial's fine grain and soft shadows.
+
+**Enamel** (Watch face). Hi, it's Allen. I think Roman numerals still look right on a wrist. More dials like it: https://allenbw.github.io/garmin/classical
+
+Roman numerals on enamel, leaf hands, and the seconds in a small dial of their own. The hands are blued on the white dial and steel on the black one. Yours to choose: White or Black, and six looks. Free, with no ads, and it asks for no permissions.
+
+Four is written IIII, as it is on many old dials, and the minutes run around the edge on a track like a railway line. The small dial is sunk into the enamel, and the big hands pass over it.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, the other enamel each day, and back to your own. The enamel and the second hand, which sweeps, ticks or isn't there, are set on the watch or in the phone app. The enamel you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the numerals and the hands in thin light and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the dial's fine grain and soft shadows.
+
+**Drawing Board** (Watch face). Made by Allen. For anyone who likes a ruler and a sharp pencil. Ten more: https://allenbw.github.io/garmin/classical
+
+A dial ruled into rings, with three numerals, 12, 3 and 9, and a line for each hour between. Lance hands, and the seconds in a small dial of their own. Yours to choose: Salmon or Silver, and six looks. Free, with no ads, and it asks for no permissions.
+
+The ring the hours stand in is brushed straight, and the rest in circles, so the light falls differently on each. The salmon is a pink gold with steel hands. The silver has blued ones.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, the other dial each day, and back to your own. The dial and the second hand, which sweeps, ticks or isn't there, are set on the watch or in the phone app. The dial you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the numerals, the lines and the hands in thin light and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the dial's fine grain and soft shadows.
+
+**Second Home** (Watch face). Hi, I'm Allen. For anyone with people in two places. The other classical faces: https://allenbw.github.io/garmin/classical
+
+The time here, and the time somewhere else. A third hand goes around once a day on a ring of 24 hours, so you can see if it's morning or the middle of the night there before you call. Yours to choose: the other time zone, a green or a blue dial, and six looks. Free, with no ads, and it asks for no permissions.
+
+On the ring, 24 is midnight at the top and 12 is noon at the foot. Pick the zone by how far it is from UTC, on the watch or in the phone app: there are 37, the half hours and quarter hours too. It comes set to UTC. Where the clocks change for summer, move it an hour when they do.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, the other dial each day, and back to your own. The dial and the second hand, which sweeps, ticks or isn't there, are set on the watch or in the phone app. The dial you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the hands, the ring and the third hand's arrow in thin light and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the dial's fine grain and soft shadows.
+
+**Gibbous** (Watch face). Hello, I'm Allen. Look up tonight and see if it matches. Ten more dials: https://allenbw.github.io/garmin/classical
+
+The Moon as it is tonight, in a small sky of its own, with the day and the date in two windows above. Polished batons, and two hands with a lit side and a shaded side. Yours to choose: a blue or a silver dial, and six looks. Free, with no ads, and it asks for no permissions.
+
+The Moon is worked out on the watch, with no connection. The dark part is painted over a map of the real one. South of the equator the Moon is the other way up: Where you are, in the settings, turns it over. Gibbous is the word for it when it is more than half lit but not full.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, the other dial each day, and back to your own. The dial and the second hand, which sweeps, ticks or isn't there, are set on the watch or in the phone app. The dial you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the hands, the day and the edge of the Moon in thin light and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the dial's fine grain and soft shadows.
+
+**Clockmaker** (Watch face). Allen here. It takes a minute to learn, and then you just read it. More like it: https://allenbw.github.io/garmin/classical
+
+One long hand for the minutes, and the hours and the seconds each on a small dial. Clockmakers kept a clock like this, called a regulator, to set the others by. Yours to choose: Silver or Slate, and six looks. Free, with no ads, and it asks for no permissions.
+
+To read it: the small dial above is the hour, and the long hand is the minute, against the numerals around the edge, which go from 5 to 60. The small dial below is the seconds. The hands are blued on silver, and steel on slate.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, the other dial each day, and back to your own. The dial and the second hand, which sweeps, ticks or isn't there, are set on the watch or in the phone app. The dial you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the numerals and the hands in thin light and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the dial's fine grain and soft shadows.
+
+**Three Dials** (Watch face). Hi! Allen here. Old-fashioned to look at, and it knows how far you've walked. The rest: https://allenbw.github.io/garmin/classical
+
+Three small dials, each with a hand of its own: your pulse on the left, the watch's battery on the right, and your steps below, with a red mark at your goal. Yours to choose: steps or the distance walked, a Slate or a Silver dial, and six looks. Free, with no ads, and it asks for no permissions.
+
+There are no numbers to read. The pulse goes from 0 to 200, and the end of it is red. So is the last fifth of the battery. As a distance, the dial below has a mark for each kilometer or mile, up to ten. It has no stopwatch: the small dials are for your day.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, the other dial each day, and back to your own. The dial, what the lower one counts and the second hand, which sweeps, ticks or isn't there, are set on the watch or in the phone app. The dial you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that keeps the time and the three small dials in thin light and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the dial's fine grain and soft shadows.
+
+**Night Swim** (Watch face). From Allen: for reading in the dark, in the water or out of it. The other ten: https://allenbw.github.io/garmin/classical
+
+A bar of light for every hour, each in a steel frame, with two at twelve so you can tell which way is up. Broad hands with round ends, filled with the same light. Yours to choose: a dial like deep water, which glows blue in always-on, or a black one, which glows green; and six looks. Free, with no ads, and it asks for no permissions.
+
+Ripples spread over the water from the middle, where it is lightest. On the black dial the second hand is orange. It is a look, not an instrument: it doesn't time a dive.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, the other dial each day, and back to your own. The dial and the second hand, which sweeps, ticks or isn't there, are set on the watch or in the phone app. The dial you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for Garmin's round AMOLED watches (fēnix 8 and 9, epix, Forerunner, Venu, vívoactive and more), with a dim always-on mode that glows blue on the sea dial and green on the black one, and shifts each minute. Not for the Forerunner 165, 165 Music and 70, which can't draw the dial's fine grain and soft shadows.
+
+**Bright Side** (Watch face). Hi, I'm Allen. This one is for the watches that sunlight lights up. The other ten are for AMOLED watches: https://allenbw.github.io/garmin/classical
+
+For the fēnix 7, fēnix 8 Solar, Forerunner 255 and Forerunner 955. Painted numerals and sword hands on black, in the clear, flat colors those screens show best, so the brighter the day, the easier it reads. Yours to choose: cream or ice paint, and six looks. Free, with no ads, and it asks for no permissions.
+
+Its partner is Nightlight, the same dial for most of Garmin's round AMOLED watches.
+
+The face is always on. While your wrist is raised it has a second hand too.
+
+To change the look, press and hold the face. Each hold moves on: high visibility in orange, then blue, then green, low light for a dark room, the other paint each day, and back to your own. The Forerunner 255 and 255S have no touch screen: there, choose Look in the settings. The paint and the second hand, which ticks, sweeps or isn't there, are set on the watch or in the phone app. The paint you choose shows in your own look. If you set it in both places, the last change counts.
+
+Built for watches with a memory-in-pixel screen: fēnix 7, 7S and 7X and their Pro models, fēnix 8 Solar in 47 mm and 51 mm, Forerunner 255 and 255S with or without music, and Forerunner 955. The quatix 7, quatix 7X Solar, tactix 7, tactix 8 Solar and Enduro 2 are built on them, so it is for those too. It is drawn for each of their four screen sizes.
