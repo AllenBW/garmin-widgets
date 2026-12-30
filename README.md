@@ -47,6 +47,17 @@ Every one side by side, by kind or by family, with what's coming:
 | [Leaflight](apps/leaflight/) | Watch face | Sunlight falls on a wall past a branch that lives the year, and the time is the light; a leaf's shade crosses the numeral that changes | [Store](https://apps.garmin.com/apps/5960a1ec-eba2-474b-b9eb-60cd7978b28f) |
 | [Swash](apps/swash/) | Watch face | The time drawn with a finger in wet black sand, under a tide that comes in through the hour; a wave takes the old minute and leaves the new | [Store](https://apps.garmin.com/apps/c92bcb9c-551d-454a-9771-2a397b9caaf4) |
 | [Still Up](apps/stillup/) | Watch face | A building at night, and the time is the rooms with a light on, no two windows alike; when a minute passes, lights go off in the old numeral and on in the new | [Store](https://apps.garmin.com/apps/16d08cee-084c-4d8f-a1fc-4ea26870a2bd) |
+| [Sunday Best](apps/sundaybest/) | Watch face | A dress watch: polished batons on a brushed dial, two hands with a lit side and a shaded side, and nothing else; silver, champagne or midnight blue | in review |
+| [Nightlight](apps/nightlight/) | Watch face | Painted numerals and sword hands filled with the same paint, which glows green or blue in always-on | in review |
+| [Cufflink](apps/cufflink/) | Watch face | A 12 and a 6 cut from metal on an ivory dial, and straight hands with a line of black down the middle; gold or steel | in review |
+| [Enamel](apps/enamel/) | Watch face | Roman numerals on enamel, leaf hands, and the seconds in a small dial of their own; white or black | in review |
+| [Drawing Board](apps/drawingboard/) | Watch face | A dial ruled into rings, with three numerals and a line for each hour between; salmon or silver | in review |
+| [Second Home](apps/secondhome/) | Watch face | The time here, and the time somewhere else on a third hand that goes round once a day; green or blue | in review |
+| [Gibbous](apps/gibbous/) | Watch face | The Moon as it is tonight in a small sky of its own, with the day and the date; blue or silver | in review |
+| [Clockmaker](apps/clockmaker/) | Watch face | One long hand for the minutes, and the hours and the seconds each on a small dial; silver or slate | in review |
+| [Three Dials](apps/threedials/) | Watch face | Three small dials, each with a hand of its own: your pulse, the watch's battery, and your steps or the distance walked; slate or silver | in review |
+| [Night Swim](apps/nightswim/) | Watch face | A bar of light for every hour, over water a drop has just fallen in; sea that glows blue in always-on, or black that glows green | in review |
+| [Bright Side](apps/brightside/) | Watch face | Nightlight's dial for the watches sunlight lights up: the fēnix 7, fēnix 8 Solar, Forerunner 255 and Forerunner 955 | in review |
 | [Battery Planner](apps/battery/) | Glance + app | When to charge, projected from the last week's drain, and how long the charge will take | [Store](https://apps.garmin.com/apps/2b0600c0-1bcd-41db-b00b-1181a7407c1d) |
 | [Sun and Moon](apps/sunmoon/) | Glance + app | The next sun event, golden and blue hour and the moon, offline | [Store](https://apps.garmin.com/apps/58e942b4-a87e-475d-a9d4-1cf8ec00551c) |
 | [Sun Compass](apps/suncompass/) | Glance + app | A compass rose with today's sun path drawn across it | [Store](https://apps.garmin.com/apps/80bfaa63-896c-417b-be49-b961ed2b4af4) |
