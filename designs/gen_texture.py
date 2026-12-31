@@ -1854,7 +1854,8 @@ def install_source(key):
     out = {}
     for name in TEMPLATES:
         out["source/" + name] = (INSTALLED % name) + fill((MC / name).read_text(), key)
-    out["tests/TextureTests.mc"] = (INSTALLED % "TextureTests.mc") + fill((MC / "TextureTests.mc").read_text(), key)
+    for name in ("TextureTests.mc", "PoolTests.mc"):
+        out["tests/" + name] = (INSTALLED % name) + fill((MC / name).read_text(), key)
     out["source/Face.mc"] = face_mc(key)
     out["source/Choices.mc"] = choices_mc(key)
     if FACES[key].get("files"):

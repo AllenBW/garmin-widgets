@@ -629,7 +629,7 @@ class StrataView extends WatchUi.WatchFace {
         if (base == null) {
             try {
                 if (_base == null) {
-                    _base = Graphics.createBufferedBitmap({:width => dc.getWidth(), :height => dc.getHeight()});
+                    _base = Graphics.createBufferedBitmap({:width => dc.getWidth(), :height => dc.getHeight(), :colorDepth => 16});
                 }
                 base = (_base as Graphics.BufferedBitmapReference).get() as Graphics.BufferedBitmap?;
             } catch (e) {

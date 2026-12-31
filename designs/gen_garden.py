@@ -13,7 +13,7 @@ For each face, in apps/<app>/:
 
 - source/Bed.mc (the garden every face has), Plot.mc (its layout:
   Terrarium.mc, Landscape.mc or Wreath.mc), GardenView.mc, GardenApp.mc,
-  GardenDelegate.mc, Sample.mc and tests/GardenTests.mc, with the face's
+  GardenDelegate.mc, Sample.mc, tests/GardenTests.mc and tests/PoolTests.mc, with the face's
   name and its layout's fractions set in; monkey.jungle and the sample
   jungles; the launcher icon; devices.class; and, once, manifest.xml (its
   id is the app's for good, so one that is there is left alone).
@@ -644,7 +644,8 @@ def source(spec):
     for name in ("Bed.mc", "GardenView.mc", "GardenApp.mc", "GardenDelegate.mc", "Sample.mc"):
         out["source/" + name] = fill((MC / name).read_text(), spec, g, d)
     out["source/Plot.mc"] = fill((MC / LAYOUT_MC[spec["layout"]]).read_text(), spec, g, d)
-    out["tests/GardenTests.mc"] = fill((MC / "GardenTests.mc").read_text(), spec, g, d)
+    for name in ("GardenTests.mc", "PoolTests.mc"):
+        out["tests/" + name] = fill((MC / name).read_text(), spec, g, d)
     if spec["layout"] == "landscape":                             # its Sun's day, which only it has
         out["tests/SunTests.mc"] = fill((MC / "SunTests.mc").read_text(), spec, g, d)
     for path, text in (spec.get("files") or {}).items():          # a face's own, over these
