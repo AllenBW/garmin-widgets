@@ -197,6 +197,7 @@ class BlocksView extends WatchUi.WatchFace {
     // that turned in standby has already marked them to be drawn again
     function onExitSleep() as Void {
         Lib.Device.woke();
+        Lib.Editor.woke();
         _log.wake();
         _awake = true;
         WatchUi.requestUpdate();
@@ -232,7 +233,10 @@ class BlocksView extends WatchUi.WatchFace {
             }
             return;
         }
-        var late = _late;
+        // In the watch's own face editor (Lib.Editor) a frame comes only when
+        // the wearer does something there, and one the face asks for does
+        // not: a start's first frame there is every reading, not the time alone
+        var late = _late && !Lib.Editor.on;
         _late = false;
         if (late) {
             var time = layout(dc, false, true);

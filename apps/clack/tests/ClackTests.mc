@@ -4,6 +4,7 @@ import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Test;
+import Toybox.WatchUi;
 
 // Run No Evil tests for Clack: scripts/test.sh clack [device].
 
@@ -170,6 +171,10 @@ function testClackRollsOnWake(logger as Logger) as Boolean {
     view.setStill();
     view.onLayout(dc);
     view.setState(7, 58, true, true);
+    // an ordinary day of its own: on the 1st of January the leaves roll to the
+    // year at midnight (testMidnightTrigger), and run on that day this test
+    // read "2027" where it asks for 00:00 (2027-01-01)
+    view.setClock(2026, 6, 15, 7, 58);
     view.onUpdate(dc);
     var frames = view.rollTo(8 * 60 + 1);
     logger.debug("07:58 to 08:01 in " + frames + " frames");
@@ -663,5 +668,171 @@ function testMidnightTurnsItsLeaf(logger as Logger) as Boolean {
     view.release();
     Application.Storage.deleteValue(Lib.Whose.SOURCE);
     Application.Storage.deleteValue("Year");
+    return true;
+}
+
+// In the watch's own face editor a frame comes only when the wearer does
+// something there, and one the face asks for does not (a fēnix 8,
+// 2026-12-31): a start there is every half made and the lamp's pool in, in
+// its first frame; a plastic, an ink or a view chosen is every half made
+// again in the one frame that follows; and a minute that turned is on the
+// leaves at once, nothing rolling. On the wrist a start is as it was, the
+// leaves flat first; the face knows the editor from the start it makes and
+// from what it asks of the delegate, until the next wake
+(:test)
+function testClackWholeInTheEditor(logger as Logger) as Boolean {
+    var dc = ClackTesting.screen();
+    var look = Application.Storage.getValue(Lib.Look.KEY);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
+    // the phone's from here, whatever the watch face editor holds (the simulator keeps its last choices)
+    Application.Storage.setValue(Lib.Whose.SOURCE, Lib.Whose.PHONE);
+    Application.Storage.setValue(Lib.Look.KEY, Lib.Look.YOURS);
+    Application.Properties.setValue("Style", 1);
+    Application.Properties.setValue("Accent", 0);
+    Application.Properties.setValue("DataColor", 0);
+    ClackSettings.changedOnPhone();
+    Lib.Editor.woke();
+    var view = new ClackView();
+    view.setStill();
+    view.setGradual();                     // the halves and the lamp's pool over frames, as on the watch
+    view.onLayout(dc);
+    view.setMoment(2026, 10, 15, 10, 5, true, true);
+    view.onUpdate(dc);
+    Test.assertEqualMessage(view.halvesMade(), 0, "on the wrist a start's first frame makes no half");
+    Test.assertMessage(!view.lit(), "and the face is not yet lit through");
+    view.release();
+    view = null;
+
+    Lib.Editor.begun(null);
+    Test.assertMessage(!Lib.Editor.on, "a start with nothing said is no editor's");
+    Lib.Editor.begun({:launchedFromGlance => true});
+    Test.assertMessage(!Lib.Editor.on, "nor one from somewhere else");
+    Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+    Test.assertMessage(Lib.Editor.on, "the editor says so when it starts the face");
+    Test.assertMessage(!Lib.Editor.asked(), "and what it asks after is not the first");
+    var whole = new ClackView();
+    whole.setStill();
+    whole.setGradual();
+    whole.onLayout(dc);
+    whole.setMoment(2026, 10, 15, 10, 5, true, true);
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.halvesMade(), 8, "in the editor a start's first frame makes every half");
+    Test.assertMessage(whole.lit(), "and the lamp's pool: the face whole");
+
+    Application.Properties.setValue("Accent", 2);
+    Application.Properties.setValue("DataColor", 3);
+    ClackSettings.changedOnPhone();
+    whole.reloadSettings();                // a plastic and an ink chosen
+    Test.assertEqualMessage(whole.halvesMade(), 0, "a plastic chosen: every half is to be made again");
+    whole.onUpdate(dc);
+    Test.assertMessage(whole.halvesMade() == 8 && whole.lit(), "and is, in the one frame that follows");
+    Test.assertEqualMessage(ClackTesting.joined(whole.shows()), "1005", "the time as it was");
+    Application.Properties.setValue("Style", 0);
+    ClackSettings.changedOnPhone();
+    whole.reloadSettings();                // another view: the leaves laid out again
+    Test.assertEqualMessage(whole.halvesMade(), 0, "a view chosen: every half for its layout");
+    whole.onUpdate(dc);
+    Test.assertMessage(whole.halvesMade() == 8 && whole.lit(), "made in the one frame too, no frame of flat leaves");
+
+    whole.setClock(2026, 10, 15, 10, 8);   // the clock three minutes on with the editor open
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(ClackTesting.joined(whole.shows()), "1008", "a minute that turned is on the leaves at once");
+    Test.assertMessage(whole.halvesMade() == 8 && whole.lit(), "every half made for it");
+    Test.assertEqualMessage(whole.rollTo(10 * 60 + 8), 0, "and nothing rolling");
+    whole.setFlip(3, "9", 60);             // a leaf caught mid-flip as the editor takes the face
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(ClackTesting.joined(whole.shows()), "1008", "a leaf mid-flip is the time's again");
+    Test.assertEqualMessage(whole.rollTo(10 * 60 + 8), 0, "with no flip left to run");
+
+    // a face the editor did not start learns of it from the first thing asked
+    Lib.Editor.woke();
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    var delegate = new ClackDelegate(whole);
+    delegate.onWatchFaceConfigEdited({:type => WatchUi.WATCH_FACE_CONFIG_TYPE_STYLE, :committed => false}
+                                     as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean});
+    Test.assertMessage(Lib.Editor.on, "the editor's event says the editor has the face");
+    whole.onUpdate(dc);
+    Test.assertMessage(whole.halvesMade() == 8 && whole.lit(), "and the next frame is the face whole");
+    whole.onExitSleep();
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    whole.release();
+    ClackHelp.restore(look, source);
+    return true;
+}
+
+// A plastic chosen in the watch face editor shows as it is chosen: with
+// another look on, where the plastic and the ink are not what is drawn, your
+// look goes on. An event that moves neither leaves the look as it is, the
+// editor's first, as its pages open, too
+(:test)
+function testClackEditorChoiceShows(logger as Logger) as Boolean {
+    if (!(Application has :WatchFaceConfig)) {
+        logger.debug("no watch face editor here");
+        return true;
+    }
+    var ids = WatchFaceConfig.getIds();
+    var named = (ids != null && ids.size() > 0) ? ids[0] : null;
+    var held = WatchFaceConfig.getSettings(named);
+    if (held == null) {
+        logger.debug("the editor has no settings here");
+        return true;
+    }
+    var look = Application.Storage.getValue(Lib.Look.KEY);
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
+    var accent = held.accentColor;
+    var before = (accent != null) ? accent.color : null;
+    var dc = ClackTesting.screen();
+    var view = ClackTesting.view(dc);
+    var delegate = new ClackDelegate(view);
+    Lib.Whose.handOver();
+    var have = ClackSettings.read()[1];               // the face seen once: who has each setting is recorded
+    Lib.Look.take(Lib.Look.BRIGHT);                   // a hold: high visibility, whose colours are its own
+    view.reloadSettings();
+    var options = {:type => WatchUi.WATCH_FACE_CONFIG_TYPE_ACCENT_COLOR, :committed => false};
+    if (named != null) {
+        options[:configId] = named;
+    }
+    var event = options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean};
+    delegate.onWatchFaceConfigEdited(event);          // the editor's first: nothing moved
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.BRIGHT, "an event that moves no colour leaves the look as it is");
+    delegate.onWatchFaceConfigEdited(event);
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.BRIGHT, "and the next the same");
+
+    var want = (have == 2) ? 3 : 2;
+    var set = false;
+    try {
+        var picked = (accent != null) ? accent : new WatchFaceConfig.Color();
+        picked.color = Choices.LEAVES[want];
+        held.accentColor = picked;
+        WatchFaceConfig.setSettings(named, held);
+        var now = WatchFaceConfig.getSettings(named);
+        var kept = (now != null) ? now.accentColor : null;
+        set = kept != null && kept.color == Choices.LEAVES[want];
+    } catch (e) {
+        set = false;
+    }
+    if (!set) {
+        logger.debug("the editor's settings can't be set here");
+    } else {
+        delegate.onWatchFaceConfigEdited(event);      // a plastic chosen in the editor, not yet kept
+        Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "a plastic chosen with another look on: your look goes on");
+        Test.assertEqualMessage(ClackSettings.read()[1], want, "and the plastic chosen is the face's");
+        view.setState(14, 38, false, true);
+        Test.assertEqualMessage(view.colors()[0], (Choices.LEAVES[want] >> 1) & 0x7F7F7F, "drawn at its own shade");
+        view.onUpdate(dc);
+        logger.debug("a plastic chosen in the editor with another look on: shown, in your look");
+    }
+    try {
+        if (accent != null) {
+            accent.color = before;
+        }
+        held.accentColor = accent;
+        WatchFaceConfig.setSettings(named, held);
+    } catch (e) {
+        logger.debug("the editor's colour could not be put back");
+    }
+    Lib.Editor.woke();
+    view.release();
+    ClackHelp.restore(look, source);
     return true;
 }

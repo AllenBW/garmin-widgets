@@ -1,8 +1,10 @@
 import Toybox.Application;
+import Toybox.Application.WatchFaceConfig;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Test;
+import Toybox.WatchUi;
 
 // Orb's colours: the palette and the time and date colour, chosen on the
 // phone, in the face's menu on the watch or in the watch face editor,
@@ -189,6 +191,63 @@ function testOrbMenu(logger as Logger) as Boolean {
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the look chosen as a hold chooses it");
     Test.assertEqualMessage(Application.Properties.getValue(Lib.Look.KEY), Lib.Look.LOW, "and the phone's setting with it");
     Test.assertMessage(Lib.Look.LOW.equals(Application.Storage.getValue(Lib.Look.SEEN)), "taken as seen");
+    OrbColours.restore(was);
+    return true;
+}
+
+// A palette chosen in the watch face editor shows as it is chosen: with
+// another look on, where the palette and the time colour are not what is
+// drawn, your look goes on. An event that moves neither leaves the look as it
+// is, the editor's first, as its pages open, too
+(:test)
+function testOrbEditorChoiceShows(logger as Logger) as Boolean {
+    if (!(Application has :WatchFaceConfig)) {
+        logger.debug("no watch face editor here");
+        return true;
+    }
+    var ids = WatchFaceConfig.getIds();
+    var named = (ids != null && ids.size() > 0) ? ids[0] : null;
+    var held = WatchFaceConfig.getSettings(named);
+    if (held == null) {
+        logger.debug("the editor has no settings here");
+        return true;
+    }
+    var was = OrbColours.save();
+    var style = held.styleId;
+    var view = new OrbView();
+    view.onLayout(OrbColours.dc());
+    var delegate = new OrbDelegate(view);
+    Lib.Whose.handOver();
+    OrbColours.colors(Lib.Look.YOURS);             // the face seen once: who has each setting is recorded
+    Lib.Look.take(Lib.Look.BRIGHT);                   // a hold: high visibility, whose colours are its own
+    view.reloadSettings();
+    var options = {:type => WatchUi.WATCH_FACE_CONFIG_TYPE_STYLE, :committed => false};
+    if (named != null) {
+        options[:configId] = named;
+    }
+    var event = options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean};
+    delegate.onWatchFaceConfigEdited(event);          // the editor's first, a style's even: nothing moved
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.BRIGHT, "an event that moves no colour leaves the look as it is");
+    delegate.onWatchFaceConfigEdited(event);
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.BRIGHT, "and the next the same");
+
+    var want = (style != null && style == 4) ? 5 : 4;
+    held.styleId = want;
+    WatchFaceConfig.setSettings(named, held);
+    var now = WatchFaceConfig.getSettings(named);
+    if (now == null || now.styleId != want) {
+        logger.debug("the editor's settings can't be set here");
+    } else {
+        delegate.onWatchFaceConfigEdited(event);      // a palette chosen in the editor, not yet kept
+        Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "a palette chosen with another look on: your look goes on");
+        var c = view.colors(Lib.Look.mode());
+        var q = Lib.Numbers.yours(want, 0);
+        Test.assertMessage(c.sun == q.sun && c.weather == q.weather && c.body == q.body, "and the palette chosen is the one drawn");
+        logger.debug("a palette chosen in the editor with another look on: shown, in your look");
+    }
+    held.styleId = style;
+    WatchFaceConfig.setSettings(named, held);
+    Lib.Editor.woke();
     OrbColours.restore(was);
     return true;
 }

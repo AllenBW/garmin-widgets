@@ -6,6 +6,7 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.Test;
 import Toybox.Time;
+import Toybox.WatchUi;
 
 // Run No Evil tests for Wall: scripts/test.sh wall [device]. Lib.Numbers is
 // tested with Blocks.
@@ -291,4 +292,121 @@ module WallHelp {
             Application.Storage.deleteValue(Lib.Whose.SOURCE);
         }
     }
+}
+
+// In the watch's own face editor a frame comes only when the wearer does
+// something there, and one the face asks for does not (a fēnix 8,
+// 2026-12-31): a start there is the wall whole, the time on it and the band
+// in its first frame, and a colour chosen is all of it again in the one frame
+// that follows. On the wrist a start is as it was, the time alone first; the
+// face knows the editor from the start it makes and from what it asks of the
+// delegate, until the next wake
+(:test)
+function testWallWholeInTheEditor(logger as Logger) as Boolean {
+    var settings = System.getDeviceSettings();
+    var dc = (Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight}).get()
+              as Graphics.BufferedBitmap).getDc();
+    Lib.Editor.woke();
+    var view = new WallView();
+    view.onLayout(dc);
+    view.onUpdate(dc);
+    Test.assertMessage(!view.built() && !view.settled(), "on the wrist a start's first frame is the time alone");
+    view = null;
+
+    Lib.Editor.begun(null);
+    Test.assertMessage(!Lib.Editor.on, "a start with nothing said is no editor's");
+    Lib.Editor.begun({:launchedFromGlance => true});
+    Test.assertMessage(!Lib.Editor.on, "nor one from somewhere else");
+    Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+    Test.assertMessage(Lib.Editor.on, "the editor says so when it starts the face");
+    Test.assertMessage(!Lib.Editor.asked(), "and what it asks after is not the first");
+    var whole = new WallView();
+    whole.onLayout(dc);
+    whole.onUpdate(dc);
+    Test.assertMessage(whole.built() && whole.settled(), "in the editor a start's first frame is the wall whole, the time on it and the band");
+    Test.assertEqualMessage(whole.composed, 1, "the time drawn once");
+    whole.reloadSettings();          // a colour chosen: the wall to make again in it
+    Test.assertMessage(!whole.built(), "a choice: the wall is to be made again");
+    whole.onUpdate(dc);
+    Test.assertMessage(whole.built() && whole.settled(), "and is whole in the one frame that follows");
+    var composed = whole.composed;
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.composed, composed, "the frame after draws nothing again");
+
+    // a face the editor did not start learns of it from the first thing asked
+    Lib.Editor.woke();
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    var look = WallHelp.look();           // the event is taken as a change in the editor: whose the settings are, put back
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
+    var delegate = new WallDelegate(whole);
+    delegate.onWatchFaceConfigEdited({:type => WatchUi.WATCH_FACE_CONFIG_TYPE_STYLE, :committed => false}
+                                     as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean});
+    Test.assertMessage(Lib.Editor.on, "the editor's event says the editor has the face");
+    whole.onUpdate(dc);
+    Test.assertMessage(whole.built() && whole.settled(), "and the next frame is the face whole");
+    whole.onExitSleep();
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    WallHelp.restore(look, source);
+    return true;
+}
+
+// A palette chosen in the watch face editor shows as it is chosen: with
+// another look on, where the palette and the time colour are not what is
+// drawn, your look goes on. An event that moves neither leaves the look as it
+// is, the editor's first, as its pages open, too
+(:test)
+function testWallEditorChoiceShows(logger as Logger) as Boolean {
+    if (!(Application has :WatchFaceConfig)) {
+        logger.debug("no watch face editor here");
+        return true;
+    }
+    var ids = WatchFaceConfig.getIds();
+    var named = (ids != null && ids.size() > 0) ? ids[0] : null;
+    var held = WatchFaceConfig.getSettings(named);
+    if (held == null) {
+        logger.debug("the editor has no settings here");
+        return true;
+    }
+    var look = WallHelp.look();
+    var source = Application.Storage.getValue(Lib.Whose.SOURCE);
+    var style = held.styleId;
+    var settings = System.getDeviceSettings();
+    var dc = (Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight}).get()
+              as Graphics.BufferedBitmap).getDc();
+    var view = new WallView();
+    view.onLayout(dc);
+    var delegate = new WallDelegate(view);
+    Lib.Whose.handOver();
+    Lib.Config.read(Lib.Numbers.PALETTES.size(), [] as Array<Complications.Type>);    // the face seen once: who has each setting is recorded
+    Lib.Look.take(Lib.Look.BRIGHT);                   // a hold: high visibility, whose colours are its own
+    view.reloadSettings();
+    var options = {:type => WatchUi.WATCH_FACE_CONFIG_TYPE_STYLE, :committed => false};
+    if (named != null) {
+        options[:configId] = named;
+    }
+    var event = options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean};
+    delegate.onWatchFaceConfigEdited(event);          // the editor's first, a style's even: nothing moved
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.BRIGHT, "an event that moves no colour leaves the look as it is");
+    delegate.onWatchFaceConfigEdited(event);
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.BRIGHT, "and the next the same");
+
+    var want = (style != null && style == 4) ? 5 : 4;
+    held.styleId = want;
+    WatchFaceConfig.setSettings(named, held);
+    var now = WatchFaceConfig.getSettings(named);
+    if (now == null || now.styleId != want) {
+        logger.debug("the editor's settings can't be set here");
+    } else {
+        delegate.onWatchFaceConfigEdited(event);      // a palette chosen in the editor, not yet kept
+        Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "a palette chosen with another look on: your look goes on");
+        Test.assertEqualMessage(Lib.Config.read(Lib.Numbers.PALETTES.size(), [] as Array<Complications.Type>)[0], want,
+                                "and the palette chosen is the one drawn");
+        view.onUpdate(dc);
+        logger.debug("a palette chosen in the editor with another look on: shown, in your look");
+    }
+    held.styleId = style;
+    WatchFaceConfig.setSettings(named, held);
+    Lib.Editor.woke();
+    WallHelp.restore(look, source);
+    return true;
 }

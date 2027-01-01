@@ -462,6 +462,7 @@ class ShuttleView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();
+        Lib.Editor.woke();
         _log.wake();
         _awake = true;
         _waking = true;
@@ -653,9 +654,19 @@ class ShuttleView extends WatchUi.WatchFace {
     // would pass the watchdog in one go, so it takes two or three frames,
     // each row's turn coming round. A start lights the time alone, then
     // BUILD digits a frame. `all` draws them regardless.
+    //
+    // In the watch's own face editor (Lib.Editor) a frame comes only when the
+    // wearer does something there, and one the face asks for does not: every
+    // row that needs it is drawn in the frame there is, a start's first too,
+    // and nothing slides (a face at rest is a third of what the watchdog
+    // allows), so the palette chosen is the palette seen.
     private function drawRows(dc as Dc, all as Boolean) as Void {
         var t = now();
         var count = _rows.size();
+        var whole = Lib.Editor.on;
+        if (whole) {
+            all = true;
+        }
         var budget = _building ? BUILD : BUDGET;
         var timeOnly = _late && !all;
         _late = false;
@@ -667,6 +678,10 @@ class ShuttleView extends WatchUi.WatchFace {
             var k = r.key;
             var from = _rollFrom[k];
             if (from != null) {
+                if (whole) {
+                    _rollFrom[k] = null;     // in the editor a reading that changed is simply the new one
+                    from = null;
+                }
                 r.dirty = true;
             }
             if (!r.dirty) {

@@ -1,9 +1,11 @@
 // Installed by designs/gen_garden.py from designs/garden/mc/GardenTests.mc; change it there, never in an app.
 import Toybox.Application;
+import Toybox.Application.WatchFaceConfig;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Test;
+import Toybox.WatchUi;
 
 // Lib.Garden's arithmetic against designs/gen_garden_plants.py's, the
 // settings' two ways in, and the face drawn in every state.
@@ -379,6 +381,146 @@ function testGardenDrawsEveryMode(logger as Logger) as Boolean {
             view.setAwake(true);
         }
     }
+    GardenTest.restore();
+    return true;
+}
+
+// In the watch's own face editor a frame comes only when the wearer does
+// something there, and one the face asks for does not (a fēnix 8,
+// 2026-12-31): the editor's first frame is the garden whole, and a region
+// chosen there is whole in the one frame that follows. On the wrist a start
+// is as it was, the time alone and then the garden a part a frame; the face
+// knows the editor from the start it makes and from what it asks of the
+// delegate, until the next wake
+(:test)
+function testGardenWholeInTheEditor(logger as Logger) as Boolean {
+    GardenTest.restore();
+    Lib.Editor.woke();
+    var dc = GardenTest.screen();
+    var view = new GardenView();
+    view.onLayout(dc);
+    var bed = view.bed();
+    bed.pin("WED 30", 15600, 10000, 0, false);
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    Test.assertMessage(!bed.complete(), "on the wrist a start is the time alone, then the garden a part a frame");
+
+    Lib.Editor.begun(null);
+    Test.assertMessage(!Lib.Editor.on, "a start with nothing said is no editor's");
+    Lib.Editor.begun({:launchedFromGlance => true});
+    Test.assertMessage(!Lib.Editor.on, "nor one from somewhere else");
+    Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+    Test.assertMessage(Lib.Editor.on, "the editor says so when it starts the face");
+    Test.assertMessage(!Lib.Editor.asked(), "and what it asks after is not the first");
+    view = new GardenView();
+    view.onLayout(dc);
+    bed = view.bed();
+    for (var region = 0; region < Plants.REGIONS; region++) {
+        Application.Properties.setValue(Lib.Garden.KEY, region);
+        Lib.Garden.changedOnPhone();
+        view.reloadSettings();
+        bed.pin("WED 30", 15600, 10000, region, region % 2 == 1);        // the last stage, with whoever visits it
+        view.onUpdate(dc);
+        Test.assertMessage(bed.complete(), "in the editor region " + region + " is whole in one frame, the first too");
+    }
+
+    // a face the editor did not start learns of it from the first thing asked
+    view.onExitSleep();
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    bed.pin("WED 30", 4100, 10000, 0, false);            // another stage: the garden is to be made again
+    view.onUpdate(dc);
+    Test.assertMessage(!bed.complete(), "where it is made a part a frame");
+    var delegate = new GardenDelegate(view);
+    delegate.onWatchFaceConfigEdited({:committed => false}
+                                     as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean});
+    Test.assertMessage(Lib.Editor.on, "the editor's event says the editor has the face");
+    view.onUpdate(dc);
+    Test.assertMessage(bed.complete(), "and the next frame is the garden whole");
+    Lib.Editor.woke();
+    Lib.Device._woke = null;             // onExitSleep told Lib.Device of a wake: none left for the tests after it
+    GardenTest.restore();
+    return true;
+}
+
+// A colour chosen in the editor shows as it is chosen (the owner, 2026-12-31:
+// "When I click to choose the color, I expect to see how the color has
+// changed"): with another look on, where the time is in the look's own
+// colour, the wearer's own look goes on. An event that moves no colour leaves
+// the look as it is: the editor's first, sent as its pages open, and a region
+// chosen, which every look shows
+(:test)
+function testGardenEditorColourShows(logger as Logger) as Boolean {
+    GardenTest.restore();
+    Lib.Editor.woke();
+    var dc = GardenTest.screen();
+    var view = new GardenView();
+    view.onLayout(dc);
+    var bed = view.bed();
+    var delegate = new GardenDelegate(view);
+    var event = {:committed => false} as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean};
+    Lib.Look.take(Lib.Look.LOW);                         // a hold: low light, whose time is cream
+    view.reloadSettings();
+    // the colour moves under the editor's first event: still not taken for a choice made there
+    Application.Properties.setValue(Lib.Garden.TIME_KEY, 3);
+    Lib.Garden.changedOnPhone();
+    delegate.onWatchFaceConfigEdited(event);
+    Test.assertEqualMessage(Lib.Garden.chosen(bed.choices())[1], 3, "the colour is taken up");
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "the editor's first event, sent as its pages open, leaves the look as it is");
+    delegate.onWatchFaceConfigEdited(event);
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "and so does one that moves nothing");
+    Application.Properties.setValue(Lib.Garden.KEY, 1);
+    Lib.Garden.changedOnPhone();
+    delegate.onWatchFaceConfigEdited(event);
+    Test.assertEqualMessage(bed.region(), 1, "a region chosen is taken up");
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "and leaves the look: every look shows it");
+    // the time's colour as chosen moves between two of the editor's events
+    Application.Properties.setValue(Lib.Garden.TIME_KEY, 2);
+    Lib.Garden.changedOnPhone();
+    delegate.onWatchFaceConfigEdited(event);
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "a colour moved: the wearer's own look is on, so it shows");
+    Test.assertEqualMessage(Lib.Garden.ink(Lib.Look.mode(), Lib.Garden.chosen(bed.choices())[1], 0), Lib.Garden.TIME[2], "in that colour");
+    view.onUpdate(dc);
+
+    // and by the editor's own settings, where they can be set
+    var named = null;
+    var held = null;
+    if (Application has :WatchFaceConfig) {
+        var ids = WatchFaceConfig.getIds();
+        named = (ids != null && ids.size() > 0) ? ids[0] : null;
+        held = WatchFaceConfig.getSettings(named);
+    }
+    if (held == null) {
+        logger.debug("the editor has no settings here");
+    } else {
+        var accent = held.accentColor;
+        var was = (accent != null) ? accent.color : null;
+        var want = (was != null && Lib.Garden.timeIndex(was as Number) == 4) ? 1 : 4;
+        var colour = new WatchFaceConfig.Color();
+        colour.color = Lib.Garden.TIME[want];
+        held.accentColor = colour;
+        WatchFaceConfig.setSettings(named, held);
+        var now = WatchFaceConfig.getSettings(null);
+        var kept = (now != null) ? now.accentColor : null;
+        if (kept == null || kept.color != Lib.Garden.TIME[want]) {
+            logger.debug("the editor's settings can't be set here");
+        } else {
+            Lib.Look.take(Lib.Look.BRIGHT);              // high visibility: the time white
+            view.reloadSettings();
+            delegate.onWatchFaceConfigEdited(event);
+            Test.assertEqualMessage(Lib.Garden.chosen(bed.choices())[1], want, "the colour chosen in the editor is the face's");
+            Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "and the wearer's own look is on, so it shows");
+            view.onUpdate(dc);
+            logger.debug("a colour chosen in the editor with another look on: shown in the wearer's own look");
+        }
+        if (was != null) {
+            colour.color = was;
+            held.accentColor = colour;
+        } else {
+            held.accentColor = null;
+        }
+        WatchFaceConfig.setSettings(named, held);
+    }
+    Lib.Editor.woke();
     GardenTest.restore();
     return true;
 }

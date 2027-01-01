@@ -263,6 +263,12 @@ class SignView extends WatchUi.WatchFace {
         return _tubes.size();
     }
 
+    // Whether the last frame was the face whole: the date with the numerals
+    (:debug)
+    function whole() as Boolean {
+        return !_late && !_undated && !_dateDue;
+    }
+
     function onShow() as Void {
         _pacer.onShow();
     }
@@ -281,6 +287,7 @@ class SignView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();        // the wake's first frame draws with the settings held, asking nothing
+        Lib.Editor.woke();
         _awake = true;
         _waking = true;
         _met = false;
@@ -305,6 +312,14 @@ class SignView extends WatchUi.WatchFace {
         var step = _pacer.step(started);
         var frame = _step;
         _motion += (frame != null) ? frame : step;
+        // In the watch's own face editor a frame comes only when the wearer
+        // does something there, and one asked for does not: each frame is the
+        // face whole, the date with the numerals, and nothing is struck
+        var whole = Lib.Editor.on;
+        if (whole) {
+            _late = false;
+            _undated = false;
+        }
         var fixed = _fixed;
         var moment = (fixed != null) ? fixed : now();
         var is24 = (fixed != null) ? _fixed24 : is24Hour();
@@ -354,7 +369,7 @@ class SignView extends WatchUi.WatchFace {
             _motion = hold;       // struck at 0, seen at `hold`, and never settling
         } else if (_waking) {
             var seen = _seen;
-            if (!_met && seen != null && _pacer.proven() && titled == _titled
+            if (!whole && !_met && seen != null && _pacer.proven() && titled == _titled
                 && !(seen[0].equals(hours) && seen[1].equals(minutes) && (titled || seen[2].equals(texts[2])))) {
                 // A wake that finds the time changed: its first frame is what
                 // still stands, from the pictures kept and straight to the
@@ -373,12 +388,12 @@ class SignView extends WatchUi.WatchFace {
             }
             _waking = false;
             _seen = null;
-            if (seen != null && _pacer.proven()) {
+            if (!whole && seen != null && _pacer.proven()) {
                 begin(seen, texts, false, titled);
             }
         } else {
             var shown = _shown;
-            if (shown != null && _awake && _pacer.proven()
+            if (!whole && shown != null && _awake && _pacer.proven()
                 && !(shown[0].equals(hours) && shown[1].equals(minutes) && shown[2].equals(texts[2]))) {
                 begin(shown, texts, true, titled);
             }

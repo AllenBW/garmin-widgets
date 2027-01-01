@@ -7,10 +7,13 @@ import Toybox.WatchUi;
 // look (Lib.Look), its name standing in the date's place for a moment,
 // unless the garden takes it for something of its own under the finger
 // (Bed.pressed: nothing, in a face with no readings). In the watch face
-// editor a tap on a reading picks its slot, and each edit redraws.
+// editor a tap on a reading picks its slot, and each edit shows as it is
+// made: whatever the editor asks here tells the face the editor has it
+// (Lib.Editor), and the frame it then gives is the face whole.
 class GardenDelegate extends WatchUi.WatchFaceDelegate {
 
     private var _view as GardenView;
+    private var _met as Boolean = false;          // the editor has sent its first event, the one that moves nothing
 
     function initialize(view as GardenView) {
         WatchFaceDelegate.initialize();
@@ -29,12 +32,24 @@ class GardenDelegate extends WatchUi.WatchFaceDelegate {
     }
 
     // The editor changed the region or the time's colour, or was left: what
-    // it changed is its until the phone app's settings next change it
+    // it changed is its until the phone app's settings next change it. A
+    // colour chosen there is one the wearer's own look shows (the other looks
+    // have the time in colours of their own), so with another look on, where
+    // the choice would not be seen, the wearer's own goes on: only when a
+    // colour moved, which the editor's first event, sent as its pages open
+    // with nothing chosen, does not
     function onWatchFaceConfigEdited(options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?,
                                                  :committed as Boolean}) as Void {
+        Lib.Editor.asked();                  // the watch draws the face there only as the wearer moves: each frame whole
+        var bed = _view.bed();
+        var inks = bed.inks();               // the colours as they were shown
         Lib.Garden.changedInEditor();
-        _view.bed().editorChanged();
+        bed.editorChanged();
         _view.reloadSettings();
+        if (_met && bed.inks() != inks) {
+            bed.yours();
+        }
+        _met = true;
         WatchUi.requestUpdate();
     }
 
@@ -46,6 +61,7 @@ class GardenDelegate extends WatchUi.WatchFaceDelegate {
         if (slot == null) {
             return false;
         }
+        Lib.Editor.asked();
         setSelectedComplication(slot);
         return true;
     }

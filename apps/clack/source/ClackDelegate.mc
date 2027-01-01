@@ -10,6 +10,7 @@ import Toybox.WatchUi;
 class ClackDelegate extends WatchUi.WatchFaceDelegate {
 
     private var _view as ClackView;
+    private var _colours as Array<Number>? = null;   // the plastic and the ink at the editor's last event
 
     function initialize(view as ClackView) {
         WatchFaceDelegate.initialize();
@@ -17,10 +18,23 @@ class ClackDelegate extends WatchUi.WatchFaceDelegate {
     }
 
     // The editor changed the view or a colour: it wins over the phone
-    // app's settings until they are next changed
+    // app's settings until they are next changed.
+    // A choice shows as it is made: the frame the editor then gives is the
+    // face whole (Lib.Editor: the watch draws the face there only as the
+    // wearer moves), and a plastic or an ink chosen there is your look's, so
+    // with another look on, where neither is drawn, your look goes on. Only
+    // when one of them moved: the editor's first event, as its pages open,
+    // moves nothing.
     function onWatchFaceConfigEdited(options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?,
                                                  :committed as Boolean}) as Void {
+        Lib.Editor.asked();
         ClackSettings.changedInEditor();
+        var s = ClackSettings.read();
+        var was = _colours;
+        _colours = [s[1], s[2]] as Array<Number>;
+        if (was != null && (was[0] != s[1] || was[1] != s[2]) && Lib.Look.mode() != Lib.Look.YOURS) {
+            Lib.Look.take(Lib.Look.YOURS);
+        }
         _view.reloadSettings();
         WatchUi.requestUpdate();
     }

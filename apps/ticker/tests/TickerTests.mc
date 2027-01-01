@@ -1,9 +1,11 @@
 import Toybox.Application;
+import Toybox.Application.WatchFaceConfig;
 import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Test;
+import Toybox.WatchUi;
 
 // Run No Evil tests for Ticker: scripts/test.sh ticker [device]
 
@@ -386,5 +388,75 @@ function tickerLightsFast(logger as Test.Logger) as Boolean {
     view.setClock(4000);
     view.onUpdate(dc);
     Test.assertEqualMessage(view.charsLastFrame(), 0, "a wake with nothing changed: a blit");
+    return true;
+}
+
+// In the watch's own face editor a frame comes only when the wearer does
+// something there, and one the face asks for does not (a fēnix 8,
+// 2026-12-31): a start there is every band in its first frame, a palette
+// chosen is every band in the one frame that follows, and nothing moves. On
+// the wrist a start is as it was, the time alone first; the face knows the
+// editor from the start it makes and from what it asks of the delegate,
+// until the next wake
+(:test)
+function tickerWholeInTheEditor(logger as Test.Logger) as Boolean {
+    var dc = TickerTest.dc();
+    var next = TickerTest.values("10/31", "14", "39", "19:22", "4:43", "46°", "52", "38", "72", "6214", "82", "87%");
+    Lib.Editor.woke();
+    var view = new TickerView();
+    view.onLayout(dc);
+    view.setClock(1000);
+    view.setValues(TickerTest.base());
+    view.setAwake(true);
+    view.onUpdate(dc);
+    Test.assertMessage(view.timeOnly(), "on the wrist a start's first frame is the time alone");
+    Test.assertMessage(view.isAnimating(), "the rest to come");
+    view = null;
+
+    Lib.Editor.begun(null);
+    Test.assertMessage(!Lib.Editor.on, "a start with nothing said is no editor's");
+    Lib.Editor.begun({:launchedFromGlance => true});
+    Test.assertMessage(!Lib.Editor.on, "nor one from somewhere else");
+    Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+    Test.assertMessage(Lib.Editor.on, "the editor says so when it starts the face");
+    Test.assertMessage(!Lib.Editor.asked(), "and what it asks after is not the first");
+    var whole = new TickerView();
+    whole.onLayout(dc);
+    whole.setClock(1000);
+    whole.setValues(TickerTest.base());
+    whole.onUpdate(dc);
+    var all = whole.charsLastFrame();
+    Test.assertMessage(!whole.timeOnly() && all > 0, "in the editor a start's first frame is more than the time");
+    Test.assertMessage(!whole.isAnimating(), "every band, with nothing left for a frame after");
+    whole.reloadSettings();          // a palette chosen: every band again, in its colours
+    whole.setClock(1100);
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.charsLastFrame(), all, "a choice is every band in the one frame that follows");
+    Test.assertMessage(!whole.isAnimating(), "with nothing left");
+    whole.setValues(next);           // a minute turns there: no tape runs, the readings are simply the new ones
+    whole.setClock(1200);
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.minuteSteps(), 0, "nothing moves in the editor");
+    Test.assertMessage(!whole.isAnimating() && whole.charsLastFrame() > 0, "the new minute drawn at once, nothing left");
+    Test.assertEqualMessage(whole.centre(0), Lib.Numbers.COUNTDOWN, "the top tape on what changed");
+
+    // a face the editor did not start learns of it from the first thing asked, a move under way landed
+    whole.setAwake(true);
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    whole.setValues(TickerTest.values("10/31", "14", "40", "19:22", "4:42", "46°", "52", "38", "72", "6214", "82", "87%"));
+    whole.setClock(1300);
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.minuteSteps(), 1, "on the wrist a minute moves the tape");
+    var was = TickerColours.save();       // the event is taken as a change in the editor: whose the settings are, put back
+    var delegate = new TickerDelegate(whole);
+    delegate.onWatchFaceConfigEdited({:type => WatchUi.WATCH_FACE_CONFIG_TYPE_STYLE, :committed => false}
+                                     as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean});
+    Test.assertMessage(Lib.Editor.on, "the editor's event says the editor has the face");
+    whole.setClock(1400);
+    whole.onUpdate(dc);
+    Test.assertMessage(!whole.isAnimating() && whole.minuteSteps() == 0, "the move landed, every band drawn, nothing left");
+    whole.setAwake(true);
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    TickerColours.restore(was);
     return true;
 }

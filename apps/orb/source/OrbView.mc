@@ -307,6 +307,8 @@ class OrbView extends WatchUi.WatchFace {
     }
 
     // New readings: a band that changed moves while awake, else just changes
+    // (and in the watch's own face editor, where no frame the face asks for
+    // comes: a motion begun there would never be seen through)
     private function take(fresh as Array<String>) as Void {
         var first = _values.size() == 0;
         _values = fresh;
@@ -321,7 +323,7 @@ class OrbView extends WatchUi.WatchFace {
             if (same(was, now)) {
                 continue;
             }
-            if (_awake && _motion) {
+            if (_awake && _motion && !Lib.Editor.on) {
                 plan(i, was, now);
             } else {
                 b.set(now);
@@ -391,6 +393,7 @@ class OrbView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();
+        Lib.Editor.woke();
         _log.wake();
         _awake = true;
         _waking = true;
@@ -491,7 +494,12 @@ class OrbView extends WatchUi.WatchFace {
             onLayout(dc);
         }
         var bands = System.getTimer();
-        var polys = drawBands(target, bitmap == null);
+        // In the watch's own face editor (Lib.Editor) a frame comes only when
+        // the wearer does something there: every band that needs it is drawn
+        // in the frame there is, a start's first too (the face at rest is a
+        // little over the budget, which passes at four times), so the
+        // palette chosen is the palette seen
+        var polys = drawBands(target, bitmap == null || Lib.Editor.on);
         _log.part = System.getTimer() - bands;
         if (bitmap != null) {
             dc.drawBitmap(0, 0, bitmap);

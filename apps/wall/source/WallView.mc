@@ -283,6 +283,7 @@ class WallView extends WatchUi.WatchFace {
     // turned in standby has already marked it to be drawn again
     function onExitSleep() as Void {
         Lib.Device.woke();
+        Lib.Editor.woke();
         _log.wake();
         _awake = true;
         _bandDirty = true;
@@ -306,7 +307,7 @@ class WallView extends WatchUi.WatchFace {
             _titled = titled;
             _bandDirty = true;
         }
-        var late = _late && !thin;             // the band the frame after
+        var late = _late && !thin && !Lib.Editor.on;    // the band the frame after (in the watch's face editor, this one)
         _late = false;
         if (_bandDirty && !late) {
             layoutBand(dc, thin);
@@ -348,13 +349,30 @@ class WallView extends WatchUi.WatchFace {
     // it is (a new minute, or a start's first frame, on black), or the next
     // rows of the wall, and the time on it once it is whole. So a new time
     // is never late for the wall, and the time is drawn twice on a start.
+    //
+    // In the watch's own face editor (Lib.Editor) a frame comes only when the
+    // wearer does something there, and one the face asks for does not: the
+    // wall whole and the time on it are made in the frame there is, a start's
+    // first too, so the colour chosen is the colour seen, the wall's as well.
+    // The wall whole is its rows from the strip, a picture each; where the
+    // pool gave no strip a row is its digits one by one, and the wall fills
+    // a batch a frame there too, the time on what there is of it.
     private function drawAwake(dc as Dc) as Void {
         var frame = bitmaps(dc);
         if (frame == null) {
             drawTime(dc);
             return;
         }
-        if (_frameDirty) {
+        if (Lib.Editor.on) {
+            var rows = false;
+            while (_baseRow < ROWS && (!rows || _dim != null)) {
+                drawWall((_base as Graphics.BufferedBitmap).getDc());
+                rows = true;
+            }
+            if (_frameDirty || rows) {
+                compose(frame);
+            }
+        } else if (_frameDirty) {
             compose(frame);
         } else if (_baseRow < ROWS) {
             drawWall((_base as Graphics.BufferedBitmap).getDc());

@@ -9,6 +9,7 @@ import Toybox.WatchUi;
 class ShuttleDelegate extends WatchUi.WatchFaceDelegate {
 
     private var _view as ShuttleView;
+    private var _chosen as Array<Number>? = null;    // the palette and the time colour at the editor's last event
 
     function initialize(view as ShuttleView) {
         WatchFaceDelegate.initialize();
@@ -36,10 +37,23 @@ class ShuttleDelegate extends WatchUi.WatchFaceDelegate {
     }
 
     // The editor changed the palette or the time colour: it wins over the
-    // phone app's settings until they are next changed (Lib.Config.read)
+    // phone app's settings until they are next changed (Lib.Config.read).
+    // A choice shows as it is made: the frame the editor then gives is the
+    // face whole (Lib.Editor: the watch draws the face there only as the
+    // wearer moves), and a palette or a time colour chosen there is your
+    // look's, so with another look on, where neither is drawn, your look goes
+    // on. Only when one of them moved: the editor's first event, as its
+    // pages open, moves nothing.
     function onWatchFaceConfigEdited(options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?,
                                                  :committed as Boolean}) as Void {
+        Lib.Editor.asked();
         Lib.Config.changedInEditor();
+        var s = Lib.Config.read(Lib.Numbers.PALETTES.size(), [] as Array<Complications.Type>);
+        var was = _chosen;
+        _chosen = [s[0], s[2]] as Array<Number>;
+        if (was != null && (was[0] != s[0] || was[1] != s[2]) && Lib.Look.mode() != Lib.Look.YOURS) {
+            Lib.Look.take(Lib.Look.YOURS);
+        }
         _view.reloadSettings();
         WatchUi.requestUpdate();
     }

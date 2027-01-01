@@ -616,7 +616,9 @@ SHOTS = (("sample", "flowershot", "16:20, 15,600 of 10,000 steps: the last stage
          ("sample-standby", "standbyshot", "16:21, 15,600 steps, held in standby: the flower's minute after"),
          ("sample-second", "secondshot", "15:30, 13,400 steps, in the face's second region: full flower"))
 LAYOUT_MC = dict(terrarium="Terrarium.mc", landscape="Landscape.mc", wreath="Wreath.mc")
-ANNOTATIONS = "garden;aod;look;watchmenu;ink;timing;size"     # size: the date and the readings sized for the wrist (Lib.Size)
+# size: the date and the readings sized for the wrist (Lib.Size); editor: whether the watch's own face editor has the face,
+# where a frame is the face whole (Lib.Editor)
+ANNOTATIONS = "garden;aod;look;watchmenu;ink;timing;size;editor"
 LAYOUT_LIB = dict(terrarium="", landscape=";sun", wreath="")        # what a layout links besides: the Landscape's Sun
 
 

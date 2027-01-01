@@ -855,6 +855,7 @@ class ClackView extends WatchUi.WatchFace {
     // the leaves are still past them (onUpdate)
     function onExitSleep() as Void {
         Lib.Device.woke();
+        Lib.Editor.woke();
         _wokeAt = System.getTimer();
         _awake = true;
         _powerKnown = true;
@@ -996,6 +997,35 @@ class ClackView extends WatchUi.WatchFace {
             }
         }
         advance(frames);
+    }
+
+    // A frame in the watch's own face editor, where the watch draws the face
+    // only as the wearer moves and a frame asked for does not come
+    // (Lib.Editor): no leaf rolls there. The leaves show now, a flip caught
+    // midway or a step waiting is dropped, and the frame makes every half
+    // and the lamp's pool at once (drawAwake), so a plastic, an ink or a
+    // view chosen shows as it is chosen. The new year's roll is the wrist's:
+    // here its digits stay while they are up, and are not rolled to.
+    private function whole() as Void {
+        var m = nowMinute();
+        var digits = (_yearLast >= 0) ? target(m, false) : Roll.digits(m, _is24);
+        var moved = busy() || m != _shownMinute;
+        for (var i = 0; i < 4 && !moved; i++) {
+            moved = !digits[i].equals(_leaves[i]);
+        }
+        if (_queue.size() > 0) {
+            _queue = [] as Array<Number>;
+        }
+        _hold = 0;
+        _armed = -1;
+        if (moved) {
+            _flips = [null, null, null, null] as Array<Roll.Flip?>;
+            _nextTop = [null, null, null, null] as Array<BufferedBitmap?>;
+            _nextBot = [null, null, null, null] as Array<BufferedBitmap?>;
+            _shownMinute = m;
+            _leaves = digits.slice(0, null);
+            _dirty = true;
+        }
     }
 
     // The digits the leaves roll to for a minute: the time, or from the new
@@ -1485,7 +1515,9 @@ class ClackView extends WatchUi.WatchFace {
         if (!_awake && _burnIn) {
             drawStandby(dc);
         } else {
-            if (!_still) {
+            if (Lib.Editor.on) {
+                whole();
+            } else if (!_still) {
                 frame();
             }
             drawAwake(dc);
@@ -1615,7 +1647,9 @@ class ClackView extends WatchUi.WatchFace {
         // is on the screen before any bitmap is made; each frame after makes
         // one half (a leaf shows flat until both of its are made), then the
         // lamp's pool a few rings a frame, and asks for the next
-        // (the time first, no long frame). The tests make them all at once.
+        // (the time first, no long frame). The tests make them all at once,
+        // and so does the watch's own face editor, where the frames asked
+        // for here do not come (Lib.Editor).
         var titled = Lib.Look.shown();
         if (titled != _titled) {
             _titled = titled;
@@ -1625,7 +1659,8 @@ class ClackView extends WatchUi.WatchFace {
         }
         var made = System.getTimer();
         var spare = true;                          // this frame may make the lamp's pool
-        if (!_gradual) {
+        var gradual = _gradual && !Lib.Editor.on;
+        if (!gradual) {
             makeLeaves(8);
         } else if (_flat) {
             spare = false;
@@ -1636,7 +1671,7 @@ class ClackView extends WatchUi.WatchFace {
         var pal = _pal;
         if (_night) {
             if (_spill == null && !_noSpill && spare && _made == 8 && !_dirty) {
-                pour(_gradual ? RINGS_A_FRAME : SPILL_RINGS);
+                pour(gradual ? RINGS_A_FRAME : SPILL_RINGS);
             }
         }
         _timing.part = System.getTimer() - made;

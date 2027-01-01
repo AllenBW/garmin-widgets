@@ -14,6 +14,11 @@ import Toybox.WatchUi;
 // is made again only when the plants have grown a stage, the day has
 // turned, the evening has come or the region is changed. A standby frame
 // draws the outlines held and a hollow time, shifted each minute.
+//
+// In the watch's own face editor (Lib.Editor) a frame comes only when the
+// wearer does something there, and one the face asks for does not: there a
+// frame is the face whole, a start's first too. Every part of the garden is
+// made in the frame there is, and nothing is put off to the one after.
 class GardenView extends WatchUi.WatchFace {
 
     private var _bed as Bed;
@@ -83,6 +88,7 @@ class GardenView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();                   // the settings held answer the wake's first frame, unasked
+        Lib.Editor.woke();                   // a wake is the wrist again
         _awake = true;
         _woke = true;
         _log.wake();
@@ -112,21 +118,26 @@ class GardenView extends WatchUi.WatchFace {
         }
         bed.refresh();
         var more = false;
+        var whole = Lib.Editor.on;               // the editor has the face: no frame but this one
         var lighting = _first || _woke;          // a start's first frame, or a wake's
+        var thin = _first && !whole;
+        _first = false;
         _woke = false;
-        if (_first) {
+        if (thin) {
             // the time now; the garden in the frames after
-            _first = false;
             more = !bed.complete();
         } else if (!bed.complete()) {
             var making = System.getTimer();
             more = bed.make();
+            while (whole && more) {
+                more = bed.make();               // every part, now
+            }
             _log.part = System.getTimer() - making;
             if (!more) {
                 memory("with the garden made");
             }
         }
-        bed.lighting(lighting);
+        bed.lighting(lighting && !whole);
         bed.draw(dc);
         if (more || bed.owes()) {
             WatchUi.requestUpdate();         // the garden's next part, or what a lighting frame put off

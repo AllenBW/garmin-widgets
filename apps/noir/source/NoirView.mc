@@ -271,6 +271,7 @@ class NoirView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();      // the wake's first frame draws with the settings held, asking nothing
+        Lib.Editor.woke();
         _awake = true;
         _waking = true;
         _log.wake();
@@ -501,6 +502,14 @@ class NoirView extends WatchUi.WatchFace {
         if (!titled && _letters[0] != null) {
             _letters = [null, null] as Array<Graphics.BitmapType?>;
         }
+        // In the watch's own face editor a frame comes only when the wearer
+        // does something there, and one asked for does not: each frame is the
+        // face whole, the date with the hands, and nothing sweeps or is struck
+        var whole = Lib.Editor.on;
+        if (whole) {
+            _late = false;
+            settle();
+        }
         if (_late && sweepHeld() < 0) {
             // a start's first frame: the hands and the marks, straight to
             // the screen; the bitmap and the date (or the look's name) next
@@ -543,10 +552,10 @@ class NoirView extends WatchUi.WatchFace {
             _waking = false;
             var seen = _seen;
             _seen = null;
-            if (seen != null && _pacer.proven()) {
+            if (!whole && seen != null && _pacer.proven()) {
                 begin(seen, degs, _seenDate, _seenPlace, date, place, true);
             }
-        } else if (to != null && _awake && _pacer.proven()
+        } else if (!whole && to != null && _awake && _pacer.proven()
                    && (to[0] != degs[0] || to[1] != degs[1] || place != _place || !date.equals(_date))) {
             begin([handAt(0), handAt(1)] as Array<Float>, degs, _date, _place, date, place, false);
         }

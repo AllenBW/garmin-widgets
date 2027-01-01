@@ -436,6 +436,7 @@ class EdgeView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();        // the wake's first frame draws with the settings held, asking nothing
+        Lib.Editor.woke();
         _awake = true;
         _waking = true;
         _met = false;
@@ -461,6 +462,14 @@ class EdgeView extends WatchUi.WatchFace {
         var step = _pacer.step(started);
         var frame = _step;
         _motion += (frame != null) ? frame : step;
+        // In the watch's own face editor a frame comes only when the wearer
+        // does something there, and one asked for does not: each frame is the
+        // face whole, every picture made in it and the bitmap laid from them,
+        // no thin tubes first and nothing struck
+        var whole = Lib.Editor.on;
+        if (whole) {
+            _late = false;
+        }
         refresh();
         if (!_awake && _burnIn) {
             drawThin(dc, true);
@@ -498,7 +507,7 @@ class EdgeView extends WatchUi.WatchFace {
         // last frame, while awake. A strike needs frames, so nothing is
         // struck until the face is known to be awake.
         var hold = strikeAt();
-        if (_waking && !_met && hold < 0 && titled == _titled && _pacer.proven() && meet(dc, texts, titled)) {
+        if (!whole && _waking && !_met && hold < 0 && titled == _titled && _pacer.proven() && meet(dc, texts, titled)) {
             _met = true;
             _log.frame(started, false);
             WatchUi.requestUpdate();      // the struck numerals' pictures, and the strike
@@ -515,12 +524,12 @@ class EdgeView extends WatchUi.WatchFace {
             _waking = false;
             var seen = _seen;
             _seen = null;
-            if (seen != null && _pacer.proven()) {
+            if (!whole && seen != null && _pacer.proven()) {
                 begin(seen, texts, false, titled);
             }
         } else {
             var shown = _shown;
-            if (shown != null && _awake && _pacer.proven()
+            if (!whole && shown != null && _awake && _pacer.proven()
                 && !(shown[0].equals(_hours) && shown[1].equals(_minutes) && shown[2].equals(_date))) {
                 settle();
                 begin(shown, texts, true, titled);
@@ -539,7 +548,16 @@ class EdgeView extends WatchUi.WatchFace {
                 _titled = titled;
                 _dirty = true;
             }
-            if (titled && wordsDue()) {
+            if (whole) {
+                // in the editor: the numerals' pictures and the date's, all
+                // now, and the bitmap laid from them below
+                if (numeralsDue() && keepNumerals(4)) {
+                    _dirty = true;
+                }
+                if (wordsDue() && makeWords()) {
+                    _dirty = true;
+                }
+            } else if (titled && wordsDue()) {
                 worked = makeWords();
             } else if (numeralsDue()) {
                 worked = keepNumerals(1);

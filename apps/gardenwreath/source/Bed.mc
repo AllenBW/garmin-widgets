@@ -672,6 +672,21 @@ class Bed {
     function phoneChanged() as Void {
     }
 
+    // The colours the wearer chooses that only their own look shows, as one
+    // number: the time's (every other look has the time in a colour of its own)
+    function inks() as Number {
+        return _time;
+    }
+
+    // The wearer's own look put on where another is: a colour chosen in the
+    // watch face editor is seen in no other
+    function yours() as Void {
+        if (_look != Lib.Look.YOURS) {
+            Lib.Look.take(Lib.Look.YOURS);
+            _look = Lib.Look.YOURS;
+        }
+    }
+
     // The garden, then the time and the date
     function draw(dc as Dc) as Void {
         backdrop(dc);

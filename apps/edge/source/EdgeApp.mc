@@ -12,6 +12,11 @@ class EdgeApp extends Application.AppBase {
 
     private var _view as EdgeView?;
 
+    // The watch's own face editor says so when it is the one starting the face
+    function onStart(state as Dictionary?) as Void {
+        Lib.Editor.begun(state);
+    }
+
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new EdgeView();
         _view = view;

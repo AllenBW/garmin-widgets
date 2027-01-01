@@ -412,7 +412,7 @@ class TickerView extends WatchUi.WatchFace {
         if (steps == 0 && !differs(shown, _values)) {
             return;
         }
-        if (_motion && (_pacer.awake || moveAt() >= 0)) {
+        if (_motion && !Lib.Editor.on && (_pacer.awake || moveAt() >= 0)) {     // (nothing moves in the watch's face editor)
             if (_pacer.proven() || moveAt() >= 0) {         // a sample held mid-wake starts at once
                 start(shown, minute, steps);
             }
@@ -534,6 +534,7 @@ class TickerView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();
+        Lib.Editor.woke();
         _log.wake();
         _pacer.onExitSleep();
         _minute = -1;
@@ -568,10 +569,19 @@ class TickerView extends WatchUi.WatchFace {
             _pacer.want(false);
             return;
         }
+        // In the watch's own face editor (Lib.Editor) a frame comes only when
+        // the wearer does something there, and one the face asks for does
+        // not: nothing moves (a move under way lands, a reading that changed
+        // is simply the new one) and every band that needs it is drawn in the
+        // frame there is, a start's first too, so the palette chosen is the
+        // palette seen
+        var whole = Lib.Editor.on;
         var move = _move;
         if (move != null) {
             var hold = moveAt();
-            if (hold >= 0) {
+            if (whole) {
+                land(move);
+            } else if (hold >= 0) {
                 move.t = hold;            // a sample held at a moment of the wake: it never lands
             } else {
                 move.t += gap;
@@ -594,7 +604,7 @@ class TickerView extends WatchUi.WatchFace {
             dirtyAll();
         }
         var bands = System.getTimer();
-        drawBands(target, bitmap == null);
+        drawBands(target, bitmap == null || whole);
         _log.part = System.getTimer() - bands;
         if (bitmap != null) {
             dc.drawBitmap(0, 0, bitmap);

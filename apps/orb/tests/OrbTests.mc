@@ -1,9 +1,11 @@
 import Toybox.Application;
+import Toybox.Application.WatchFaceConfig;
 import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Test;
+import Toybox.WatchUi;
 
 // Run No Evil tests for Orb: scripts/test.sh orb [device]
 
@@ -307,5 +309,78 @@ function testOrbLightsFast(logger as Logger) as Boolean {
     view.setAwake(true);
     view.onUpdate(dc);
     Test.assertEqualMessage(view.bandsDrawn().size(), 0, "a wake with nothing changed: a blit");
+    return true;
+}
+
+// In the watch's own face editor a frame comes only when the wearer does
+// something there, and one the face asks for does not (a fēnix 8,
+// 2026-12-31): a start there is every band in its first frame, a palette
+// chosen is every band in the one frame that follows, and nothing turns. On
+// the wrist a start is as it was, the time alone first; the face knows the
+// editor from the start it makes and from what it asks of the delegate,
+// until the next wake
+(:test)
+function testOrbWholeInTheEditor(logger as Logger) as Boolean {
+    var dc = OrbTest.dc();
+    var next = OrbTest.values("10/31", "14", "39", "19:22", "4:43", "46°", "52", "38", "72", "6214", "82", "87%");
+    Lib.Editor.woke();
+    var view = new OrbView();
+    view.onLayout(dc);
+    view.setMotion(true);
+    view.setClock(1000);
+    view.setValues(OrbTest.base());
+    view.onUpdate(dc);
+    var drawn = view.bandsDrawn();
+    Test.assertMessage(drawn.size() == 1 && drawn[0] == view.TIME_BAND, "on the wrist a start's first frame is the time alone");
+    Test.assertMessage(view.isAnimating(), "the rest to come");
+    view = null;
+
+    Lib.Editor.begun(null);
+    Test.assertMessage(!Lib.Editor.on, "a start with nothing said is no editor's");
+    Lib.Editor.begun({:launchedFromGlance => true});
+    Test.assertMessage(!Lib.Editor.on, "nor one from somewhere else");
+    Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+    Test.assertMessage(Lib.Editor.on, "the editor says so when it starts the face");
+    Test.assertMessage(!Lib.Editor.asked(), "and what it asks after is not the first");
+    var whole = new OrbView();
+    whole.onLayout(dc);
+    whole.setMotion(true);
+    whole.setClock(1000);
+    whole.setValues(OrbTest.base());
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.bandsDrawn().size(), 5, "in the editor a start's first frame is every band");
+    Test.assertMessage(!whole.isAnimating(), "and nothing is left for a frame after");
+    whole.reloadSettings();          // a palette chosen: the bands made again in its colours
+    whole.setMotion(true);
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.bandsDrawn().size(), 5, "a choice is every band in the one frame that follows");
+    Test.assertMessage(!whole.isAnimating(), "with nothing left");
+    whole.setClock(1100);            // a minute turns there: the readings that changed are simply the new ones
+    whole.setValues(next);
+    Test.assertEqualMessage(OrbTest.moves(whole), "||||", "nothing turns in the editor");
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.bandsDrawn().size(), 2, "the sun's band and the time's, once");
+    Test.assertMessage(!whole.isAnimating(), "nothing left");
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.bandsDrawn().size(), 0, "and the frame after is a blit");
+
+    // a face the editor did not start learns of it from the first thing asked, a motion under way dropped
+    Lib.Editor.woke();
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    whole.setClock(1200);
+    whole.setValues(OrbTest.away());
+    Test.assertMessage(whole.isAnimating(), "on the wrist what changed moves");
+    var was = OrbColours.save();          // the event is taken as a change in the editor: whose the settings are, put back
+    var delegate = new OrbDelegate(whole);
+    delegate.onWatchFaceConfigEdited({:type => WatchUi.WATCH_FACE_CONFIG_TYPE_STYLE, :committed => false}
+                                     as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean});
+    Test.assertMessage(Lib.Editor.on, "the editor's event says the editor has the face");
+    whole.setClock(1300);
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.bandsDrawn().size(), 5, "and the next frame is every band");
+    Test.assertMessage(!whole.isAnimating(), "the motion dropped, nothing left");
+    whole.setAwake(true);
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    OrbColours.restore(was);
     return true;
 }

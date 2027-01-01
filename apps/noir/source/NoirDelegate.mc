@@ -8,6 +8,7 @@ import Toybox.WatchUi;
 class NoirDelegate extends WatchUi.WatchFaceDelegate {
 
     private var _view as NoirView;
+    private var _tubes as Array<Number>? = null;    // the three tubes at the editor's last event
 
     function initialize(view as NoirView) {
         WatchFaceDelegate.initialize();
@@ -22,10 +23,22 @@ class NoirDelegate extends WatchUi.WatchFaceDelegate {
     }
 
     // The editor changed a tube: it wins over the phone app's settings until
-    // they are next changed (Lib.Neon.chosen)
+    // they are next changed (Lib.Neon.chosen). A choice shows as it is made:
+    // the watch draws the face there only as the wearer moves, so the frame
+    // that follows is the face whole (Lib.Editor), and a tube chosen there is
+    // one of the face's own look's, so with another look on, where none of
+    // it would show, that look goes on.
     function onWatchFaceConfigEdited(options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?,
                                                  :committed as Boolean}) as Void {
+        Lib.Editor.asked();
         Lib.Neon.changedInEditor();
+        // the tubes now, beside those at its last event (its first, as its pages open, moves none)
+        var tubes = Lib.Neon.chosen();
+        var was = _tubes;
+        _tubes = tubes;
+        if (was != null && (was[0] != tubes[0] || was[1] != tubes[1] || was[2] != tubes[2]) && Lib.Look.mode() != Lib.Look.YOURS) {
+            Lib.Look.take(Lib.Look.YOURS);
+        }
         _view.reloadSettings();
         WatchUi.requestUpdate();
     }
