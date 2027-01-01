@@ -1,4 +1,5 @@
 import Toybox.Application;
+import Toybox.Application.WatchFaceConfig;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -22,13 +23,26 @@ module ClassicTest {
         return d < by && d > -by;
     }
 
-    // As a new face has them
+    // As a new face has them. The editor's dial too: the simulator keeps the one
+    // last chosen there when an app's own settings are cleared, and with the
+    // second dial left in it "a new face opens on its first dial" failed (2026-12-31)
     function fresh() as Void {
         Application.Properties.setValue(Looks.COLOUR, 0);
         Application.Properties.setValue(Looks.SECONDS, 0);
         Lib.Look.take(Lib.Look.YOURS);
         Lib.Look.changedAt = null;
         Lib.Pool.refusedAt = null;
+        if (Application has :WatchFaceConfig) {
+            try {
+                var held = WatchFaceConfig.getSettings(null);
+                if (held != null && held.styleId != null && held.styleId != 0) {
+                    held.styleId = 0;
+                    WatchFaceConfig.setSettings(null, held);
+                }
+            } catch (e) {
+                // not to be set here: as it is
+            }
+        }
     }
 
     // A shape's area
@@ -267,6 +281,152 @@ function testClassicDrawsEveryState(logger as Logger) as Boolean {
     }
     view.setPaper(Face.paper(0), Seconds.OFF);
     ClassicTest.settle(view, dc);
+    ClassicTest.fresh();
+    return true;
+}
+
+// In the watch's own face editor a frame comes only when the wearer does
+// something there, and one the face asks for does not (a fēnix 8,
+// 2026-12-31): the editor's first frame is the dial whole, and a dial chosen
+// is whole in the one frame that follows. On the wrist a start is as it was,
+// the watch in lines first; the face knows the editor from the start it makes
+// and from what it asks of the delegate, until the next wake
+(:test)
+function testClassicWholeInTheEditor(logger as Logger) as Boolean {
+    ClassicTest.fresh();
+    var dc = ClassicTest.screen();
+    var view = new ClassicView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist: no editor");
+    view.setPaper(Face.paper(0), Seconds.SWEEP);
+    view.onUpdate(dc);
+    Test.assertMessage(!view.finished(), "on the wrist a start's first frame is the watch in lines");
+    view = null;
+
+    Lib.Editor.begun(null);
+    Test.assertMessage(!Lib.Editor.on, "a start with nothing said is no editor's");
+    Lib.Editor.begun({:launchedFromGlance => true});
+    Test.assertMessage(!Lib.Editor.on, "nor one from somewhere else");
+    Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+    Test.assertMessage(Lib.Editor.on, "the editor says so when it starts the face");
+    Test.assertMessage(!Lib.Editor.asked(), "and what it asks after is not the first");
+    var whole = new ClassicView();
+    whole.onLayout(dc);
+    for (var i = 0; i < Face.FINISHES; i++) {
+        whole.setPaper(Face.paper(i), Seconds.SWEEP);
+        whole.onUpdate(dc);
+        Test.assertMessage(whole.finished(), "in the editor dial " + i + " is whole in one frame");
+    }
+    // a look has no picture, its dial drawn on black: there is none to wait for
+    Lib.Look.take(Lib.Look.LOW);
+    whole.reloadSettings();
+    whole.onUpdate(dc);
+    Test.assertMessage(whole.finished(), "in the editor a look is whole in one frame");
+    Lib.Look.take(Lib.Look.YOURS);
+    whole.reloadSettings();
+    whole.onUpdate(dc);
+    Test.assertMessage(whole.finished(), "and the dial after it");
+
+    // a face the editor did not start learns of it from the first thing asked
+    Lib.Editor.woke();
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    var delegate = new ClassicDelegate(whole);
+    delegate.onWatchFaceConfigEdited({:type => WatchUi.WATCH_FACE_CONFIG_TYPE_STYLE, :committed => false}
+                                     as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean});
+    Test.assertMessage(Lib.Editor.on, "the editor's event says the editor has the face");
+    whole.setPaper(Face.paper(0), Seconds.SWEEP);
+    whole.onUpdate(dc);
+    Test.assertMessage(whole.finished(), "and the next frame is the dial whole");
+    Lib.Editor.woke();
+    ClassicTest.fresh();
+    return true;
+}
+
+// A dial chosen in the editor shows as it is chosen: with another look on,
+// where no dial of the editor's is drawn, the wearer's own look goes on, and
+// the dial is whole in the one frame that follows. An event that moves no
+// dial leaves the look as it is, the editor's first, as it opens, too
+(:test)
+function testClassicDialChosenInTheEditorShows(logger as Logger) as Boolean {
+    ClassicTest.fresh();
+    if (!(Application has :WatchFaceConfig)) {
+        logger.debug("no watch face editor here");
+        return true;
+    }
+    var held = WatchFaceConfig.getSettings(null);
+    if (held == null) {
+        logger.debug("the editor has no settings here");
+        return true;
+    }
+    var style = held.styleId;
+    var record = Application.Storage.getValue(Lib.Whose.SOURCE);
+    Application.Storage.deleteValue(Lib.Whose.SOURCE);        // as a new face: whose the dial is, recorded at its first look
+    var dc = ClassicTest.screen();
+    var view = new ClassicView();
+    view.onLayout(dc);
+    var delegate = new ClassicDelegate(view);
+    Lib.Look.take(Lib.Look.LOW);                               // a hold: low light, on a black dial of its own
+    view.reloadSettings();
+    var event = {:type => WatchUi.WATCH_FACE_CONFIG_TYPE_STYLE, :committed => false}
+                as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean};
+    delegate.onWatchFaceConfigEdited(event);                   // the editor's first, as it opens: nothing moved
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "an event that moves no dial leaves the look as it is");
+    delegate.onWatchFaceConfigEdited(event);
+    Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.LOW, "and the next the same");
+
+    var want = (Looks.style() == 1) ? 0 : 1;
+    held.styleId = want;
+    WatchFaceConfig.setSettings(null, held);
+    var now = WatchFaceConfig.getSettings(null);
+    if (now == null || now.styleId != want) {
+        logger.debug("the editor's settings can't be set here");
+    } else {
+        delegate.onWatchFaceConfigEdited(event);
+        Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "a dial chosen in the editor puts the wearer's own look on");
+        Test.assertEqualMessage(Looks.paper().finish, want, "so the dial chosen is the dial drawn");
+        view.onUpdate(dc);
+        Test.assertMessage(view.finished(), "whole in the one frame the editor gives it");
+        Lib.Look.take(Lib.Look.BRIGHT);                        // a hold since, and the editor again with that dial still
+        delegate.onWatchFaceConfigEdited(event);
+        Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.BRIGHT, "the same dial again leaves a look alone");
+        logger.debug("a dial chosen in the editor with another look on (it held " + style + "): shown at once, in the wearer's own look");
+    }
+    held.styleId = style;
+    WatchFaceConfig.setSettings(null, held);                   // as it was found,
+    Lib.Look.take(Lib.Look.YOURS);
+    Looks.finish();                                            // the last event looked at, so no later look takes it for a new one,
+    if (record != null) {                                      // and the record of whose the dial is
+        Application.Storage.setValue(Lib.Whose.SOURCE, record);
+    } else {
+        Application.Storage.deleteValue(Lib.Whose.SOURCE);
+    }
+    Lib.Editor.woke();
+    ClassicTest.fresh();
+    return true;
+}
+
+// In the editor with no room in the graphics pool for a dial's picture: the
+// frame that loads it whole stops at the refusal, and the watch in lines
+// stands in, as on the wrist
+(:test)
+function testClassicEditorNoRoomForThePicture(logger as Logger) as Boolean {
+    ClassicTest.fresh();
+    var dc = ClassicTest.screen();
+    Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+    var view = new ClassicView();
+    view.onLayout(dc);
+    view.setPaper(Face.paper(0), Seconds.SWEEP);
+    view.onUpdate(dc);
+    Test.assertMessage(view.finished(), "the editor's first frame is the dial whole");
+    view.setPaper(Face.paper(1), Seconds.SWEEP);       // another dial chosen: the first one's picture is let go,
+    var full = Lib.Pool.fill();                        // and something else has its room
+    Test.assertMessage(full.size() > 0, "the pool was filled");
+    view.onUpdate(dc);                                 // it ends: the tests have no watchdog to end it
+    logger.debug("the pool full in the editor: " + (view.finished() ? "the picture was loaded all the same" : "the watch in lines"));
+    view.onUpdate(dc);
+    full = [] as Array<Object>;
+    Lib.Editor.woke();
     ClassicTest.fresh();
     return true;
 }

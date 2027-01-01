@@ -42,6 +42,14 @@ class VesselDelegate extends WatchUi.WatchFaceDelegate {
         }
     }
 
+    // In the editor: the mark of the reading being changed (Lib.Mark), its
+    // room on the face
+    function getComplicationDrawable(complication as WatchFaceConfig.ComplicationRef) as WatchUi.Drawable or WatchUi.ComplicationDrawableRef or Null {
+        var slot = complication.uniqueIdentifier;
+        var room = (slot != null) ? _view.slotRoom(slot) : null;
+        return (room != null) ? Lib.Mark.of(room) : null;
+    }
+
     // The editor changed the style, a colour or a reading: it wins over the
     // phone app's settings until they are next changed
     function onWatchFaceConfigEdited(options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?,

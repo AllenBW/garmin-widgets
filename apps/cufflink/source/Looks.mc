@@ -54,6 +54,18 @@ module Looks {
         return out;
     }
 
+    // The dial the editor holds, whoever's the dial is now. Where it holds
+    // none yet it is the first, the one the editor comes with; so too on a
+    // watch with no editor
+    function style() as Number {
+        if (!(Application has :WatchFaceConfig)) {
+            return 0;
+        }
+        var config = WatchFaceConfig.getSettings(null);
+        var style = (config != null) ? config.styleId : null;
+        return (style != null) ? style : 0;
+    }
+
     function seconds() as Number {
         return number(SECONDS, 3);
     }

@@ -72,11 +72,13 @@ module Lib {
         }
 
         // How long from `now` to the next time of day `at`, as a face shows a
-        // sunrise or a sunset: "4h44", or "45m" under an hour, a part of a
-        // minute counted as one; never the time it happens
+        // sunrise or a sunset: "4h44m", or "45m" under an hour, a part of a
+        // minute counted as one; never the time it happens. The minutes are
+        // named: "4h44" beside a sun read as a time of day, 4:44. The widest
+        // is six characters, "10h07m"
         function left(at as Number, now as Number) as String {
             var minutes = (until(at, now) + 59) / 60;
-            return (minutes < 60) ? minutes + "m" : (minutes / 60) + "h" + (minutes % 60).format("%02d");
+            return (minutes < 60) ? minutes + "m" : (minutes / 60) + "h" + (minutes % 60).format("%02d") + "m";
         }
 
         // Where a time of day sits on a 24-hour dial with noon at the top and

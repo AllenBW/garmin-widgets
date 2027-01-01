@@ -423,6 +423,23 @@ module Lib {
             return false;
         }
 
+        // The room of reading `slot` (1 to 3), [x, y, wide, high] in px, for
+        // the editor's mark of the reading being changed (Lib.Mark): the
+        // row's left half, its right, the bottom line or wherever the face
+        // draws its own Sun; an empty one's too. As slotAt has them, each as
+        // high as the row and the line are apart.
+        function room(slot as Number) as Array<Number> {
+            var own = _own;
+            var line = slot == LINE + 1;
+            if (line && own != null) {
+                return [own[0], own[1], own[2] - own[0], own[3] - own[1]] as Array<Number>;
+            }
+            var half = ((_lineY - _rowY) / 2).toNumber();
+            var wide = ((line ? ROOM_LINE : ROOM) * _w).toNumber();
+            var x = line ? (_w - wide) / 2 : ((slot == 1) ? _w / 2 - wide : _w / 2);
+            return [x, (line ? _lineY : _rowNow).toNumber() - half, wide, 2 * half] as Array<Number>;
+        }
+
         // The editor's slot under a tap (and the line a hold is on): the
         // row's left half 1, its right 2, the bottom line 3; the nearer
         // line wins

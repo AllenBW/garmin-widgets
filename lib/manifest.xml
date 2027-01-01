@@ -108,6 +108,10 @@
             <iq:annotation>whose</iq:annotation>
             <iq:annotation>pool</iq:annotation>
             <iq:annotation>poolplain</iq:annotation>
+            <iq:annotation>mark</iq:annotation>
+            <iq:annotation>markrim</iq:annotation>
+            <iq:annotation>editor</iq:annotation>
+            <iq:annotation>editortell</iq:annotation>
         </iq:annotations>
     </iq:barrel>
 </iq:manifest>

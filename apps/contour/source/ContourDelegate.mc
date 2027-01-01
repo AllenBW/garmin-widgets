@@ -47,6 +47,13 @@ class ContourDelegate extends WatchUi.WatchFaceDelegate {
         return true;
     }
 
+    // In the editor: the mark of the reading being changed (Lib.Mark), its
+    // room in the row or on the line under it, an empty one's too
+    function getComplicationDrawable(complication as WatchFaceConfig.ComplicationRef) as WatchUi.Drawable or WatchUi.ComplicationDrawableRef or Null {
+        var slot = complication.uniqueIdentifier;
+        return (slot != null && slot >= 1 && slot <= Lib.Readings.SLOTS) ? Lib.Mark.of(Lib.Readings.room(slot)) : null;
+    }
+
     // The firmware calls this when onUpdate takes too long in low power mode
     function onPowerBudgetExceeded(powerInfo as WatchFacePowerInfo) as Void {
         Lib.Timing.say("Contour: power budget exceeded");

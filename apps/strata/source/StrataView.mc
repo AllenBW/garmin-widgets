@@ -337,6 +337,19 @@ class StrataView extends WatchUi.WatchFace {
         return null;
     }
 
+    // The room of reading `slot` (1 to 4), [x, y, wide, high], for the
+    // editor's mark of the reading being changed (Lib.Mark): where a tap
+    // picks it (slotAt)
+    function slotRoom(slot as Number) as Array<Number>? {
+        if (slot < 1 || slot > ROW_X.size()) {
+            return null;
+        }
+        var w = Lib.Device.settings().screenWidth;
+        var h = Lib.Device.settings().screenHeight;
+        return [(w * (ROW_X[slot - 1] - 0.1)).toNumber(), (h * ((CUE_Y + ROW_Y) / 2 - 0.08)).toNumber(),
+                (w * 0.2).toNumber(), (h * 0.16).toNumber()] as Array<Number>;
+    }
+
     private function setting(key as String, fallback as Number) as Number {
         var value = Application.Properties.getValue(key);
         return (value instanceof Number) ? value : fallback;

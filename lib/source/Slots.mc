@@ -501,7 +501,7 @@ module Lib {
             return [Lib.Fmt.temperatureValue(now) + "°", "", between(now, today.lowTemperature, today.highTemperature), null, 0];
         }
 
-        // How long until the next sunrise or sunset ("4h44", "45m"); the bar is
+        // How long until the next sunrise or sunset ("4h44m", "45m"); the bar is
         // how much of the day (or the night) has gone by
         function sun() as Reading {
             var times = Lib.Sun.today();

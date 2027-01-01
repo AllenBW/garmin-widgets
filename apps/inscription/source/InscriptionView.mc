@@ -301,6 +301,20 @@ class InscriptionView extends WatchUi.WatchFace {
         return null;
     }
 
+    // The room of reading `slot` (1 to 5) as the face last drew it, [x, y,
+    // wide, high], for the editor's mark of the reading being changed
+    // (Lib.Mark); null where it is not drawn (standby)
+    function slotRoom(slot as Number) as Array<Number>? {
+        var room = null;
+        for (var i = 0; slot >= 1 && slot <= SLOTS && i < _targets.size(); i++) {
+            var t = _targets[i];
+            if (t[0] == slot - 1) {
+                room = [t[1] - t[3], t[2] - t[4], 2 * t[3], 2 * t[4]] as Array<Number>;
+            }
+        }
+        return room;
+    }
+
     // Whether (x, y) is on the time, where a hold steps to the next look
     function timeAt(x as Number, y as Number) as Boolean {
         for (var i = 0; i < _targets.size(); i++) {

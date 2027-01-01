@@ -154,6 +154,7 @@ class ClassicView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();
+        Lib.Editor.woke();
         _awake = true;
         _log.wake();
         _pacer.onExitSleep();
@@ -297,21 +298,30 @@ class ClassicView extends WatchUi.WatchFace {
             return;
         }
         var named = Lib.Look.shown();
+        // In the watch's own face editor a frame comes only when the wearer does
+        // something, and one asked for does not: the dial's picture is loaded
+        // whole and drawn in the frame there is, so the dial chosen is the dial seen
+        var whole = Lib.Editor.on;
         if (_late) {
-            // a start's first frame: the watch in lines, straight to the screen
             _late = false;
-            compose(dc, false, false, started);
-            second(dc, started);
-            WatchUi.requestUpdate();
-            _log.frame(started, false);
-            _pacer.want(false);
-            return;
+            if (!whole) {
+                // a start's first frame: the watch in lines, straight to the screen
+                compose(dc, false, false, started);
+                second(dc, started);
+                WatchUi.requestUpdate();
+                _log.frame(started, false);
+                _pacer.want(false);
+                return;
+            }
         }
-        var made = _bitmap != null;
+        var made = _bitmap != null || whole;
         var bitmap = buffer(dc, started);
         var loading = bitmap != null && !_ready && _paper.finish >= 0 && _refusedAt == null;
         if (loading) {
             nextStrip();
+            while (whole && !_ready && _refusedAt == null) {
+                nextStrip();
+            }
         }
         if (bitmap == null || !made || (loading && !_ready)) {
             // no bitmap, or one only now made, or its picture not in yet: the

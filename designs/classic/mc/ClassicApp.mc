@@ -14,6 +14,11 @@ class ClassicApp extends Application.AppBase {
         AppBase.initialize();
     }
 
+    // The watch's own face editor says so when it is the one starting the face
+    function onStart(state as Dictionary?) as Void {
+        Lib.Editor.begun(state);
+    }
+
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new ClassicView();
         _view = view;

@@ -547,7 +547,7 @@ base.sourcePath = source;tests
 # Shared code: the Lib barrel at the repo root (lib/). Only the annotated
 # sub-modules listed here are compiled into this app.
 base.barrelPath = ../../lib/monkey.jungle
-base.Lib.annotations = {';'.join(sorted(['aod', 'fmt', 'look', 'motion', 'pool', 'poolplain', 'size', 'timing', 'watchmenu', 'whose'] + f.get('lib', [])))}
+base.Lib.annotations = {';'.join(sorted(['aod', 'editor', 'fmt', 'look', 'motion', 'pool', 'poolplain', 'size', 'timing', 'watchmenu', 'whose'] + f.get('lib', [])))}
 
 # What a build leaves out: the sample pages, which stand in for the clock in
 # the design captures and the store's pictures (Sample.mc):

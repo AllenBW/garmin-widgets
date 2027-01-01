@@ -173,7 +173,10 @@ def main(argv):
             # one record to an app, under the name of the first .prg of it that this simulator ever
             # loaded: so the app's name up to its first hyphen, with any ending
             app = name.rsplit(".", 1)[0].upper().split("-")[0]
-            for f in [*STORE.glob("SETTINGS/*"), *STORE.glob("DATA/*"), *STORE.glob("OBJSTORE/*")]:
+            # DATA/MEDIA/OBJSTORE/<app>/config is what was chosen for it in the watch's face editor
+            # (WatchFaceConfig): a run that chose there left its choices to every later run of the face
+            for f in [*STORE.glob("SETTINGS/*"), *STORE.glob("DATA/*"), *STORE.glob("OBJSTORE/*"),
+                      *STORE.glob("DATA/MEDIA/OBJSTORE/*")]:
                 if f.name.split(".")[0].split("-")[0] == app:
                     subprocess.run(["rm", "-rf", str(f)])
         with open(log, "w") as out:
