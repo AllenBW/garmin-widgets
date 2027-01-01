@@ -32,7 +32,7 @@ class ContourDelegate extends WatchUi.WatchFaceDelegate {
                                                  :committed as Boolean}) as Void {
         Theme.changedInEditor();
         _view.reloadSettings();
-        Extras.editorEdited();
+        Extras.editorEdited(options);
         WatchUi.requestUpdate();
     }
 

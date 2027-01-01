@@ -16,8 +16,18 @@ class TextureApp extends Application.AppBase {
         AppBase.initialize();
     }
 
+    // The watch's own face editor says so when it is the one starting the face
+    function onStart(state as Dictionary?) as Void {
+        Lib.Editor.begun(state);
+    }
+
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new WaveView();
+        if (Lib.Editor.on) {
+            // The editor began this start: what it holds is taken before the first frame, as at the event it
+            // sends at once with nothing moved, which may have no frame after it
+            view.changedInEditor();
+        }
         _view = view;
         return [view, new TextureDelegate(view)];
     }

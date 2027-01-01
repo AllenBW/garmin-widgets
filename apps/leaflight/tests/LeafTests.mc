@@ -53,3 +53,30 @@ function testLeafPictures(logger as Logger) as Boolean {
     }
     return true;
 }
+
+// In the watch's own face editor nothing moves, for none of its frames would come: the branch is hung in the first
+// frame, and a breeze is over at once
+(:test)
+function testLeafStillInTheEditor(logger as Logger) as Boolean {
+    var dc = TextureTest.screen();
+    Lib.Editor.woke();
+    var view = new LeafView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    view.show(12, 38, false, 1);
+    for (var i = 0; i < 4; i++) {
+        view.onUpdate(dc);
+    }
+    view.blow();
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    Test.assertMessage(view.blowing(), "on the wrist a breeze turns the branch");
+    Lib.Editor.asked();
+    view.onUpdate(dc);
+    Test.assertMessage(!view.blowing(), "in the editor it hangs still");
+    view.blow();
+    view.onUpdate(dc);
+    Test.assertMessage(!view.blowing(), "and no breeze begins");
+    Lib.Editor.woke();
+    return !view.plain();
+}

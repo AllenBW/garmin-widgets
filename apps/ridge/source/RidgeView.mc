@@ -39,6 +39,19 @@ import Toybox.WatchUi;
 class RidgeView extends WatchUi.WatchFace {
 
     private const SAMPLES = 60;                // history samples read an update
+    // In the watch's own face editor the watch draws the face only when the
+    // wearer does something there, and a frame the face asks for does not
+    // come (a fēnix 8, 2026-12-31). So there a frame does the work that is
+    // spread over the updates at once (work), EDIT_WORK pieces of it at
+    // most. The climb as kept or begun to be read, the mountain laid and the
+    // day's arc in its four quarters are seven, and with the climb and the
+    // arc kept, as a start has them within a quarter of an hour of the
+    // last, there are none. The rest are for a history to read: twelve
+    // pieces are some 700 samples of it in one frame, about 70,000 bytecodes
+    // of the 240,000 the watchdog allows a frame (a sample's code is 250
+    // bytes, a hundred or so bytecodes). A longer history is read on at the
+    // wearer's next move, the mountain as it was until then.
+    private const EDIT_WORK = 12;
 
     // The layout, set in onLayout
     var w as Number = 454;
@@ -235,6 +248,7 @@ class RidgeView extends WatchUi.WatchFace {
     // minutes do too, the display in low power
     function onExitSleep() as Void {
         Lib.Device.woke();
+        Extras.byEditor = false;               // a wake is the wrist again
         _awake = true;
         _onSince = System.getTimer();
         _onWhy = "wake";
@@ -984,6 +998,11 @@ class RidgeView extends WatchUi.WatchFace {
             sky();
         } else {
             work();
+        }
+        if (Extras.byEditor && !standby) {     // the editor's frame: all of it now (EDIT_WORK)
+            for (var n = 0; n < EDIT_WORK && busy(); n++) {
+                work();
+            }
         }
         _skyTook += System.getTimer() - since;
         if (dc has :setAntiAlias) {

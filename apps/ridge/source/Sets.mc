@@ -94,7 +94,12 @@ module Sets {
         }
     }
 
-    // From onWatchFaceConfigEdited: the settings the editor changed are its
+    // From onWatchFaceConfigEdited: the settings the editor changed are its.
+    // One changed there is to show as it is chosen, so where the look that
+    // is on draws its own in that setting's place (the day's set; high
+    // visibility's and low light's colours, the time's too), the wearer's
+    // own look goes on. Only for a setting that moved: the editor sends an
+    // event as its pages open, with nothing chosen
     function changedInEditor() as Void {
         prime();
         var now = editor();
@@ -103,6 +108,10 @@ module Sets {
         for (var i = 0; i < 2; i++) {
             if (now[i] >= 0 && now[i] != seen[i]) {
                 take[i] = true;
+                var look = Lib.Look.mode();
+                if (look != Lib.Look.YOURS && (i == 0 || look != Lib.Look.DAILY)) {
+                    Lib.Look.take(Lib.Look.YOURS);
+                }
             }
         }
         Application.Storage.setValue(ED_SEEN, now as Array<Application.Storage.ValueType>);

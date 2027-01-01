@@ -11,6 +11,15 @@ class ContourApp extends Application.AppBase {
 
     private var _view as ContourView?;
 
+    // The watch's own face editor says so when it is the one starting the
+    // face: its first frame is then the face whole, and it is told the
+    // readings before its pages open (Extras.layout). And a start names the
+    // configuration the face is shown with: the one read and told
+    function onStart(state as Dictionary?) as Void {
+        Lib.Editor.begun(state);
+        Lib.Picks.name(state);
+    }
+
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new ContourView();
         _view = view;

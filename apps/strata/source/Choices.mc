@@ -68,8 +68,8 @@ module Choices {
     function editor() as Dictionary<String, Number> {
         var out = {} as Dictionary<String, Number>;
         if (Application has :WatchFaceConfig) {
-            var editors = Lib.Whose.editorsFrom(EDITORS, PLACES, COMES);
-            var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
+            var editors = Lib.Whose.editorsNamed(EDITORS, PLACES, COMES);
+            var config = (editors.indexOf(true) >= 0) ? Lib.Whose.settings() : null;
             if (config != null) {
                 var style = config.styleId;
                 if (editors[2] && style != null && style >= 0 && style < 2) {

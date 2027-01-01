@@ -12,6 +12,13 @@ class FathomApp extends Application.AppBase {
         AppBase.initialize();
     }
 
+    // The watch's own face editor says so when it is the one starting the
+    // face: its first frame is then the face whole (Extras.layout)
+    function onStart(state as Dictionary?) as Void {
+        var by = (state != null) ? state[:launchedFromWatchFaceSettingsEditor] : null;
+        Extras.byEditor = (by instanceof Boolean) ? (by as Boolean) : false;
+    }
+
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new FathomView();
         _view = view;

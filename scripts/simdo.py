@@ -238,6 +238,13 @@ def follow(child, log, opts, device):
             if REFUSED.search(text()) or not pid():
                 return "again"
             time.sleep(1)
+        # A run that says when it is done (--until) is not judged by its picture holding still: one
+        # that draws the same frame again and again holds still while it is still drawing, and was
+        # stopped before its last frames (a face of 155 ms frames, forty of them, one run in two)
+        while "--until" in opts and time.time() - began < limit and not re.search(opts["--until"], text(), re.M):
+            if REFUSED.search(text()) or not pid():
+                return "again"
+            time.sleep(0.5)
         shot, before, still = opts["--shot"], None, False
         for _ in range(12):
             for w in windows() or []:

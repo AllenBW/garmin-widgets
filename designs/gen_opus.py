@@ -1093,19 +1093,21 @@ def once(text, old, new):
     return text.replace(old, new)
 
 
-LATE = """    // A start's or a wake's first frame, or one of a wake's that found a new minute (_late)
+LATE = """    // A start's or a wake's first frame, or one of a wake's that found a new minute (_late). Never in the watch's own
+    // face editor, where a frame is all of it: the day's light is asked for in it too
     protected function early() as Boolean {
-        return _first || _woke || _late;
+        return (_first || _woke || _late) && !Lib.Editor.on;
     }
 
     // A wake that finds a new minute. The new digit's picture takes the watch some 300 ms to fetch after a sleep (the fēnix
     // 8's own log, 24 December), and the face stood dark until it had. So the first frame is what the bitmap has, the old
     // digit's pixels in the ground's colours, and the new one as standby would show it, drawn as lines (Face.BONES); its
-    // picture is fetched in the frame after, one digit a frame. True while the bitmap is behind the time.
+    // picture is fetched in the frame after, one digit a frame. True while the bitmap is behind the time. (Not in the
+    // watch's own face editor, where no frame after comes: the digits are fetched in the one there is.)
     protected var _late as Boolean = false;
 
     protected function tardy() as Boolean {
-        if (_plain || _map == null || _ref == null || _owing || _flutter >= 0 || _wipe >= 0 || page() != null) {
+        if (_plain || _map == null || _ref == null || _owing || _flutter >= 0 || _wipe >= 0 || page() != null || Lib.Editor.on) {
             return false;
         }
         var some = false;
@@ -1281,7 +1283,7 @@ def view_mc(text):
     text = once(text, "                    _parts[p] = (_want[p] != _drawn[p]) ? needed(picture(", "                    _parts[p] = (_want[p] >= 0 && (whole || _want[p] != _drawn[p])) ? needed(picture(")
     text = once(text, "                if (Face.DEPTHS == 0) {\n                    _lit =", "                if (Face.DEPTHS == 0 && !sweeps()) {\n                    _lit =")
     # a minute that changes in a hold's change is there at once under it, not kept waiting for a change of its own
-    text = once(text, "scene(_forced || turning || (!lighting &&", "scene(_forced || turning || (_flutter < 0 && !lighting &&")
+    text = once(text, "(_forced || turning || (!lighting &&", "(_forced || turning || (_flutter < 0 && !lighting &&")
     # a new digit the pool had no room for: the ground and the time are drawn again in the next frame, not left as they were
     text = once(text, "                        bdc.drawBitmap(_boxes[p * 2], _boxes[p * 2 + 1], part);\n                    }\n                }\n            } catch (e) {\n", "                        bdc.drawBitmap(_boxes[p * 2], _boxes[p * 2 + 1], part);\n                    }\n                }\n            } catch (e) {\n                _owing = true;\n")
     text = once(text, "                _turn = rest().slice(0, null);\n", "                _whole = whole;\n                _turn = rest().slice(0, null);\n")

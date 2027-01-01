@@ -470,6 +470,57 @@ function testInkWordFonts(logger as Logger) as Boolean {
     return true;
 }
 
+// A count to the sun in a glass, at every level of either glass: under ten
+// hours whole, its minutes named, and ending inside the round screen or no
+// further out than the four characters it was; of ten hours and more whole
+// or its hours alone, and inside the screen always
+(:test)
+function testVesselCountInAGlass(logger as Logger) as Boolean {
+    Application.Storage.deleteValue(Lib.Look.KEY);
+    Application.Storage.deleteValue(Lib.Look.SEEN);
+    Application.Properties.setValue(Lib.Look.KEY, Lib.Look.YOURS);
+    var settings = System.getDeviceSettings();
+    var dc = (Graphics.createBufferedBitmap({:width => settings.screenWidth, :height => settings.screenHeight}).get() as Graphics.BufferedBitmap).getDc();
+    var view = new VesselView();
+    view.onLayout(dc);
+    var counts = ["4h44m", "9h59m", "10h00m", "20h48m"] as Array<String>;
+    var seen = "";
+    for (var i = 0; i < counts.size(); i++) {
+        for (var level = 0; level <= 10; level++) {
+            var r = [counts[i], "", level / 10.0, null, -1] as Lib.Slots.Reading;
+            view.setState("14", "38", [r, r, ["72", "", 0.3, null, 0]] as Array<Lib.Slots.Reading>, 0, false, false);
+            view.onUpdate(dc);
+            var fits = view.countFits();
+            for (var row = 0; row < 2; row++) {
+                var fit = fits[row];
+                Test.assertMessage(fit != null, "glass " + row + " has its count fitted");
+                if (fit != null) {
+                    var text = fit[2] as String;
+                    var end = fit[3] as Float;
+                    var right = fit[4] as Float;
+                    var was = fit[5] as Float;
+                    var at = counts[i] + " in glass " + row + " at " + level + "/10: as " + text + ", to " + end + " of " + right + " (four characters " + was + ")";
+                    if (i < 2) {
+                        Test.assertEqualMessage(text, counts[i], "under ten hours the count is whole");
+                        Test.assertMessage(end <= right || end <= was, at);
+                    } else {
+                        Test.assertMessage(text.equals(counts[i]) || text.equals(counts[i].substring(0, 3)), "whole or its hours alone: " + text);
+                        Test.assertMessage(end <= right, at);
+                    }
+                    if (level % 5 == 0) {
+                        seen += text + "@" + dc.getFontHeight(fit[0] as Graphics.FontType) + " ";
+                    }
+                }
+            }
+        }
+    }
+    logger.debug("glass 0 then 1, empty, half, full (as written @ its font's height): " + seen);
+    view.setAwake(false);
+    view.onUpdate(dc);
+    view.setAwake(true);
+    return true;
+}
+
 // The sun's reading is how long until the next one, never the time of it
 (:test)
 function testSunReadingCounts(logger as Logger) as Boolean {

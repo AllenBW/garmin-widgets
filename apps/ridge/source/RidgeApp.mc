@@ -15,6 +15,13 @@ class RidgeApp extends Application.AppBase {
         AppBase.initialize();
     }
 
+    // The watch's own face editor says so when it is the one starting the
+    // face (Extras.byEditor)
+    function onStart(state as Dictionary?) as Void {
+        var by = (state != null) ? state[:launchedFromWatchFaceSettingsEditor] : null;
+        Extras.byEditor = (by instanceof Boolean) ? (by as Boolean) : false;
+    }
+
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new RidgeView();
         _view = view;

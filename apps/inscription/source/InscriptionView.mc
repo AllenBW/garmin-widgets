@@ -115,6 +115,7 @@ class InscriptionView extends WatchUi.WatchFace {
         Complications.COMPLICATION_TYPE_SUNRISE      // the next sunrise or sunset
     ] as Array<Complications.Type>;
     const SLOTS = 5;
+    private const TOLD = "Told";                   // in storage: the editor's telling's own notes (Lib.Editor.tell)
     // Each persona's typeface (Lib.Config.PERSONAS)
     private const STYLES = [PRIDI, BIONIC, CONDENSED, PRIDI, BIONIC, BIONIC, BIONIC] as Array<Number>;
 
@@ -234,7 +235,7 @@ class InscriptionView extends WatchUi.WatchFace {
         Lib.Slots.readStepsAs();   // a Steps reading as the steps or the distance walked
         var look = Lib.Look.mode();
         _day = Lib.Look.today();
-        var s = Lib.Config.look(Lib.Config.read(FACES.size(), DEFAULTS), look, STYLES);
+        var s = Lib.Config.look(Lib.Config.readNamed(FACES.size(), DEFAULTS), look, STYLES);
         var big = Lib.Look.bright(look) || look == Lib.Look.LOW;
         var restyled = s[0] != _style || big != _big;
         _look = look;
@@ -257,6 +258,27 @@ class InscriptionView extends WatchUi.WatchFace {
         _era += 1;
         _setting = null;
         _stale = true;
+    }
+
+    // The watch face editor is told which reading is in each place, so that
+    // its page of readings names what the face shows there (a slot that
+    // takes any reading is the battery there until it is set, whatever the
+    // phone's list has in that place). At once in a start the editor began,
+    // after each of its edits and each change on the phone, and otherwise
+    // once a start, when the face is first left or dims: never in a start's
+    // first frames. Nothing is taken from the phone's list by it
+    function tell() as Void {
+        Lib.Config.tell(_ids, TOLD);
+    }
+
+    // The tests: the type of the reading in each place
+    (:debug)
+    function shows() as Array<Number> {
+        var out = [] as Array<Number>;
+        for (var n = 0; n < _ids.size(); n++) {
+            out.add(_ids[n].getType() as Number);
+        }
+        return out;
     }
 
     // Follow the readings, so other apps' keep coming: the callback first
@@ -464,7 +486,7 @@ class InscriptionView extends WatchUi.WatchFace {
             Lib.Slots.HEART => ["72", "", 0.32, null, 0], Lib.Slots.STEPS => Lib.Slots.sampleSteps("8412", 0.84),
             Lib.Slots.BATTERY => ["81", "%", 0.81, null, 0], Lib.Slots.BODY => ["64", "", 0.64, null, 0],
             Lib.Slots.STRESS => ["28", "", 0.28, null, 0], Lib.Slots.TEMPERATURE => ["46°", "", 0.55, null, 0],
-            Lib.Slots.SUN => ["4h44", "", 0.62, null, -1], Lib.Slots.PRESSURE => ["1013", "HPA", null, null, 1],
+            Lib.Slots.SUN => ["4h44m", "", 0.62, null, -1], Lib.Slots.PRESSURE => ["1013", "HPA", null, null, 1],
             Lib.Slots.OTHER => ["112", "", 0.45, "GLU", 0]
         } as Dictionary<Number, Lib.Slots.Reading>;
         var readings = [] as Array<Lib.Slots.Reading>;
@@ -495,13 +517,24 @@ class InscriptionView extends WatchUi.WatchFace {
 
     function onEnterSleep() as Void {
         _awake = false;
+        if (Lib.Whose.untold) {
+            tell();                    // once a start, when no frame waits for it
+        }
         WatchUi.requestUpdate();
+    }
+
+    // Left for something else, the editor perhaps: it names the readings shown
+    function onHide() as Void {
+        if (Lib.Whose.untold) {
+            tell();
+        }
     }
 
     // A wake: the watch's settings are not asked in its first frames
     // (Lib.Device.woke), but in the first frame after them (onUpdate)
     function onExitSleep() as Void {
         Lib.Device.woke();
+        Lib.Editor.woke();
         _wokeAt = System.getTimer();
         _awake = true;
         _woke = true;
@@ -522,7 +555,12 @@ class InscriptionView extends WatchUi.WatchFace {
             _wokeAt = null;                        // past a wake's first frames: the readings
             _minute = -1;                          // again, the watch's settings asked afresh
         }
-        var woke = _woke && _lit;
+        // In the watch's own face editor a frame comes only when the wearer
+        // does something there, and one asked for does not: a frame there is
+        // the face whole, no time alone first and the legend set to its last
+        // character (set), so what is chosen is what is seen
+        var whole = Lib.Editor.on;
+        var woke = _woke && _lit && !whole;
         _woke = false;
         if (woke) {
             refreshTime();
@@ -543,7 +581,7 @@ class InscriptionView extends WatchUi.WatchFace {
                 draw(dc, off[0], off[1], true);
             }
             _timing.standby(started);
-        } else if (!_lit) {
+        } else if (!_lit && !whole) {
             // A start's first frame: the time alone, the legend and the
             // beads from the next
             _lit = true;
@@ -552,6 +590,7 @@ class InscriptionView extends WatchUi.WatchFace {
             WatchUi.requestUpdate();
             _timing.frame(started, false);
         } else {
+            _lit = true;
             _timing.frame(started, drawAwake(dc, woke));
         }
     }
@@ -674,7 +713,8 @@ class InscriptionView extends WatchUi.WatchFace {
     // laid out and FIRST characters set in the first frame, CHARS a
     // frame after, each frame asking for the next) and swap them when it is
     // whole. Whether more is due. A wake's first frame does none of it: the
-    // frame after reads everything afresh.
+    // frame after reads everything afresh. In the watch's own face editor,
+    // where the frame after does not come, every character in this one.
     private function set(dc as Dc, cx as Float, cy as Float, work as Boolean) as Boolean {
         if (!work) {
             return true;
@@ -710,7 +750,7 @@ class InscriptionView extends WatchUi.WatchFace {
             b.setAntiAlias(true);
         }
         var from = _set;
-        var to = from + ((from == 0) ? FIRST : CHARS);
+        var to = Lib.Editor.on ? 9999 : from + ((from == 0) ? FIRST : CHARS);
         var past = 0;                    // the characters of the parts before
         for (var p = 0; p < PARTS; p++) {
             var laid = _laid[p];
@@ -741,6 +781,14 @@ class InscriptionView extends WatchUi.WatchFace {
         _setting = null;
         _laid = [] as Array<Laid>;
         return false;
+    }
+
+    // The tests: whether the legend shown is the one asked for, nothing of
+    // it left to work out or to set (with no room for its bitmaps it is
+    // drawn straight to the screen, whole)
+    (:debug)
+    function legendShown() as Boolean {
+        return !_pool || (!_stale && _setting == null && same(_keys, _shows));
     }
 
     // Whether two parts' keys are the same throughout

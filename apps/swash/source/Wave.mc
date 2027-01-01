@@ -28,7 +28,8 @@ import Toybox.WatchUi;
 // its shape changes as it runs (foam). As you raise your wrist the water only
 // swells and falls back, and the light goes on moving a while: nothing hides
 // the time while you look for it. With the Motion setting off it all lies
-// still, and the tide still comes in.
+// still, and the tide still comes in. In the watch's own face editor, where
+// a frame is all of it, the sea is in from the first and lies still.
 class WaveView extends TextureView {
 
     static const LOW = 0.075;              // the water's edge, up from the screen's foot, of the width: on the hour,
@@ -161,6 +162,17 @@ class WaveView extends TextureView {
         if (_in && _flutter < 0 && _wipe < 0) {
             _level = tide(_minute);
         }
+    }
+
+    // A frame in the watch's own face editor: the sea's pictures, every one, and the sea where the hour has it, lying
+    // still. On the wrist they come a picture a frame and the sea comes in over its own; there none of those frames would
+    protected function edited() as Void {
+        TextureView.edited();
+        while (_awake && _got < LAYERS) {
+            fetch();
+        }
+        endWash();
+        settle();
     }
 
     // The sea is where the hour has it, at once

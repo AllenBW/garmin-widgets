@@ -212,7 +212,17 @@ class ContourView extends WatchUi.WatchFace {
         _layoutTook = [placesTook, settingsTook, System.getTimer() - since] as Array<Number>;
     }
 
+    // The watch's face editor may be next: it is told the readings shown
+    function onHide() as Void {
+        if (Extras.untold) {
+            Extras.tell();
+        }
+    }
+
     function onEnterSleep() as Void {
+        if (Extras.untold) {
+            Extras.tell();                     // once a start, when no frame waits for it
+        }
         _awake = false;
         WatchUi.requestUpdate();
     }

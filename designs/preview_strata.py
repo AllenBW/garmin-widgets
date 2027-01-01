@@ -67,9 +67,9 @@ C = dict(
 )
 
 SAMPLES = {
-    "day": dict(time="14:38", rise=False, sun="4h44", date="FRI OCT 30", celsius=7.8,
+    "day": dict(time="14:38", rise=False, sun="4h44m", date="FRI OCT 30", celsius=7.8,
                 hr="72", miles="3.4", unit="mi", pebbles=13, alarms=1, phase=0.62, day=True),
-    "night": dict(time="21:05", rise=True, sun="10h07", date="FRI OCT 30", celsius=-2.2,
+    "night": dict(time="21:05", rise=True, sun="10h07m", date="FRI OCT 30", celsius=-2.2,
                   hr="58", miles="0.4", unit="mi", pebbles=1, alarms=0, phase=0.12, day=False),
 }
 
@@ -434,6 +434,26 @@ def render(path, mode="day", size=454, settings=None):
     suns, _ = words("RobotoCondensedBold", "sun_time_size", size)
     f_sun = suns[fit(face, ["00:00"], suns, face.px(SUN_ROOM))]
 
+    def count_font(usual, plain):
+        """A count with its hours ("4h44m", "10h07m") is wider than the sun
+        line's room at the line's size: the largest that keeps its widest
+        inside it, as StrataView's countFont has it."""
+        if len(s["sun"]) < 5 or "h" not in s["sun"]:
+            return usual
+        widest = "00h00m" if len(s["sun"]) > 5 else "0h00m"
+        room = face.px(SUN_ROOM)
+        f = suns[fit(face, [widest], suns, room)]
+        px = int(size * L["sun_time_size"] * EM_HEIGHT)
+        for n in range(3):
+            wide = face.width(f, widest)
+            if wide <= room:
+                break
+            px = int(px * room / wide) if n == 0 else px - 1
+            f = ImageFont.truetype(str(FONTS / FILES["RobotoCondensedBold"]), px / EM_HEIGHT * SS)
+        return f
+
+    f_sun = count_font(f_sun, suns[-1])
+
     def sun_line(color_rise, color_set, text_color, alarms):
         """The time centred on the axis, the sun's arrow hung to its left
         and a bell to its right while an alarm is set."""
@@ -448,7 +468,7 @@ def render(path, mode="day", size=454, settings=None):
             bell(face, cx + tw / 2 + gap + b / 2, y, b, C["moon_rim"])
 
     if mode == "aod":
-        f_sun = suns[-1]                # always-on's words are the plain share
+        f_sun = count_font(suns[-1], suns[-1])   # always-on's words are the plain share, a count's its own
         aod = [l for l in G.generate(7, G.AOD_ISLANDS)[0] if l[0] % 8 == 7]
         draw_field(face, aod, 0, scale(field_accent, 0.6), only_accent=True)
         time_text(face, cx, face.px(L["time_y"]), f_time, s["time"], 0x9A9488, 0, outline_only=True)

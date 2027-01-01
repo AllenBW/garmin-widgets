@@ -164,6 +164,12 @@ class DaylightView extends WatchUi.WatchFace {
             // frame after, which the face asks for at once
             _started = true;
             quick();
+            if (Lib.Editor.on) {
+                // a start the watch's face editor made: there the frame
+                // asked for does not come until the wearer does something,
+                // so this one is the face whole
+                refresh();
+            }
             WatchUi.requestUpdate();
         }
         _log.part = System.getTimer() - started;   // the readings: the face's costly part
@@ -187,6 +193,7 @@ class DaylightView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();     // the wake's first frame takes the elevation unit as held
+        Lib.Editor.woke();
         _awake = true;
         _log.wake();
         _minute = -1;   // fresh altitude and pressure on the wrist turn
@@ -516,7 +523,7 @@ class DaylightView extends WatchUi.WatchFace {
         Lib.Arcs.drawClockwise(dc, cx, cy, r, Lib.Sun.dialDegrees(from), (to - from) * 360.0 / 86400.0, width);
     }
 
-    // "(rising sun) 16h35   (setting sun) 4h44": Lib.Icons.sun beside how long
+    // "(rising sun) 16h35m   (setting sun) 4h44m": Lib.Icons.sun beside how long
     // until each, the rising one in the day's colour and the setting one in the
     // golden hour's, the row centred on cx
     private function drawSunTimes(dc as Dc, cx as Number, y as Number, w as Number, font as FontType,

@@ -195,8 +195,11 @@ function testOverlapWatchMenu(logger as Logger) as Boolean {
     return true;
 }
 
-// A count to the sun of ten hours and more never sends the temperature away:
-// it gives up its minutes first, for the whole hour
+// A count to the sun never sends the temperature away: under ten hours it is
+// whole, its minutes named, a size down where the minutes are wide; of ten
+// hours and more it is whole or its hours alone, for the whole hour, never
+// its minutes unnamed. And the readings end inside their room whatever the
+// count, in high visibility too, where the first reading stands alone and large
 (:test)
 function testOverlapLongCount(logger as Logger) as Boolean {
     Application.Storage.deleteValue(Lib.Look.KEY);
@@ -210,19 +213,39 @@ function testOverlapLongCount(logger as Logger) as Boolean {
     view.onLayout(dc);
     // the room is what the minutes leave: the wide ones ("04", "24", "42" to "49") leave least
     var minutes = ["38", "04", "24", "42", "44", "46", "48", "49"] as Array<String>;
-    var counts = ["4h44", "10h00", "20h48"] as Array<String>;
-    for (var m = 0; m < minutes.size(); m++) {
-        for (var i = 0; i < counts.size(); i++) {
-            view.setState("14", minutes[m], [[counts[i], "", 0.62, null, -1], ["46°", "", 0.55, null, 0]] as Array<Lib.Slots.Reading>, 0, false, false);
-            view.onUpdate(dc);
-            var second = false;
-            for (var x = 0.2; x < 0.6; x += 0.02) {
-                var slot = view.slotAt((w * x).toNumber(), (h * 0.855).toNumber());
-                second = second || (slot != null && slot == 2);
+    var counts = ["4h44m", "9h00m", "10h00m", "20h48m"] as Array<String>;
+    for (var look = 0; look < 2; look++) {
+        if (look == 1) {
+            Application.Storage.setValue(Lib.Look.KEY, Lib.Look.BRIGHT);
+            Application.Properties.setValue(Lib.Look.KEY, Lib.Look.BRIGHT);
+            view.reloadSettings();
+        }
+        for (var m = 0; m < minutes.size(); m++) {
+            for (var i = 0; i < counts.size(); i++) {
+                view.setState("14", minutes[m], [[counts[i], "", 0.62, null, -1], ["46°", "", 0.55, null, 0]] as Array<Lib.Slots.Reading>, 0, false, false);
+                view.onUpdate(dc);
+                var second = false;
+                for (var x = 0.2; x < 0.6; x += 0.02) {
+                    var slot = view.slotAt((w * x).toNumber(), (h * 0.855).toNumber());
+                    second = second || (slot != null && slot == 2);
+                }
+                var at = counts[i] + " at :" + minutes[m] + ((look == 1) ? ", high visibility" : "");
+                Test.assertMessage(second == (look == 0), "the temperature beside " + at);
+                var ends = view.rowEnds();
+                Test.assertMessage(ends[0] <= ends[1], at + ": the readings end at " + ends[0] + ", their room at " + ends[1]);
+                var now = view.firstReading();
+                if (i < 2) {
+                    Test.assertEqualMessage(now, counts[i], "under ten hours the count is whole, at :" + minutes[m]);
+                } else {
+                    Test.assertMessage(now.equals(counts[i]) || now.equals(counts[i].substring(0, 3)), "whole or its hours alone: " + now);
+                }
             }
-            Test.assertMessage(second, "the temperature beside " + counts[i] + " at :" + minutes[m]);
         }
     }
+    Application.Storage.deleteValue(Lib.Look.KEY);         // the look back as it was, here and on the phone
+    Application.Storage.deleteValue(Lib.Look.SEEN);
+    Application.Properties.setValue(Lib.Look.KEY, Lib.Look.YOURS);
+    view.reloadSettings();
     return true;
 }
 
@@ -244,15 +267,15 @@ function testOverlapCountKeepsItsForm(logger as Logger) as Boolean {
     for (var i = 0; i < beside.size(); i++) {
         var first = null as String?;
         for (var m = 0; m < minutes.size(); m++) {
-            view.setState("14", minutes[m], [["12h38", "", 0.62, null, -1], [beside[i], "", 0.55, null, 0]] as Array<Lib.Slots.Reading>, 0, false, false);
+            view.setState("14", minutes[m], [["12h38m", "", 0.62, null, -1], [beside[i], "", 0.55, null, 0]] as Array<Lib.Slots.Reading>, 0, false, false);
             view.onUpdate(dc);
             var now = view.firstReading();
-            Test.assertMessage(now.equals("12h38") || now.equals("12h"), "the count, whole or its hours: " + now);
+            Test.assertMessage(now.equals("12h38m") || now.equals("12h"), "the count, whole or its hours: " + now);
             Test.assertMessage(first == null || now.equals(first), beside[i] + ": " + now + " at :" + minutes[m] + ", " + first + " before it");
             first = now;
         }
         logger.debug(beside[i] + ": " + first);
     }
-    Test.assertEqualMessage(view.firstReading(), "12h38", "whole where the reading beside it has no room either way");
+    Test.assertEqualMessage(view.firstReading(), "12h38m", "whole where the reading beside it has no room either way");
     return true;
 }

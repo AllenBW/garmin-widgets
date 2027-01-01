@@ -200,21 +200,26 @@ class NightSkyView extends WatchUi.WatchFace {
             _log.standby(started);
             return;
         }
+        // In the watch's own face editor a frame comes only when the wearer
+        // does something there, and one asked for does not: a frame there is
+        // the face whole, the sky worked out, every star placed and all of
+        // it drawn, so what is chosen is what is seen
+        var whole = Lib.Editor.on;
         var lit = _lit;
-        var woke = _woke && lit;
+        var woke = _woke && lit && !whole;
         _lit = true;
         _woke = false;
         var nowUnix = sampleTime(Time.now().value());
         var minute = nowUnix / 60;
         var worked = false;
-        if (!lit) {
+        if (!lit && !whole) {
             worked = true;              // a start's first frame: the horizon and the time alone
         } else if (!woke) {             // (a wake's first: the sky as kept, nothing worked out)
             var t = System.getTimer();
             worked = work(nowUnix);
-            if (!_awake) {
+            if (!_awake || whole) {
                 while (work(nowUnix)) {
-                    // asleep on a watch with no always-on rules: no frames follow, so all at once
+                    // asleep on a watch with no always-on rules, or in the editor: no frames follow, so all at once
                 }
                 worked = false;
             }
@@ -240,6 +245,7 @@ class NightSkyView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();     // the watch's settings, asked in the wake's first frame, answer as held
+        Lib.Editor.woke();
         _awake = true;
         _woke = true;
         _log.wake();

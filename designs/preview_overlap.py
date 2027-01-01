@@ -20,6 +20,7 @@ first of its sizes that keeps within the readings' room (grown, the fēnix
 wordings in the same order as ever, each at those sizes, so a reading or a
 unit is left out only where it always was. Standby keeps the plain share.
 """
+import re
 import sys
 from pathlib import Path
 
@@ -45,6 +46,7 @@ L = dict(
     reading_right=0.500,              # the readings never run past this,
     reading_clear=0.020,              # nor closer than this to the minutes' ink
     icon=0.036, icon_gap=0.010, reading_gap=0.024,
+    count_em=0.035, count_gap=0.006,  # the count to the sun alone a size under the readings, its icon this near it
     night=0.85,                       # the colours after sunset (not the hours)
 )
 STYLES = ["BionicBold", "RobotoCondensedBold", "BionicMedium"]   # Bionic, Condensed, Rajdhani
@@ -184,33 +186,75 @@ def render(path, mode="day", size=454, st=None):
         if last is None or px < last:
             rows.append((both, False, e, unit_at[t]))
             last = px
-    rows += [(first, False, e, unit_at[t]) for t, e in small]
-    for kinds, units, em, uem in rows:
-        tf = font("RobotoCondensedBold", em, size)
-        uf = font("RobotoCondensedBold", uem, size)
+    rows = [r + (r[2],) for r in rows]
+    # the count to the sun names its minutes ("4h44m"): before the first
+    # reading is left alone, all at their smallest and the count a size under
+    under = [e for _, e in tiers(L["count_em"], size) if int(size * e * EM_HEIGHT) < last]
+    rows += [(both, False, rows[-1][2], rows[-1][3], e) for e in under]
+    rows += [(first, False, e, unit_at[t], e) for t, e in small]
+    values = {k: reading(k, night)[0] for k in both}
 
-        def width(kind):
-            value, unit, _ = reading(kind, night)
-            w = face.width(tf, value) + (face.width(uf, unit) + SS if units and unit else 0)
-            return w + (face.width(label_font(kind, em), LABELS[kind]) if kind in LABELS else s) + gap
+    def count(value):
+        return re.fullmatch(r"\d{1,2}h\d\dm", value) is not None
 
-        if sum(width(k) for k in kinds) + face.px(L["reading_gap"]) * (len(kinds) - 1) <= room:
-            break
+    def fit(room):
+        for row in rows:
+            kinds, units, em, uem, cem = row
+            tf = font("RobotoCondensedBold", em, size)
+            uf = font("RobotoCondensedBold", uem, size)
+
+            def width(kind):
+                value, unit = values[kind], reading(kind, night)[1]
+                own = cem != em and count(value)
+                wide = "00h00m" if count(value) and len(value) == 6 else value   # a long count at its widest
+                w = face.width(font("RobotoCondensedBold", cem, size) if own else tf, wide)
+                w += face.width(uf, unit) + SS if units and unit else 0
+                return w + (face.width(label_font(kind, em), LABELS[kind]) if kind in LABELS else s) \
+                    + (face.px(L["count_gap"]) if own else gap)
+
+            total = sum(width(k) for k in kinds) + face.px(L["reading_gap"]) * (len(kinds) - 1)
+            if total <= room:
+                return row, total
+        return row, total
+
+    # a count of ten hours and more is its hours alone ("10h") where the
+    # reading beside it keeps its place only then, or where whole it has no
+    # room itself: asked of the widest minutes, so it keeps its form all hour
+    if any(count(v) and len(v) == 6 for v in values.values()):
+        least = min(place(face, mf, f"{m:02d}", face.px(L["minutes_right"]), face.px(L["minutes_y"]), "r")[2][0] for m in range(60))
+        narrow = min(face.px(L["reading_right"]), least - face.px(L["reading_clear"])) - left
+        whole = dict(values)
+        hours = {k: v[:v.find("h") + 1] if count(v) and len(v) == 6 else v for k, v in values.items()}
+        if len(fit(narrow)[0][0]) < len(both):
+            values = hours
+            if len(fit(narrow)[0][0]) < len(both):
+                values = whole
+        if fit(narrow)[1] > narrow:
+            values = hours
+    kinds, units, em, uem, cem = fit(room)[0]
+    tf = font("RobotoCondensedBold", em, size)
+    uf = font("RobotoCondensedBold", uem, size)
     x = face.px(L["left"])
     y = face.px(L["reading_y"])
     quiet = scale(data, st.get("quiet", QUIET * 100) / 100 * dim)
     for kind in kinds:
-        value, unit, _ = reading(kind, night)
+        value, unit = values[kind], reading(kind, night)[1]
+        own = cem != em and count(value)
         if kind in LABELS:
             lf = label_font(kind, em)
             face.text(x, y, lf, LABELS[kind], quiet, "lm")
             vx = x + face.width(lf, LABELS[kind]) + gap
         else:
             draw_icon(face, kind, x + s / 2, y, s, quiet, night, True)
-            vx = x + s + gap
+            vx = x + s + (face.px(L["count_gap"]) if own else gap)
         b = face.d.textbbox((0, 0), "0", font=tf, anchor="ls")
         vbase = y - (b[1] + b[3]) / 2
         vc = scale(data, L["reading_dim"] * dim)
+        if own:                               # on the row's line, in its own size
+            cf = font("RobotoCondensedBold", cem, size)
+            face.text(vx, vbase, cf, value, vc, "ls")
+            x = vx + face.width(cf, value) + face.px(L["reading_gap"])
+            continue
         face.text(vx, vbase, tf, value, vc, "ls")
         end = vx + face.width(tf, value)
         if units and unit:

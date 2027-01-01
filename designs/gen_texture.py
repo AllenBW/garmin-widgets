@@ -1452,8 +1452,9 @@ TEMPLATES = ["TextureApp.mc", "TextureDelegate.mc", "TextureView.mc", "Wake.mc",
 # Lib.Look's looks: (string, the phone list's name, Lib.Look's number), in the order a hold steps through them
 LOOK_NAMES = [("Yours", "Your colouring below", 0), ("Bright", "High visibility, orange", 1), ("BrightBlue", "High visibility, blue", 4),
               ("BrightGreen", "High visibility, green", 5), ("Low", "Low light", 2), ("Daily", "A new colouring each day", 3)]
-# fmt and size: the look's name after a hold, a word sized for the wrist (TextureView.nameFonts)
-ANNOTATIONS = "aod;look;watchmenu;timing;motion;fmt;size"
+# fmt and size: the look's name after a hold, a word sized for the wrist (TextureView.nameFonts);
+# editor: whether the watch's own face editor has the face, where a frame is the face whole (TextureView.edited)
+ANNOTATIONS = "aod;look;watchmenu;timing;motion;fmt;size;editor"
 SHOTS = [("sample", "restshot", "12:38 at rest, as set"),
          ("sample-standby", "standbyshot", "12:38 in standby"),
          ("sample-flutter", "fluttershot", "12:38, part way through a flutter from the colouring it opens in to the next"),

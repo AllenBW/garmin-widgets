@@ -331,6 +331,7 @@ class FathomView extends WatchUi.WatchFace {
 
     // For the tests: a moment at a place (zone: seconds east of UTC), or
     // nowhere known
+    (:debug)
     function setMoment(now as Number, dayStart as Number, zone as Number, lat as Float, lon as Float, located as Boolean,
                        clock24 as Boolean) as Void {
         _fixed = true;
@@ -380,17 +381,20 @@ class FathomView extends WatchUi.WatchFace {
     }
 
     // For the tests: the Sun's label as its clock time (true) or the count to it
+    (:debug)
     function setClockLabel(clock as Boolean) as Void {
         _clockLabel = clock;
     }
 
     // For the tests: awake or standby, as on an AMOLED watch
+    (:debug)
     function setAwake(awake as Boolean) as Void {
         _awake = awake;
         _burnIn = true;
     }
 
     // For the tests: a look and a colour set, whatever is stored
+    (:debug)
     function setLook(look as Number, set as Number, day as Number, time as Number) as Void {
         _fixedLook = true;
         _look = look;

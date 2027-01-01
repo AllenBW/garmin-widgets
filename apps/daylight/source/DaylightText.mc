@@ -36,7 +36,7 @@ module DaylightText {
     // once it is over tomorrow's, but not before that time of day has gone
     // by too (in autumn it is a minute or more later, and would be counted
     // to today: "1m" just after the Sun came up): until then a whole day,
-    // "24h00", so the count never runs low and jumps back up
+    // "24h00m", so the count never runs low and jumps back up
     function nextRise(now as Number, rise as Number?, tomorrowRise as Number?, dayStart as Number) as Number? {
         if (rise == null || now < rise || tomorrowRise == null) {
             return rise;

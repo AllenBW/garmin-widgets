@@ -11,6 +11,8 @@ import Toybox.WatchUi;
 // the menu on the watch, the watch face editor and the hold all write the
 // same settings, so whichever was used last is what the face shows. In the
 // editor a tap on a reading's place picks its slot (a face with readings).
+// What only the editor asks of a face says the editor has it (Lib.Editor),
+// and each frame is then the face whole (TextureView.edited).
 class TextureDelegate extends WatchUi.WatchFaceDelegate {
 
     private var _view as TextureView;
@@ -32,6 +34,7 @@ class TextureDelegate extends WatchUi.WatchFaceDelegate {
     // The editor's style is a colouring
     function onWatchFaceConfigEdited(options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?,
                                                  :committed as Boolean}) as Void {
+        Lib.Editor.asked();
         _view.changedInEditor();
         WatchUi.requestUpdate();
     }
@@ -42,6 +45,7 @@ class TextureDelegate extends WatchUi.WatchFaceDelegate {
     // 265 and 965, Venu 3, epix 2, MARQ 2 and others: their api.debug.xml), so
     // it is asked for first.
     function onTap(clickEvent as ClickEvent) as Boolean {
+        Lib.Editor.asked();
         var at = clickEvent.getCoordinates();
         var slot = _view.slotAt(at[0], at[1]);
         if (slot == null || !(self has :setSelectedComplication)) {

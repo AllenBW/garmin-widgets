@@ -89,6 +89,7 @@ class FieldView extends WatchUi.WatchFace {
     private var _time as Number = WHITE;     // the time
     private var _text as Number = GRAY;      // the date and the footer
     private var _label as Number = DIM;      // the slots' labels
+    private var _countFont as FontType? = null;   // a sun slot's long count's, made when one is first shown (countFit)
     private var _timeBox as Array<Number> = [] as Array<Number>;   // [x, y, half width, half height], awake
     private var _ring as Number = RING_DAYLIGHT;
     private var _footer as Number = FOOTER_SUN;
@@ -347,10 +348,10 @@ class FieldView extends WatchUi.WatchFace {
             dc.setColor(Slots.color(kind), Graphics.COLOR_TRANSPARENT);
             var value = slotValue(i, kind);
             var font = Graphics.FONT_SMALL;
-            if (sun != 0 && value.length() > 4) {
-                // ten hours and more ("10h07") is wider than its column: a size that isn't
-                font = Lib.Fmt.fitFont(dc, "00h00", [font, Graphics.FONT_TINY, Graphics.FONT_XTINY] as Array<FontType>,
-                                       (w * SUN_COUNT).toNumber());
+            if (sun != 0) {
+                var fit = countFit(dc, value, w);
+                font = fit[0];
+                value = fit[1];
             }
             dc.drawText(x, valueY, font, value, center);
             boxes.add([x, (labelY + valueY) / 2, (w * 0.13).toNumber(), (h * 0.10).toNumber()]);
@@ -693,8 +694,44 @@ class FieldView extends WatchUi.WatchFace {
         return weather;
     }
 
-    // The next sun event only, counted down (a rising sun and "5h12" before
-    // sunrise, a setting one and "4h44" during the day), with the moon's
+    // A sun slot's count, [its font, as it is written]. With its hours it
+    // names its minutes ("4h44m", "10h07m") and is wider than its column at
+    // the slots' size: the first size that keeps its widest inside (every
+    // digit as wide as the next), and under the smallest of the watch's own,
+    // that one brought down to the column. Where the watch has no such size
+    // a count of ten hours and more is its hours alone ("10h"), never its
+    // minutes unnamed. Public for the tests.
+    function countFit(dc as Dc, value as String, w as Number) as [FontType, String] {
+        var n = value.length();
+        var cut = value.find("h");
+        if (n < 5 || cut == null) {
+            return [Graphics.FONT_SMALL, value];
+        }
+        var widest = (n > 5) ? "00h00m" : "0h00m";
+        var room = (w * SUN_COUNT).toNumber();
+        var least = Graphics.FONT_XTINY;
+        var font = Lib.Fmt.fitFont(dc, widest, [Graphics.FONT_SMALL, Graphics.FONT_TINY, least] as Array<FontType>, room);
+        var wide = dc.getTextWidthInPixels(widest, font);
+        if (wide > room) {
+            var under = _countFont;
+            if (under == null) {
+                var px = dc.getFontHeight(least) * room / wide;
+                under = Lib.Fmt.vectorFont("RobotoRegular", px, least);
+                if (dc.getTextWidthInPixels(widest, under) > room) {
+                    under = Lib.Fmt.vectorFont("RobotoRegular", px - 1, least);
+                }
+                _countFont = under;
+            }
+            font = under;
+            if (n > 5 && dc.getTextWidthInPixels(widest, font) > room) {
+                return [Graphics.FONT_SMALL, value.substring(0, cut + 1) as String];
+            }
+        }
+        return [font, value];
+    }
+
+    // The next sun event only, counted down (a rising sun and "5h12m" before
+    // sunrise, a setting one and "4h44m" during the day), with the moon's
     // phase beside it while the sun is down. Centred on cx.
     private function drawSunFooter(dc as Dc, cx as Number, y as Number, w as Number,
                                    textColor as ColorType, riseColor as ColorType, setColor as ColorType) as Void {

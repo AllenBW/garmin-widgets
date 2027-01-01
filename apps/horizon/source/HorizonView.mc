@@ -301,7 +301,7 @@ class HorizonView extends WatchUi.WatchFace {
         drawDetails(dc, cx, (h * 0.715).toNumber(), w, o);
     }
 
-    // "61°   ▼ 1h33   ◆ 16:00", centred, with the glyphs drawn
+    // "61°   ▼ 1h33m   ◆ 16:00", centred, with the glyphs drawn
     private function drawDetails(dc as Dc, cx as Number, y as Number, w as Number, o as HorizonOutlook) as Void {
         var font = _smallFont;
         var c = _c;

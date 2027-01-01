@@ -77,6 +77,12 @@ import Toybox.WatchUi;
 // they are, in the first colouring, and a hold changes nothing; where it has
 // none for a picture either, the time is there in the watch's own numerals.
 //
+// In the watch's own face editor (Lib.Editor) the watch draws the face only
+// when the wearer does something there, and a frame the face asks for does
+// not come. So there a frame is the face whole: the ground and the time
+// together, whatever else is owed with them, nothing moving and nothing left
+// for a frame after (edited, onUpdate). On the wrist nothing of this runs.
+//
 // A face with more to show than the time (its readings) is a class of this
 // one: it draws them into the bitmap (extras), so they are in the texture
 // and flutter with it, and takes a hold on one (pressed).
@@ -93,6 +99,7 @@ class TextureView extends WatchUi.WatchFace {
     protected const SPREAD = 65;               // the groups start one after another over this much of it, in hundredths,
     protected const EACH = 35;                 // and each takes this much of it to go over
     protected const SHIFT = 0.005;             // standby's minute shift, a step, of the width
+    protected const EDIT = 8;                  // in the watch's face editor, the most that is owed after the first: all in the one frame
 
     protected var _w as Number = 0;
     protected var _boxes as Array<Number> = [] as Array<Number>;     // each place's patch: x and y
@@ -337,19 +344,21 @@ class TextureView extends WatchUi.WatchFace {
         }
     }
 
-    // A start's or a wake's first frame, or one of a wake's that found a new minute (_late)
+    // A start's or a wake's first frame, or one of a wake's that found a new minute (_late). Never in the watch's own
+    // face editor, where a frame is all of it: the day's light is asked for in it too
     protected function early() as Boolean {
-        return _first || _woke || _late;
+        return (_first || _woke || _late) && !Lib.Editor.on;
     }
 
     // A wake that finds a new minute. The new digit's picture takes the watch some 300 ms to fetch after a sleep (the fēnix
     // 8's own log, 24 December), and the face stood dark until it had. So the first frame is what the bitmap has, the old
     // digit's pixels in the ground's colours, and the new one as standby would show it, drawn as lines (Face.BONES); its
-    // picture is fetched in the frame after, one digit a frame. True while the bitmap is behind the time.
+    // picture is fetched in the frame after, one digit a frame. True while the bitmap is behind the time. (Not in the
+    // watch's own face editor, where no frame after comes: the digits are fetched in the one there is.)
     protected var _late as Boolean = false;
 
     protected function tardy() as Boolean {
-        if (_plain || _map == null || _ref == null || _owing || _flutter >= 0 || _wipe >= 0 || page() != null) {
+        if (_plain || _map == null || _ref == null || _owing || _flutter >= 0 || _wipe >= 0 || page() != null || Lib.Editor.on) {
             return false;
         }
         var some = false;
@@ -1432,6 +1441,7 @@ class TextureView extends WatchUi.WatchFace {
 
     function onExitSleep() as Void {
         Lib.Device.woke();                   // the wake's first frame draws with the watch's settings as held
+        Lib.Editor.woke();                   // and a wake is the wrist again
         _awake = true;
         _woke = true;
         endStir();
@@ -1439,6 +1449,20 @@ class TextureView extends WatchUi.WatchFace {
         _pacer.onExitSleep();
         _log.wake();
         WatchUi.requestUpdate();
+    }
+
+    // A frame in the watch's own face editor begins here. Whatever was moving is over and done, for none of
+    // its frames would come: a minute's digits are in, a hold's flutter is in its colouring and its settings
+    // written, a wake's motion is at rest, and a hold's name, which only a later frame takes away, is gone.
+    // And the watch's settings are asked afresh, where a start's first frame draws with those kept from the
+    // last run: no frame after would put a 12 or a 24 hours right.
+    protected function edited() as Void {
+        endWipe();
+        endFlutter();
+        endStir();
+        commit();
+        _name = null;
+        Lib.Device.settings();
     }
 
     // The sample page's standby, or its moment of a flutter
@@ -1451,6 +1475,10 @@ class TextureView extends WatchUi.WatchFace {
         var started = System.getTimer();
         marking(started);
         var step = _pacer.step(started);
+        var editing = Lib.Editor.on;         // the watch's own face editor has the face: this frame is all of it
+        if (editing) {
+            edited();
+        }
         readTime();
         _late = _awake && !_first && (_late || _woke) && tardy();
         followDay();
@@ -1461,7 +1489,7 @@ class TextureView extends WatchUi.WatchFace {
             _log.standby(started);
             return;
         }
-        var lighting = _first || _woke;      // a start's first frame, or a wake's: the time at once, nothing coming down
+        var lighting = (_first || _woke) && !editing;        // a start's first frame, or a wake's: the time at once, nothing coming down
         var starting = _first;
         var waking = _woke;
         var late = _late;                    // a wake that found a new minute: nothing but the time till it is all there
@@ -1490,7 +1518,7 @@ class TextureView extends WatchUi.WatchFace {
         var owed = _owing;
         _bare = lighting;                    // a wake's too: at 10:00 and at 1:00 on a 12-hour watch the ground is owed again
         timed("time");
-        var map = late ? behind(waking) : scene(_forced || turning || (_flutter < 0 && !lighting && !_still && _stir < 0 && _pacer.proven() && !calm()));
+        var map = late ? behind(waking) : scene(!editing && (_forced || turning || (_flutter < 0 && !lighting && !_still && _stir < 0 && _pacer.proven() && !calm())));
         timed("scene");
         lighting = lighting || late;
         _bare = false;
@@ -1538,7 +1566,10 @@ class TextureView extends WatchUi.WatchFace {
         } else {
             // a start's first frame and a wake's are the time's alone, and the frame that drew the ground has
             // paid enough: what else is owed comes in the next
-            busy = (lighting || (owed && !_owing)) ? (_owing || owes()) : extras(map);
+            busy = (lighting || (owed && !_owing && !editing)) ? (_owing || owes()) : extras(map);
+            for (var n = 0; editing && busy && n < EDIT; n++) {
+                busy = extras(map);          // in the editor every one that is owed, now: no frame follows this one
+            }
             timed("extras");
             map.setPalette(rest());
             dc.drawBitmap(0, 0, map);

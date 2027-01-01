@@ -107,6 +107,7 @@ class StrataView extends WatchUi.WatchFace {
     private var _dayNight as Boolean = true;
     private var _stones as Boolean = true;
     private var _slots as Array<Number> = Readings.DEFAULTS;   // the kind in each reading slot
+    private const TOLD = "Told";                   // in storage: the editor's telling's own notes (Lib.Editor.tell)
     private var _look as Number = Lib.Look.YOURS;
     private var _day as Number = 0;                // the day it was read on: a new day, a new daily look
     private var _earth as Float = 1.0;       // the layers' brightness
@@ -168,6 +169,11 @@ class StrataView extends WatchUi.WatchFace {
     // moon's phase (when their text changes), and the row (when the
     // minute's readings change)
     private var _sunShown as FontType = Graphics.FONT_TINY;
+    // A count with its hours names its minutes too ("4h44m", "10h07m"), and
+    // is wider than the sun line's room at the line's size: each has the
+    // largest size that keeps its widest inside it
+    private var _sunHours as FontType = Graphics.FONT_TINY;
+    private var _sunLong as FontType = Graphics.FONT_TINY;
     private var _dateText as String? = null;
     private var _dateShown as FontType = Graphics.FONT_SMALL;
     private var _moonText as String? = null;
@@ -290,8 +296,8 @@ class StrataView extends WatchUi.WatchFace {
         if (!(Application has :WatchFaceConfig)) {
             return;
         }
-        var editors = Lib.Whose.editorsFrom(Choices.EDITORS, Choices.PLACES, Choices.COMES);
-        var config = (editors.indexOf(true) >= 0) ? WatchFaceConfig.getSettings(null) : null;
+        var editors = Lib.Whose.editorsNamed(Choices.EDITORS, Choices.PLACES, Choices.COMES);
+        var config = (editors.indexOf(true) >= 0) ? Lib.Whose.settings() : null;
         if (config == null) {
             return;
         }
@@ -308,6 +314,39 @@ class StrataView extends WatchUi.WatchFace {
                 }
             }
         }
+    }
+
+    // The watch face editor is told which reading is in each place, so that
+    // its page of readings names what the face shows there: each of its four
+    // comes with a reading of its own, whatever the phone's list has in that
+    // place. A kind the editor has no name for goes by the one it opens (the
+    // chance of rain, the humidity and the wind are its weather, the miles
+    // its steps). At once in a start the editor began, after each of its
+    // edits and each change on the phone, and otherwise once a start, when
+    // the face is first left or dims: never in a start's first frames. What
+    // the editor then holds is noted as its last word (Lib.Whose.told), so
+    // nothing is taken from the phone's list by it
+    function tell() as Void {
+        Lib.Whose.untold = false;
+        if (!(Application has :WatchFaceConfig)) {
+            return;
+        }
+        var shown = [] as Array<Complications.Id?>;
+        var keys = [] as Array<String>;
+        for (var n = 0; n < _slots.size(); n++) {
+            shown.add(new Complications.Id(Readings.complication(_slots[n])));
+            keys.add("Slot" + (n + 1));
+        }
+        var now = Lib.Editor.tell(Lib.Whose.named, shown, TOLD);
+        if (now != null) {
+            Lib.Whose.told(keys, now);
+        }
+    }
+
+    // The tests: the kind in each reading's place
+    (:debug)
+    function kinds() as Array<Number> {
+        return _slots.slice(0, null);
     }
 
     // What the editor's data `slot` is, a complication's type; null where it has none (Lib.Whose)
@@ -383,8 +422,10 @@ class StrataView extends WatchUi.WatchFace {
         // always-on's sun line at the plain share: the sun's own last font where that is its size
         _aodSunFont = (sunSizes[2] == (h * (SUN_EM * EM_HEIGHT)).toNumber()) ? sun[2]
                     : Lib.Fmt.standbyFont("RobotoCondensedBold", h, SUN_EM * EM_HEIGHT, Graphics.FONT_TINY);
-        // the sun's count at its widest, every digit as wide as the next: fitted once
+        // the sun line's size, fitted once to the five characters it had; a count with its hours has its own
         _sunShown = _grown ? Lib.Fmt.fitFont(dc, "00h00", sun, (w * SUN_ROOM).toNumber()) : sun[0];
+        _sunHours = countFont(dc, "0h00m", sun, h, (w * SUN_ROOM).toNumber());
+        _sunLong = countFont(dc, "00h00m", sun, h, (w * SUN_ROOM).toNumber());
         _dateText = null;
         _moonText = null;
         _measured = false;
@@ -402,6 +443,32 @@ class StrataView extends WatchUi.WatchFace {
         var floor = (least < word) ? least : word;
         var plain = (h * frac).toNumber();
         return [word, floor, (plain < floor) ? plain : floor] as Array<Number>;
+    }
+
+    // The font of a count as wide as `widest`: the first of the sun line's
+    // that keeps it within `room`, and where none does, the plain share
+    // brought down to the room, a pixel more where that is still too wide
+    private function countFont(dc as Dc, widest as String, sun as Array<FontType>, h as Number, room as Number) as FontType {
+        var font = Lib.Fmt.fitFont(dc, widest, sun, room);
+        var wide = dc.getTextWidthInPixels(widest, font);
+        var frac = SUN_EM * EM_HEIGHT;
+        for (var n = 0; n < 3 && wide > room; n++) {
+            frac = (n == 0) ? frac * room / wide : frac - 1.0 / h;
+            font = Lib.Fmt.standbyFont("RobotoCondensedBold", h, frac, Graphics.FONT_TINY);
+            wide = dc.getTextWidthInPixels(widest, font);
+        }
+        return font;
+    }
+
+    // The sun line's font for `time`: a count's own by its length, else `usual`
+    private function sunFont(time as String, usual as FontType) as FontType {
+        var n = time.length();
+        return (n < 5 || time.find("h") == null) ? usual : ((n > 5) ? _sunLong : _sunHours);
+    }
+
+    // How wide the sun line's time is drawn awake, and its room (the tests')
+    function sunWidth(dc as Dc, time as String) as Array<Number> {
+        return [dc.getTextWidthInPixels(time, sunFont(time, _sunShown)), (dc.getWidth() * SUN_ROOM).toNumber()] as Array<Number>;
     }
 
     // Their fonts: one made for each size smaller than the one before it,
@@ -496,11 +563,22 @@ class StrataView extends WatchUi.WatchFace {
 
     function onEnterSleep() as Void {
         _awake = false;
+        if (Lib.Whose.untold) {
+            tell();                    // once a start, when no frame waits for it
+        }
         WatchUi.requestUpdate();
+    }
+
+    // Left for something else, the editor perhaps: it names the readings shown
+    function onHide() as Void {
+        if (Lib.Whose.untold) {
+            tell();
+        }
     }
 
     function onExitSleep() as Void {
         Lib.Device.woke();     // the wake's first frame takes the alarm count and units as held
+        Lib.Editor.woke();
         _awake = true;
         _minute = -1;
         _timing.wake();
@@ -547,7 +625,10 @@ class StrataView extends WatchUi.WatchFace {
         var fieldAccent = Palette.layerAccent(_accent, _celsius, earth, night);
         var timeColor = Palette.time(_timeColor, _accent, _celsius, earth);
         var timeY = (h * TIME_Y).toNumber();
-        if (!_lit) {
+        // In the watch's own face editor a frame comes only when the wearer
+        // does something there, and one asked for does not: a frame there is
+        // the face whole, no time alone first and every layer in it (prepare)
+        if (!_lit && !Lib.Editor.on) {
             // A start's first frame: the time alone, on black (its keyline
             // would cut nothing), the rest from the next
             _lit = true;
@@ -563,6 +644,7 @@ class StrataView extends WatchUi.WatchFace {
         }
 
         // The field, then the stones the miles turned up
+        _lit = true;
         var made = System.getTimer();
         var base = prepare(dc, layers, earth, fieldAccent);
         _timing.part = System.getTimer() - made;
@@ -632,8 +714,10 @@ class StrataView extends WatchUi.WatchFace {
         _targets = targets;
     }
 
-    // Make the bitmap and fill it a batch of layers per call. Returns it
-    // once it has something to show, else null.
+    // Make the bitmap and fill it a batch of layers per call (all of them
+    // in the watch's own face editor, where the next call comes only when
+    // the wearer next moves). Returns it once it has something to show,
+    // else null.
     private function prepare(dc as Dc, layers as Layers, earth as Number, accent as Number) as Graphics.BufferedBitmap? {
         if (_failed || !(Graphics has :createBufferedBitmap)) {
             return null;
@@ -670,13 +754,14 @@ class StrataView extends WatchUi.WatchFace {
         }
         var count = layers.count();
         if (_baseLayer < count) {
+            var whole = Lib.Editor.on;
             var end = _baseLayer + BATCH;
-            if (end > count) {
+            if (end > count || whole) {
                 end = count;
             }
             var from = _baseLayer;
             var started = System.getTimer();
-            while (_baseLayer < end && (_baseLayer == from || System.getTimer() - started < LAYER_MS)) {
+            while (_baseLayer < end && (whole || _baseLayer == from || System.getTimer() - started < LAYER_MS)) {
                 drawLayers(bdc, layers, _baseLayer, _baseLayer + 1, 0, 0, earth, accent);
                 _baseLayer++;
             }
@@ -758,7 +843,7 @@ class StrataView extends WatchUi.WatchFace {
     // the tests can draw it with an alarm: the simulator never has one set.
     function drawSunLine(dc as Dc, cx as Number, y as Number, w as Number, isRise as Boolean, time as String,
                          color as ColorType, textColor as ColorType, alarms as Number) as Void {
-        sunLine(dc, _sunShown, cx, y, w, isRise, time, color, textColor, alarms);
+        sunLine(dc, sunFont(time, _sunShown), cx, y, w, isRise, time, color, textColor, alarms);
     }
 
     // The same in `font`: the fitted word awake, the plain share always-on
@@ -1153,7 +1238,8 @@ class StrataView extends WatchUi.WatchFace {
         drawOutline(dc, cx, (h * TIME_Y).toNumber() + off[1], _timeFont, _time, AOD_TIME, 1);
         var sun = _sun;
         if (sun != null) {
-            sunLine(dc, _aodSunFont, cx, (h * SUN_Y).toNumber() + off[1], w, sun[0], Lib.Sun.left(sun[1], nowSeconds()), AOD_SUN, AOD_SUN, 0);
+            var left = Lib.Sun.left(sun[1], nowSeconds());
+            sunLine(dc, sunFont(left, _aodSunFont), cx, (h * SUN_Y).toNumber() + off[1], w, sun[0], left, AOD_SUN, AOD_SUN, 0);
         }
         dc.setColor(AOD_DATE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, (h * DATE_Y).toNumber() + off[1], _aodDateFont, _date, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);

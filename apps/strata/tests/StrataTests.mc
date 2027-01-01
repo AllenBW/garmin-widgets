@@ -234,9 +234,18 @@ function testStrataDrawsBothModes(logger as Logger) as Boolean {
     Test.assertMessage(view.targetAt(w / 2, (h * 0.47).toNumber()) == null, "the time opens nothing");
     Test.assertMessage(view.timeAt(w / 2, (h * 0.47).toNumber()), "a hold on the time: the looks");
 
-    // The sun line with alarms set, both ways round
-    view.drawSunLine(dc, w / 2, (h * 0.15).toNumber(), w, true, "07:12", 0xE9B04F, 0xE6DCCB, 2);
-    view.drawSunLine(dc, w / 2, (h * 0.15).toNumber(), w, false, "19:22", 0xE8854A, 0xE6DCCB, 1);
+    // The sun line with alarms set, both ways round; and every count to the
+    // sun inside its room, between the sun and the bell, its minutes named
+    view.drawSunLine(dc, w / 2, (h * 0.15).toNumber(), w, true, "10h07m", 0xE9B04F, 0xE6DCCB, 2);
+    view.drawSunLine(dc, w / 2, (h * 0.15).toNumber(), w, false, "4h44m", 0xE8854A, 0xE6DCCB, 1);
+    var counts = ["1m", "59m", "1h00m", "4h44m", "9h59m", "10h00m", "10h07m", "20h48m", "24h00m"] as Array<String>;
+    var wide = "";
+    for (var i = 0; i < counts.size(); i++) {
+        var room = view.sunWidth(dc, counts[i]);
+        Test.assertMessage(room[0] <= room[1], counts[i] + " is " + room[0] + " px wide in a room of " + room[1]);
+        wide += counts[i] + " " + room[0] + "  ";
+    }
+    logger.debug("the counts in a room of " + view.sunWidth(dc, "1m")[1] + " px: " + wide);
 
     // Every strata colour, every accent and every time colour, with the
     // switches off (the phone's, changed last)

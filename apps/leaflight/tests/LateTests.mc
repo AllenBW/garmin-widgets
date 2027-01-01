@@ -237,3 +237,74 @@ function testStandbyHurried(logger as Logger) as Boolean {
     TextureTest.fresh();
     return true;
 }
+
+// A face that says whether the frame just drawn left anything for one after: of the ground, of the time, of its own
+// (the branch, the sea, the rooms) or of a Pro's readings
+(:test)
+class WholeView extends LeafView {
+    var left as Boolean = false;
+
+    function initialize() {
+        LeafView.initialize();
+    }
+
+    protected function also(dc as Dc, map as Graphics.BufferedBitmap, step as Number, lighting as Boolean) as Boolean {
+        left = LeafView.also(dc, map, step, lighting);
+        return left;
+    }
+
+    protected function atop(dc as Dc, palette as Array<Number>, lighting as Boolean) as Boolean {
+        var more = LeafView.atop(dc, palette, lighting);
+        left = left || more;
+        return more;
+    }
+
+    function wants() as Boolean {
+        return left || owing() || owes() || behindTime() || fluttering() || comingDown();
+    }
+}
+
+// In the watch's own face editor a frame comes only when the wearer does something there, and one the face asks for
+// does not. So the editor's first frame is all of the face: the ground with the time, the face's own over it and a
+// Pro's readings on their shades, each of which has a frame of its own on the wrist. A colouring chosen there is whole
+// in the one frame that follows, and so is a wake's new minute, which on the wrist is lines first
+(:test)
+function testOpusWholeInTheEditor(logger as Logger) as Boolean {
+    TextureTest.fresh();
+    Application.Properties.setValue(TextureView.MOTION, 1);
+    var dc = TextureTest.screen();
+    Lib.Editor.woke();
+    var view = new WholeView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    view.show(12, 38, false, 1);
+    view.onUpdate(dc);
+    Test.assertMessage(view.wants(), "on the wrist a start's first frame is the time's alone");
+
+    Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+    view = new WholeView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    view.show(12, 38, false, 1);
+    view.onUpdate(dc);
+    Test.assertMessage(!view.plain() && !view.wants(), "in the editor the first frame is all of it");
+    for (var look = 0; look < Face.PALETTES; look++) {
+        view.show(12, 38, false, look);
+        view.onUpdate(dc);
+        Test.assertMessage(!view.wants(), "and so is the one after a colouring or a look is chosen: " + look);
+    }
+    view.show(12, 38, false, 1);
+    view.onUpdate(dc);
+    // asleep, a new minute, a wake, and the editor asks before its frame
+    view.onEnterSleep();
+    view.onUpdate(dc);
+    view.show(12, 49, false, 1);
+    view.onExitSleep();
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    Lib.Editor.asked();
+    view.onUpdate(dc);
+    Test.assertMessage(!view.wants() && view.holds(2) == 4 && view.holds(3) == 9, "a wake's new minute there has its digits at once");
+    Lib.Editor.woke();
+    TextureTest.fresh();
+    return true;
+}

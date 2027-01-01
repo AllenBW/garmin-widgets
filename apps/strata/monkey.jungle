@@ -6,7 +6,10 @@ base.sourcePath = source;tests
 # Shared code: the Lib barrel at the repo root (lib/). Only the annotated
 # sub-modules listed here are compiled into this app.
 base.barrelPath = ../../lib/monkey.jungle
-base.Lib.annotations = aod;fmt;size;sun;moon;daily;look;config;watchmenu;whose;timing;mark
+# `editor`, `editortell`: in the watch face editor each frame is the face
+# whole (Lib.Editor), and the editor is told which reading is in each place
+# (Lib.Editor.tell).
+base.Lib.annotations = aod;fmt;size;sun;moon;daily;look;config;watchmenu;whose;timing;mark;editor;editortell
 
 # A build with sample readings for screenshots (the simulator has no heart
 # rate history, distance or alarms):

@@ -91,6 +91,57 @@ module Lib {
             return [style, lift(accent), data, ids, (bedside instanceof Boolean) ? bedside : true];
         }
 
+        // read() for a face that tells the editor its readings (tell, below):
+        // the same settings from the configuration the editor names
+        // (Whose.named) where read() takes the one in use, so that what is
+        // shown, and then told, is the version of the face the editor has open
+        (:slots, :editortell)
+        function readNamed(styles as Number, defaults as Array<Complications.Type>) as Settings {
+            var style = number("Style", 0, styles - 1);
+            var accent = ACCENTS[number("Accent", 0, ACCENTS.size() - 1)];
+            var data = DATA[number("DataColor", 0, DATA.size() - 1)];
+            var ids = [] as Array<Complications.Id>;
+            var keys = ["Style", "Accent", "DataColor"] as Array<String>;
+            var kinds = [Whose.STYLE, Whose.ACCENT, Whose.DATA] as Array<Number>;
+            for (var n = 0; n < defaults.size(); n++) {
+                keys.add("Reading" + (n + 1));
+                kinds.add(Whose.SLOT + n + 1);
+                var type = value(keys[3 + n]);
+                ids.add(new Complications.Id(((type instanceof Number && type > 0) ? type : defaults[n]) as Complications.Type));
+            }
+            if (Application has :WatchFaceConfig) {
+                Whose.readings = new Lang.Method(Config, :reading);
+                var editors = Whose.editorsNamed(keys, kinds, null);
+                var config = (editors.indexOf(true) >= 0) ? Whose.settings() : null;
+                if (config != null) {
+                    var styleId = config.styleId;
+                    if (editors[0] && styleId != null && styleId >= 0 && styleId < styles) {
+                        style = styleId;
+                    }
+                    var picked = config.accentColor;
+                    if (editors[1] && picked != null && picked.color != null) {
+                        accent = picked.color as Number;
+                    }
+                    picked = config.complicationColor;
+                    if (editors[2] && picked != null && picked.color != null) {
+                        data = picked.color as Number;
+                    }
+                    var refs = config.complicationSettings;
+                    if (refs != null) {
+                        for (var i = 0; i < refs.size(); i++) {
+                            var slot = refs[i].uniqueIdentifier;
+                            var id = refs[i].complicationId;
+                            if (slot != null && slot >= 1 && slot <= ids.size() && id != null && editors[2 + slot]) {
+                                ids[slot - 1] = id;
+                            }
+                        }
+                    }
+                }
+            }
+            var bedside = value("Bedside");
+            return [style, lift(accent), data, ids, (bedside instanceof Boolean) ? bedside : true];
+        }
+
         // What the editor's reading `slot` is, a complication's type; null where it has none
         (:slots)
         function reading(config as WatchFaceConfig.Settings, slot as Number) as Number? {
@@ -102,6 +153,26 @@ module Lib {
                 }
             }
             return null;
+        }
+
+        // The editor told which reading is in each place (Editor.tell), for a
+        // face that takes its settings with readNamed(): `shown` is the
+        // readings as it last gave them, which is what the face shows, told
+        // to the configuration they were read from, and `key` a name in
+        // Storage for the telling's own use. What the editor then holds is
+        // noted as its last word (Whose.told), so no reading changes hands
+        // by it. Never in a start's first frames: it reads the configuration.
+        (:slots, :editortell)
+        function tell(shown as Array<Complications.Id>, key as String) as Void {
+            Whose.untold = false;
+            var now = Editor.tell(Whose.named, shown as Array<Complications.Id?>, key);
+            if (now != null) {
+                var keys = [] as Array<String>;
+                for (var n = 0; n < shown.size(); n++) {
+                    keys.add("Reading" + (n + 1));
+                }
+                Whose.told(keys, now);
+            }
         }
 
         // The settings as the look `mode` has them: high visibility and low

@@ -56,6 +56,7 @@ class VesselView extends WatchUi.WatchFace {
     private const VALUE_MOST = 0.100;
     private const UNIT = 0.70;                   // a unit's size, of the value's
     private const ICON = 0.040;
+    private const COUNT_SIZES = [0.86, 0.70] as Array<Float>;   // a count to the sun's own sizes, of the reading's
     private const BIG_ICON = 0.054;
     private const FULL = 0.96;                   // a glass this full is full
     private const DATE_Y = 0.112;
@@ -86,6 +87,7 @@ class VesselView extends WatchUi.WatchFace {
         Complications.COMPLICATION_TYPE_SUNRISE      // the next sunrise or sunset
     ] as Array<Complications.Type>;
     const SLOTS = 3;
+    private const TOLD = "Told";                   // in storage: the editor's telling's own notes (Lib.Editor.tell)
     // Each persona's typeface (Lib.Config.PERSONAS)
     private const STYLES = [BIONIC, CONDENSED, BIONIC, CONDENSED, BIONIC, CONDENSED, BIONIC] as Array<Number>;
 
@@ -135,6 +137,13 @@ class VesselView extends WatchUi.WatchFace {
     // date's and the foot's (into _dateFonts), fitted when what they show
     // changes
     private var _steps as Array<Number> = [0, 0] as Array<Number>;
+    // A count to the sun in a glass names its minutes ("4h44m"), a
+    // character more than any reading had: its own sizes under the
+    // readings', with their ems, and each glass's count as last fitted
+    // (countFit)
+    private var _countFonts as Array<FontType> = [] as Array<FontType>;
+    private var _countEms as Array<Float> = [] as Array<Float>;
+    private var _countFits as Array<Array?> = [null, null] as Array<Array?>;
     private var _refit as Boolean = true;        // the readings changed: fit the glasses' again
     private var _dateText as String? = null;     // the date and the foot as last fitted
     private var _dateStep as Number = 0;
@@ -181,7 +190,7 @@ class VesselView extends WatchUi.WatchFace {
         Lib.Slots.readStepsAs();   // a Steps reading as the steps or the distance walked
         var look = Lib.Look.mode();
         _day = Lib.Look.today();
-        var s = Lib.Config.look(Lib.Config.read(FACES.size(), DEFAULTS), look, STYLES);
+        var s = Lib.Config.look(Lib.Config.readNamed(FACES.size(), DEFAULTS), look, STYLES);
         var big = Lib.Look.bright(look) || look == Lib.Look.LOW;
         var restyled = s[0] != _style || big != _big;
         _look = look;
@@ -201,6 +210,27 @@ class VesselView extends WatchUi.WatchFace {
             makeFonts();
         }
         _minute = -1;
+    }
+
+    // The watch face editor is told which reading is in each place, so that
+    // its page of readings names what the face shows there (a slot that
+    // takes any reading is the battery there until it is set, whatever the
+    // phone's list has in that place). At once in a start the editor began,
+    // after each of its edits and each change on the phone, and otherwise
+    // once a start, when the face is first left or dims: never in a start's
+    // first frames. Nothing is taken from the phone's list by it
+    function tell() as Void {
+        Lib.Config.tell(_ids, TOLD);
+    }
+
+    // The tests: the type of the reading in each place
+    (:debug)
+    function shows() as Array<Number> {
+        var out = [] as Array<Number>;
+        for (var n = 0; n < _ids.size(); n++) {
+            out.add(_ids[n].getType() as Number);
+        }
+        return out;
     }
 
     // Follow the readings, so other apps' keep coming: the callback first
@@ -312,6 +342,16 @@ class VesselView extends WatchUi.WatchFace {
         _valueFonts = fonts;
         _valueEms = ems;
         _unitFonts = units;
+        // the count's own: two sizes under the reading's plain one, at the
+        // second of which a count with its minutes named is a little
+        // narrower than the four characters it was
+        _countFonts = [] as Array<FontType>;
+        _countEms = [] as Array<Float>;
+        for (var k = 0; k < COUNT_SIZES.size(); k++) {
+            var em = value * COUNT_SIZES[k];
+            _countFonts.add(Lib.Fmt.standbyFont(WORD_FACE, _w, em * EM_HEIGHT, Graphics.FONT_XTINY));
+            _countEms.add(em);
+        }
         // standby's: the plain fraction, ungrown (its share of lit pixels);
         // the unit the awake one of that size where there is one
         _aodValueFont = Lib.Fmt.standbyFont(WORD_FACE, _w, AOD_VALUE_EM * EM_HEIGHT, Graphics.FONT_TINY);
@@ -467,7 +507,7 @@ class VesselView extends WatchUi.WatchFace {
             Lib.Slots.HEART => ["72", "", 0.32, null, 0], Lib.Slots.STEPS => Lib.Slots.sampleSteps("8412", 0.84),
             Lib.Slots.BATTERY => ["81", "%", 0.81, null, 0], Lib.Slots.BODY => ["64", "", 0.64, null, 0],
             Lib.Slots.STRESS => ["28", "", 0.28, null, 0], Lib.Slots.TEMPERATURE => ["46°", "", 0.55, null, 0],
-            Lib.Slots.SUN => ["4h44", "", 0.62, null, -1], Lib.Slots.PRESSURE => ["1013", "HPA", null, null, 1],
+            Lib.Slots.SUN => ["4h44m", "", 0.62, null, -1], Lib.Slots.PRESSURE => ["1013", "HPA", null, null, 1],
             Lib.Slots.OTHER => ["112", "", 0.45, "GLU", 0]
         } as Dictionary<Number, Lib.Slots.Reading>;
         var readings = [] as Array<Lib.Slots.Reading>;
@@ -491,6 +531,12 @@ class VesselView extends WatchUi.WatchFace {
         _refit = true;
     }
 
+    // Each glass's count to the sun as last fitted awake, null where its
+    // reading is none (countFit; the tests')
+    function countFits() as Array<Array?> {
+        return _countFits;
+    }
+
     function setAwake(awake as Boolean) as Void {
         _awake = awake;
         _burnIn = true;
@@ -498,7 +544,17 @@ class VesselView extends WatchUi.WatchFace {
 
     function onEnterSleep() as Void {
         _awake = false;
+        if (Lib.Whose.untold) {
+            tell();                    // once a start, when no frame waits for it
+        }
         WatchUi.requestUpdate();
+    }
+
+    // Left for something else, the editor perhaps: it names the readings shown
+    function onHide() as Void {
+        if (Lib.Whose.untold) {
+            tell();
+        }
     }
 
     // A wake: the watch's settings are not asked in its first frames
@@ -644,21 +700,31 @@ class VesselView extends WatchUi.WatchFace {
         }
         var vx = x + w * VALUE_X;
         var k = 0;                                // awake, the value's font as fitted to its line
+        var counted = isCount(reading[0]);
         if (!thin) {
             if (_refit) {
-                _steps[row] = valueFont(dc, vx, at, reading);
+                _steps[row] = counted ? 0 : valueFont(dc, vx, at, reading);
+                _countFits[row] = counted ? countFit(dc, vx, at, reading[0], false) : null;
             }
             k = _steps[row];
         }
         var font = thin ? _aodValueFont : _valueFonts[k];
         var unit = thin ? _aodUnitFont : _unitFonts[k];
+        var em = thin ? AOD_VALUE_EM : _valueEms[k];
+        var text = reading[0];
+        var fit = !counted ? null : (thin ? countFit(dc, vx, at, text, true) : _countFits[row]);
+        if (fit != null) {
+            font = fit[0] as FontType;
+            em = fit[1] as Float;
+            text = fit[2] as String;
+        }
         // the digits' ink top in the face drawn: Roboto Condensed, or what the watch has in its place (a different height per em, so a different em for the same :size)
         var res = Lib.Ink.resolve(Lib.Ink.CONDENSED_BOLD);
-        var top = at - Graphics.getFontAscent(font) + Lib.Ink.TOP[res] * w * (thin ? AOD_VALUE_EM : _valueEms[k])
+        var top = at - Graphics.getFontAscent(font) + Lib.Ink.TOP[res] * w * em
                   * Lib.Ink.HEIGHT[Lib.Ink.CONDENSED_BOLD] / Lib.Ink.HEIGHT[res] / 2000.0;
         dc.setColor(c, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(vx, top, font, reading[0], Graphics.TEXT_JUSTIFY_LEFT);
-        var end = vx + dc.getTextWidthInPixels(reading[0], font);
+        dc.drawText(vx, top, font, text, Graphics.TEXT_JUSTIFY_LEFT);
+        var end = vx + dc.getTextWidthInPixels(text, font);
         if (!reading[1].equals("")) {
             dc.drawText(end + 1, top + Graphics.getFontAscent(font) - Graphics.getFontAscent(unit), unit, reading[1],
                         Graphics.TEXT_JUSTIFY_LEFT);
@@ -676,6 +742,64 @@ class VesselView extends WatchUi.WatchFace {
         if (!thin) {
             _targets.add([row, (x + w * 0.09).toNumber(), at.toNumber(), (w * 0.09).toNumber(), (w * 0.035).toNumber()]);
         }
+    }
+
+    // A count to the sun with its hours, "4h44m" or "10h07m" (Lib.Sun.left)
+    private function isCount(text as String) as Boolean {
+        var n = text.length();
+        var h = text.find("h");
+        return (n == 5 || n == 6) && h != null && h == n - 4 && "m".equals(text.substring(n - 1, n));
+    }
+
+    // A glass's count to the sun, [its font, its em, as it is written, where
+    // it ends with its icon, the most it may, where four characters ended]:
+    // the first of the reading's sizes, then of its own under them, at which
+    // it ends inside the round screen as valueFont has a reading end; a
+    // count of ten hours and more that has none is its hours alone ("10h",
+    // never its minutes unnamed) at the first size that has; and where
+    // nothing has, at its smallest, where a count under ten hours ends no
+    // further out than the four characters it was did.
+    private function countFit(dc as Dc, vx as Float, at as Float, text as String, thin as Boolean) as Array {
+        var w = _w;
+        var h = dc.getHeight();
+        var fonts = [] as Array<FontType>;
+        var ems = [] as Array<Float>;
+        if (thin) {
+            fonts.add(_aodValueFont);
+            ems.add(AOD_VALUE_EM);
+        } else {
+            fonts.addAll(_valueFonts);
+            ems.addAll(_valueEms);
+        }
+        var least = ems[ems.size() - 1];
+        for (var k = 0; k < _countFonts.size(); k++) {
+            if (_countEms[k] < least) {
+                fonts.add(_countFonts[k]);
+                ems.add(_countEms[k]);
+            }
+        }
+        var after = w * 0.012 + w * (_big ? BIG_ICON : ICON) * (thin ? 0.85 : 1.0);
+        var was = vx + dc.getTextWidthInPixels("0h00", thin ? _aodValueFont : _valueFonts[_valueFonts.size() - 1]) + after;
+        var cut = text.find("h");
+        var tries = [text] as Array<String>;
+        if (text.length() > 5 && cut != null) {
+            tries.add(text.substring(0, cut + 1) as String);
+        }
+        var n = fonts.size();
+        var right = 0.0;
+        var end = 0.0;
+        for (var t = 0; t < tries.size(); t++) {
+            for (var k = 0; k < n; k++) {
+                var half = w * ems[k] * CAPS / 2;
+                var edge = (at < h / 2) ? at - half : at + half;
+                right = w / 2 + Lib.Size.chord(w, h, edge.toNumber(), EDGE) / 2.0;
+                end = vx + dc.getTextWidthInPixels(tries[t], fonts[k]) + after;
+                if (end <= right) {
+                    return [fonts[k], ems[k], tries[t], end, right, was];
+                }
+            }
+        }
+        return [fonts[n - 1], ems[n - 1], tries[tries.size() - 1], end, right, was];
     }
 
     // A glass's reading's font, an index into _valueFonts: the first whose
@@ -708,7 +832,7 @@ class VesselView extends WatchUi.WatchFace {
 
     // The third reading in spaced capitals with its word: "81% BATTERY",
     // "72 BPM", another app's label before its value; the sun alone has an
-    // icon, a small rising or setting sun before the count ("4h44"), never
+    // icon, a small rising or setting sun before the count ("4h44m"), never
     // the word (the owner, 2026-11-29)
     private function drawFoot(dc as Dc, cx as Float, y as Float, reading as Lib.Slots.Reading, kind as Number,
                               color as Number) as Void {

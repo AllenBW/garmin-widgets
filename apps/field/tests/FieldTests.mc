@@ -277,6 +277,33 @@ function testFieldReadsOnceAMinute(logger as Logger) as Boolean {
     return true;
 }
 
+// A sun slot's count keeps inside its column whatever it says, its minutes
+// named: under ten hours whole, of ten and more whole or its hours alone
+(:test)
+function testFieldSunCountInItsColumn(logger as Logger) as Boolean {
+    var settings = System.getDeviceSettings();
+    var w = settings.screenWidth;
+    var dc = (Graphics.createBufferedBitmap({:width => w, :height => settings.screenHeight}).get() as Graphics.BufferedBitmap).getDc();
+    var view = new FieldView();
+    view.onLayout(dc);
+    var room = (w * 0.225).toNumber();
+    var counts = ["--", "1m", "59m", "1h00m", "4h44m", "9h59m", "10h00m", "10h07m", "20h48m", "24h00m"] as Array<String>;
+    var wide = "";
+    for (var i = 0; i < counts.size(); i++) {
+        var fit = view.countFit(dc, counts[i], w);
+        var px = dc.getTextWidthInPixels(fit[1], fit[0]);
+        Test.assertMessage(px <= room, counts[i] + " is " + px + " px wide as " + fit[1] + " in a column of " + room);
+        if (counts[i].length() < 6) {
+            Test.assertEqualMessage(fit[1], counts[i], "under ten hours the count is whole");
+        } else {
+            Test.assertMessage(fit[1].equals(counts[i]) || fit[1].equals(counts[i].substring(0, 3)), "whole or its hours alone: " + fit[1]);
+        }
+        wide += fit[1] + " " + px + " (" + dc.getFontHeight(fit[0]) + " high)  ";
+    }
+    logger.debug("the counts in a column of " + room + " px: " + wide);
+    return true;
+}
+
 // The sunrise and sunset slots take the minute's times the dial keeps, not
 // the sun's times asked again on every update
 (:test)

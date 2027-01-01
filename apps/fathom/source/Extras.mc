@@ -61,7 +61,20 @@ module Extras {
         if (Lib.Readings._fixed == null) {
             reload();
         }
+        // The readings leave the row out of a start's first frame and draw it
+        // in the one after. In the watch's own face editor the watch draws
+        // the face only when the wearer does something, and a frame the face
+        // asks for does not come (a fēnix 8, 2026-12-31): there the first
+        // frame has the row
+        if (byEditor) {
+            Lib.Readings._hold = false;
+        }
     }
+
+    // Whether the watch's own face editor started the face (FathomApp.onStart).
+    // A flag of the face's own, for its memory: the little it needs of this
+    // is less than a module linked for it
+    var byEditor as Boolean = false;
 
     // The row, awake only
     function draw(dc as Dc, view as FathomView, sky as Lib.SunNow?) as Void {

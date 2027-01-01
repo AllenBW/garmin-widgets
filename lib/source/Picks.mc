@@ -135,6 +135,56 @@ module Lib {
             store(PH_SEEN, phoneTypes());          // what the phone's list says as the editor takes them (given)
         }
 
+        // A face that tells the editor what it shows reads and tells the
+        // configuration the editor names: a start's (AppBase.onStart's state),
+        // then each of its events' (onWatchFaceConfigEdited's options); where
+        // none is named, or the watch has none by that name, the one in use
+        // (Editor.tell, Editor.held). Not kept past the run. With several
+        // versions of a face saved the two need not be the same, and a
+        // telling of the one in use would write over the places of a version
+        // the editor is not changing.
+        (:editortell)
+        var named as WatchFaceConfig.Id? = null;
+
+        // From AppBase.onStart (its state) and from onWatchFaceConfigEdited
+        // (its options): the configuration named there, where one is
+        (:editortell)
+        function name(said as Dictionary?) as Void {
+            var id = (said != null) ? said[:configId] : null;
+            if (id != null) {
+                named = id as WatchFaceConfig.Id;
+            }
+        }
+
+        // From onWatchFaceConfigEdited, committed or not, in a face that
+        // tells (editorEdited is for one that doesn't): the slots of the
+        // configuration the event names, each that differs from when last
+        // looked at taken from the phone
+        (:editortell)
+        function editorSaid(options as Dictionary?) as Void {
+            name(options);
+            var now = Editor.held(named, COUNT);
+            if (now != null) {
+                edited(now);
+            }
+        }
+
+        // The editor told which reading the face shows in each of its three
+        // places (Editor.tell: `shown` in the order of the editor's slots,
+        // `key` the face's own name in Storage for it), so that its page of
+        // readings names them: a slot never set there is the battery,
+        // whatever the phone's list has in that place. What the editor then
+        // holds is recorded as what was last seen of it, so the face's own
+        // telling is never taken for a choice made there. Never in the first
+        // frames of a start of the face's own: it reads the configuration.
+        (:editortell)
+        function tell(shown as Array<Complications.Id?>, key as String) as Void {
+            var now = Editor.tell(named, shown, key);
+            if (now != null) {
+                store(ED_SEEN, now);
+            }
+        }
+
         // From onSettingsChanged (the phone app, or the watch's menu)
         function phoneChanged() as Void {
             changed(phoneTypes());

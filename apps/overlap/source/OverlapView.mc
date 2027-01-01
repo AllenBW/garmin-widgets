@@ -71,6 +71,16 @@ class OverlapView extends WatchUi.WatchFace {
     private const ICON = 0.036;
     private const ICON_GAP = 0.010;              // from an icon to its value
     private const READING_GAP = 0.024;           // between the two readings (the sun and the temperature fit with icons)
+    // The count to the sun names its minutes ("4h44m"), a character more
+    // than any other value: where the reading beside it would have no room
+    // at the readings' smallest size, the count alone is a size under it,
+    // its icon this near it
+    private const COUNT_EM = 0.035;
+    private const COUNT_GAP = 0.006;
+    // and where that is still a pixel too wide (the Venu 4 41 mm at :44, two
+    // thirds of one), the two stand this near each other: the last fit
+    // before the reading beside the count goes
+    private const NEAR_GAP = 0.016;
     private const EM_HEIGHT = 1.173;             // Roboto Condensed's height per em (Lib.Ink.HEIGHT)
     private const WORD_FACE = "RobotoCondensedBold";   // the words' face, or the nearest the watch has (Lib.Fmt.faces)
     // The most the date's and the readings' ems grow to on a smaller screen
@@ -107,6 +117,7 @@ class OverlapView extends WatchUi.WatchFace {
         Complications.COMPLICATION_TYPE_SUNRISE, Complications.COMPLICATION_TYPE_CURRENT_WEATHER
     ] as Array<Complications.Type>;
     const SLOTS = 2;
+    private const TOLD = "Told";                   // in storage: the editor's telling's own notes (Lib.Editor.tell)
     // Each persona's typeface (Lib.Config.PERSONAS)
     private const STYLES = [BIONIC, CONDENSED, BIONIC, CONDENSED, BIONIC, CONDENSED, BIONIC] as Array<Number>;
 
@@ -150,14 +161,17 @@ class OverlapView extends WatchUi.WatchFace {
     private var _unitFonts as Array<FontType> = [Graphics.FONT_XTINY] as Array<FontType>;
     // The readings' fits, tried in turn until one fits: [all the readings
     // (1) or the first alone (0), with their units (1) or not (0), the font
-    // (an index into _valueFonts)]
-    private var _fits as Array<Array<Number>> = [[0, 0, 0] as Array<Number>] as Array<Array<Number>>;
+    // (an index into _valueFonts), a count to the sun's font (the same, or
+    // its own, a size under)]
+    private var _fits as Array<Array<Number>> = [[0, 0, 0, 0] as Array<Number>] as Array<Array<Number>>;
     // The date's font (an index into _dateFonts) and the readings' fit
     // (an index into _fits), fitted when what they show changes
     private var _refit as Boolean = true;
     private var _dateText as String? = null;
     private var _dateStep as Number = 0;
     private var _fit as Number = 0;
+    private var _rowEnd as Float = 0.0;          // where the readings last drawn end, and their cap
+    private var _rowCap as Float = 0.0;
 
     private var _awake as Boolean = true;
     private var _burnIn as Boolean = false;
@@ -196,7 +210,7 @@ class OverlapView extends WatchUi.WatchFace {
         Lib.Slots.readStepsAs();   // a Steps reading as the steps or the distance walked
         var look = Lib.Look.mode();
         _day = Lib.Look.today();
-        var s = Lib.Config.look(Lib.Config.read(FACES.size(), DEFAULTS), look, STYLES);
+        var s = Lib.Config.look(Lib.Config.readNamed(FACES.size(), DEFAULTS), look, STYLES);
         var big = Lib.Look.bright(look) || look == Lib.Look.LOW;
         var restyled = s[0] != _style || big != _big;
         _look = look;
@@ -219,6 +233,27 @@ class OverlapView extends WatchUi.WatchFace {
             makeFonts();
         }
         _minute = -1;
+    }
+
+    // The watch face editor is told which reading is in each place, so that
+    // its page of readings names what the face shows there (a slot that
+    // takes any reading is the battery there until it is set, whatever the
+    // phone's list has in that place). At once in a start the editor began,
+    // after each of its edits and each change on the phone, and otherwise
+    // once a start, when the face is first left or dims: never in a start's
+    // first frames. Nothing is taken from the phone's list by it
+    function tell() as Void {
+        Lib.Config.tell(_ids, TOLD);
+    }
+
+    // The tests: the type of the reading in each place
+    (:debug)
+    function shows() as Array<Number> {
+        var out = [] as Array<Number>;
+        for (var n = 0; n < _ids.size(); n++) {
+            out.add(_ids[n].getType() as Number);
+        }
+        return out;
     }
 
     // Follow the readings, so other apps' keep coming: the callback first
@@ -355,11 +390,17 @@ class OverlapView extends WatchUi.WatchFace {
             }
             units.add(byTier[t] as FontType);
         }
+        // the count's own, each only where it is under the readings'
+        // smallest (none in high visibility, whose one reading is there
+        // to be large)
+        if (!_big) {
+            words(fonts, ems, sizes, tiers, COUNT_EM, LINE_MOST, g, reading);
+        }
         _valueFonts = fonts;
         _valueEms = ems;
         _labelFonts = labels;
         _unitFonts = units;
-        _fits = fits(sizes, reading);
+        _fits = fits(sizes, reading, n);
         _refit = true;
         _dateText = null;
     }
@@ -421,16 +462,19 @@ class OverlapView extends WatchUi.WatchFace {
     // the first alone at the smaller one's. So a reading shows as it did
     // before words were sized for the wrist, no shorter and no fewer, only
     // larger where that fits. `sizes` are _valueFonts' pixel sizes, the
-    // reading's to `reading`, the smaller one's after.
-    private function fits(sizes as Array<Number>, reading as Number) as Array<Array<Number>> {
+    // reading's to `reading`, the smaller one's to `n`, and after them the
+    // sizes a count to the sun has of its own: before the first reading is
+    // left alone, all of them at their smallest with the count a size
+    // under, which is no fit at all where none of them is a count.
+    private function fits(sizes as Array<Number>, reading as Number, n as Number) as Array<Array<Number>> {
         var rows = [] as Array<Array<Number>>;
-        var n = sizes.size();
         for (var k = 0; k < reading; k++) {
-            rows.add([1, 1, k] as Array<Number>);
+            rows.add([1, 1, k, k] as Array<Number>);
         }
         var i = 0;
         var j = reading;
         var last = 0;
+        var least = 0;
         while (i < reading || j < n) {
             var k = (j >= n || (i < reading && sizes[i] >= sizes[j])) ? i : j;
             if (k == i) {
@@ -439,12 +483,19 @@ class OverlapView extends WatchUi.WatchFace {
                 j++;
             }
             if (last == 0 || sizes[k] < last) {
-                rows.add([1, 0, k] as Array<Number>);
+                rows.add([1, 0, k, k] as Array<Number>);
                 last = sizes[k];
+                least = k;
             }
         }
+        for (var c = n; c < sizes.size(); c++) {
+            rows.add([1, 0, least, c] as Array<Number>);
+        }
+        if (sizes.size() > n) {
+            rows.add([1, 0, least, sizes.size() - 1, 1] as Array<Number>);     // and nearer each other (NEAR_GAP)
+        }
         for (var k = reading; k < n; k++) {
-            rows.add([0, 0, k] as Array<Number>);
+            rows.add([0, 0, k, k] as Array<Number>);
         }
         return rows;
     }
@@ -512,7 +563,7 @@ class OverlapView extends WatchUi.WatchFace {
             Lib.Slots.HEART => ["72", "", 0.32, null, 0], Lib.Slots.STEPS => Lib.Slots.sampleSteps("8412", 0.84),
             Lib.Slots.BATTERY => ["81", "%", 0.81, null, 0], Lib.Slots.BODY => ["64", "", 0.64, null, 0],
             Lib.Slots.STRESS => ["28", "", 0.28, null, 0], Lib.Slots.TEMPERATURE => ["46°", "", 0.55, null, 0],
-            Lib.Slots.SUN => ["4h44", "", 0.62, null, -1], Lib.Slots.PRESSURE => ["1013", "HPA", null, null, 1],
+            Lib.Slots.SUN => ["4h44m", "", 0.62, null, -1], Lib.Slots.PRESSURE => ["1013", "HPA", null, null, 1],
             Lib.Slots.OTHER => ["112", "", 0.45, "GLU", 0]
         } as Dictionary<Number, Lib.Slots.Reading>;
         var readings = [] as Array<Lib.Slots.Reading>;
@@ -543,7 +594,17 @@ class OverlapView extends WatchUi.WatchFace {
 
     function onEnterSleep() as Void {
         _awake = false;
+        if (Lib.Whose.untold) {
+            tell();                    // once a start, when no frame waits for it
+        }
         WatchUi.requestUpdate();
+    }
+
+    // Left for something else, the editor perhaps: it names the readings shown
+    function onHide() as Void {
+        if (Lib.Whose.untold) {
+            tell();
+        }
     }
 
     // A wake: the watch's settings are not asked in its first frames
@@ -710,15 +771,16 @@ class OverlapView extends WatchUi.WatchFace {
     // _fits that fits (worked out when the readings change), else the last
     // (the first alone at the size it had before, as it always was). Never
     // without their icons (or another app's label): they are a reading's
-    // only cue. A count to the sun of ten hours and more gives up its
-    // minutes ("10h") before the reading beside it goes (shorten).
+    // only cue. A count to the sun steps down a size before the reading
+    // beside it goes, and one of ten hours and more is its hours alone
+    // ("10h") where that is what keeps it (shorten).
     private function drawReadings(dc as Dc, x as Float, y as Float, cap as Float, dim as Float) as Void {
         var w = _w;
         var all = (_readings.size() < SLOTS) ? _readings.size() : SLOTS;
         all = (_big && all > 1) ? 1 : all;
         var rows = _fits;
         if (_refit) {
-            if (all > 1) {
+            if (all > 0) {
                 shorten(dc, x, all);
             }
             _fit = fitRow(dc, cap - x, all);
@@ -726,35 +788,48 @@ class OverlapView extends WatchUi.WatchFace {
         var f = rows[_fit];
         var units = f[1] == 1;
         var count = (f[0] == 1) ? all : ((all > 0) ? 1 : 0);
+        _rowEnd = x;
+        _rowCap = cap;
         for (var n = 0; n < count; n++) {
-            var end = drawReading(dc, x, y, _readings[n], _kinds[n], dim, units, f[2]);
+            var end = drawReading(dc, x, y, _readings[n], _kinds[n], dim, units, f[2], f[3]);
             _targets.add([n, ((x + end) / 2).toNumber(), y.toNumber(), ((end - x) / 2 + w * 0.015).toNumber(),
                           (w * 0.035).toNumber()]);
-            x = end + w * READING_GAP;
+            _rowEnd = end;
+            x = end + w * ((f.size() > 4) ? NEAR_GAP : READING_GAP);
         }
     }
 
     // The first of _fits whose row is no wider than `room`, else the last
     private function fitRow(dc as Dc, room as Float, all as Number) as Number {
-        var rows = _fits;
-        for (var fit = 0; fit < rows.size() - 1; fit++) {
-            var f = rows[fit];
-            var count = (f[0] == 1) ? all : ((all > 0) ? 1 : 0);
-            var total = 0.0;
-            for (var n = 0; n < count; n++) {
-                total += readingWidth(dc, _readings[n], f[1] == 1, f[2]) + ((n > 0) ? _w * READING_GAP : 0);
-            }
-            if (total <= room) {
+        var last = _fits.size() - 1;
+        for (var fit = 0; fit < last; fit++) {
+            if (rowWidth(dc, fit, all) <= room) {
                 return fit;
             }
         }
-        return rows.size() - 1;
+        return last;
     }
 
-    // A count of ten hours and more to its hours, where the reading beside
-    // it keeps its place only then; left whole where that goes either way.
-    // Asked of the widest minutes, not of the ones on the dial, so the
-    // count keeps its form from one minute to the next.
+    // How wide the readings are by the fit `fit` of _fits
+    private function rowWidth(dc as Dc, fit as Number, all as Number) as Float {
+        var f = _fits[fit];
+        var count = (f[0] == 1) ? all : ((all > 0) ? 1 : 0);
+        var near = f.size() > 4;
+        var counted = false;
+        var total = 0.0;
+        for (var n = 0; n < count; n++) {
+            counted = counted || isCount(_readings[n][0]);
+            total += readingWidth(dc, _readings[n], f[1] == 1, f[2], f[3]) + ((n > 0) ? _w * (near ? NEAR_GAP : READING_GAP) : 0);
+        }
+        return (near && !counted) ? total + _w : total;     // nearer is for a count's row only: no fit without one
+    }
+
+    // A count of ten hours and more to its hours alone ("10h", never its
+    // minutes unnamed), where the reading beside it keeps its place only
+    // then, or where whole it has no room itself; left whole where the
+    // reading beside it goes either way. Asked of the widest minutes, not
+    // of the ones on the dial, so the count keeps its form from one minute
+    // to the next.
     private function shorten(dc as Dc, x as Float, all as Number) as Void {
         var whole = _readings;
         var hours = [] as Array<Lib.Slots.Reading>;
@@ -762,22 +837,26 @@ class OverlapView extends WatchUi.WatchFace {
         for (var n = 0; n < whole.size(); n++) {
             var r = whole[n];
             var long = longCount(r[0]);
-            hours.add(long ? [r[0].substring(0, 3), r[1], r[2], r[3], r[4]] as Lib.Slots.Reading : r);
+            var cut = r[0].find("h");
+            hours.add((long && cut != null) ? [r[0].substring(0, cut + 1), r[1], r[2], r[3], r[4]] as Lib.Slots.Reading : r);
             any = any || long;
         }
         if (!any) {
             return;
         }
         var w = _w;
-        var right = w * READING_RIGHT;
+        var right = w * (_big ? BIG_READING_RIGHT : READING_RIGHT);
         var clear = w * MINUTES_RIGHT - widestMinutes(dc) - w * READING_CLEAR;
         var room = ((clear < right) ? clear : right) - x;
-        if (_fits[fitRow(dc, room, all)][0] == 1) {
-            return;
-        }
-        _readings = hours;
-        if (_fits[fitRow(dc, room, all)][0] != 1) {
+        if (all > 1 && _fits[fitRow(dc, room, all)][0] != 1) {
+            _readings = hours;
+            if (_fits[fitRow(dc, room, all)][0] == 1) {
+                return;
+            }
             _readings = whole;
+        }
+        if (rowWidth(dc, fitRow(dc, room, all), all) > room) {
+            _readings = hours;
         }
     }
 
@@ -805,20 +884,36 @@ class OverlapView extends WatchUi.WatchFace {
         return (_readings.size() > 0) ? _readings[0][0] : "";
     }
 
-    // "10h07" (Lib.Sun.left)
-    private function longCount(text as String) as Boolean {
-        return text.length() == 5 && "h".equals(text.substring(2, 3));
+    // Where the readings last drawn end, and the most they may (the tests')
+    function rowEnds() as Array<Float> {
+        return [_rowEnd, _rowCap] as Array<Float>;
     }
 
-    // A long count is measured at its widest: the row stays as it is through the hour
-    private function readingWidth(dc as Dc, reading as Lib.Slots.Reading, units as Boolean, v as Number) as Float {
+    // A count to the sun with its hours, "4h44m" or "10h07m" (Lib.Sun.left)
+    private function isCount(text as String) as Boolean {
+        var n = text.length();
+        var h = text.find("h");
+        return (n == 5 || n == 6) && h != null && h == n - 4 && "m".equals(text.substring(n - 1, n));
+    }
+
+    // One of ten hours and more, "10h07m"
+    private function longCount(text as String) as Boolean {
+        return text.length() == 6 && isCount(text);
+    }
+
+    // A long count is measured at its widest: the row stays as it is
+    // through the hour. `c` is a count's font where `v` is the row's: its
+    // own, a size under, brings its icon nearer too.
+    private function readingWidth(dc as Dc, reading as Lib.Slots.Reading, units as Boolean, v as Number, c as Number) as Float {
         var w = _w;
-        var width = dc.getTextWidthInPixels(longCount(reading[0]) ? "00h00" : reading[0], _valueFonts[v]).toFloat();
+        var own = c != v && isCount(reading[0]);
+        var width = dc.getTextWidthInPixels(longCount(reading[0]) ? "00h00m" : reading[0], _valueFonts[own ? c : v]).toFloat();
         if (units && !reading[1].equals("")) {
             width += dc.getTextWidthInPixels(reading[1], _unitFonts[v]) + 1;
         }
         var label = reading[3];
-        return width + ((label != null) ? dc.getTextWidthInPixels(label, labelFont(label, v)) : w * _icon) + w * ICON_GAP;
+        return width + ((label != null) ? dc.getTextWidthInPixels(label, labelFont(label, v)) : w * _icon)
+               + w * (own ? COUNT_GAP : ICON_GAP);
     }
 
     // Another app's label: three characters or fewer at 0.75 of the value's
@@ -831,12 +926,14 @@ class OverlapView extends WatchUi.WatchFace {
     }
 
     // A reading: its icon (or its app's label) then its value, from x;
-    // returns where it ends
+    // returns where it ends. A count to the sun in its own font `c`, a
+    // size under the row's `v`, stands on the row's line, its icon nearer.
     private function drawReading(dc as Dc, x as Float, y as Float, reading as Lib.Slots.Reading, kind as Number,
-                                 dim as Float, units as Boolean, v as Number) as Float {
+                                 dim as Float, units as Boolean, v as Number, c as Number) as Float {
         var w = _w;
         var s = w * _icon;
         var label = reading[3];
+        var own = c != v && isCount(reading[0]);
         var quiet = Lib.Config.scale(_data, Lib.Config.quiet(_look) * dim);
         var vx = x;
         if (label != null) {
@@ -846,7 +943,7 @@ class OverlapView extends WatchUi.WatchFace {
             vx += dc.getTextWidthInPixels(label, lf) + w * ICON_GAP;
         } else {
             Lib.Icons.draw(dc, kind, x + s / 2, y, s, quiet, _night, reading[4], Lib.Daily.watchBattery());
-            vx += s + w * ICON_GAP;
+            vx += s + w * (own ? COUNT_GAP : ICON_GAP);
         }
         // the value's digits centred on y
         var font = _valueFonts[v];
@@ -855,6 +952,11 @@ class OverlapView extends WatchUi.WatchFace {
         var res = Lib.Ink.resolve(Lib.Ink.CONDENSED_BOLD);
         var top = y - Graphics.getFontAscent(font) + Lib.Ink.TOP[res] * w * em * Lib.Ink.HEIGHT[Lib.Ink.CONDENSED_BOLD] / Lib.Ink.HEIGHT[res] / 2000.0;
         dc.setColor(Lib.Config.scale(_data, (_big ? 1.0 : READING_DIM) * dim), Graphics.COLOR_TRANSPARENT);
+        if (own) {
+            var under = _valueFonts[c];
+            dc.drawText(vx, top + Graphics.getFontAscent(font) - Graphics.getFontAscent(under), under, reading[0], Graphics.TEXT_JUSTIFY_LEFT);
+            return vx + dc.getTextWidthInPixels(reading[0], under);
+        }
         dc.drawText(vx, top, font, reading[0], Graphics.TEXT_JUSTIFY_LEFT);
         var end = vx + dc.getTextWidthInPixels(reading[0], font);
         if (units && !reading[1].equals("")) {

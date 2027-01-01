@@ -63,7 +63,19 @@ module Extras {
         if (Lib.Readings._fixed == null) {
             reload();
         }
+        // The readings leave the row out of a start's first frame and draw it
+        // in the one after. In the watch's own face editor that one comes
+        // only when the wearer next does something: there the first has it
+        if (byEditor) {
+            Lib.Readings._hold = false;
+        }
     }
+
+    // Whether the watch's own face editor has the face: from the start it
+    // makes (RidgeApp.onStart) and from what only it asks (RidgeDelegate),
+    // until the next wake. A flag of the face's own, for its memory: the
+    // little it needs of this is less than a module linked for it
+    var byEditor as Boolean = false;
 
     // The row, awake only
     function draw(dc as Dc, view as RidgeView, sky as Lib.SunNow?) as Void {

@@ -167,6 +167,133 @@ module Lib {
             Application.Storage.setValue(SOURCE, rows as Dictionary<Application.Storage.KeyType, Application.Storage.ValueType>);
         }
 
+        // Whether the editor is still to be told which reading the face shows
+        // in each place (Editor.tell): once a start, when the face is first
+        // left or dims, and at once whenever the phone's list or the editor
+        // moves. The face that tells it says so here.
+        (:editortell)
+        var untold as Boolean = true;
+
+        // The editor's readings as the face itself has just set them: `now`
+        // is what Editor.tell returned, a type a slot and -1 for none, and
+        // `keys` the readings' properties in the slots' order. Each is noted
+        // as the editor's last word and nothing more, so the look after the
+        // editor's next event finds nothing moved there. Whose each reading
+        // is, and what the phone's list said of it, stay as they were: the
+        // face's own telling is never a choice made in the editor.
+        (:editortell)
+        function told(keys as Array<String>, now as Array<Number>) as Void {
+            var kept = Application.Storage.getValue(SOURCE);
+            if (!(kept instanceof Dictionary)) {
+                return;                        // no rows yet: the first look asks the editor itself
+            }
+            var rows = kept as Dictionary<String, Array>;
+            var moved = false;
+            for (var i = 0; i < keys.size() && i < now.size(); i++) {
+                var row = rows.get(keys[i]);
+                if (!(row instanceof Array)) {
+                    continue;
+                }
+                var word = (now[i] >= 0) ? now[i] : null;
+                var was = row[1] as Object?;
+                if ((word != null) ? !word.equals(was) : (was != null)) {
+                    row[1] = word;
+                    moved = true;
+                }
+            }
+            if (moved) {
+                keep(rows);
+            }
+        }
+
+        // The configuration the editor is at, as a start or the editor's last
+        // event named it: a watch may keep several of a face, and the one the
+        // editor has open need not be the one in use. A face that tells the
+        // editor its readings reads and tells this one, or another kept
+        // version's places would be written over with the ones in use. Not
+        // kept past the process: a start that names none reads the one in use.
+        (:editortell)
+        var named as WatchFaceConfig.Id? = null;
+
+        // From AppBase.onStart (its state) and from each event of the
+        // editor's (its options): the configuration it names, where it does
+        (:editortell)
+        function names(from as Dictionary?) as Void {
+            var id = (from != null) ? from[:configId] : null;
+            if (id != null) {
+                named = id as WatchFaceConfig.Id;
+            }
+        }
+
+        // The settings of the configuration named; of the one in use where
+        // none is named, or the watch has none by that name. Asked only
+        // where the watch has the editor (Application has :WatchFaceConfig)
+        (:editortell)
+        function settings() as WatchFaceConfig.Settings? {
+            var id = named;
+            var config = (id != null) ? WatchFaceConfig.getSettings(id) : null;
+            return (config != null) ? config : WatchFaceConfig.getSettings(null);
+        }
+
+        // editorsFrom for a face that tells the editor its readings: the same
+        // look in every line but one, the configuration asked, which is the
+        // one named (settings) where editorsFrom asks the one in use. Kept
+        // apart so that a face without the telling carries none of it.
+        (:editortell)
+        function editorsNamed(keys as Array<String>, kinds as Array<Number>, comes as Array<Number>?) as Array<Boolean> {
+            var out = [] as Array<Boolean>;
+            var kept = Application.Storage.getValue(SOURCE);
+            var rows = ((kept instanceof Dictionary) ? kept : {}) as Dictionary<String, Array>;
+            var config = null as WatchFaceConfig.Settings?;
+            var asked = false;
+            var moved = false;
+            for (var i = 0; i < keys.size(); i++) {
+                var phone = property(keys[i]);
+                if (phone == null) {
+                    out.add(false);                    // the face has no such setting
+                    continue;
+                }
+                var row = rows.get(keys[i]);
+                if (!(row instanceof Array)) {
+                    row = null;
+                }
+                var unasked = row != null && UNASKED.equals(row[1] as Object?);
+                if ((_edited || row == null || unasked) && !asked) {
+                    config = settings();
+                    asked = true;
+                }
+                if (row == null) {
+                    var its = !PHONE.equals(kept)
+                              && (kept != null || ((comes != null) ? phone.equals(comes[i]) : (kinds[i] > DATA || phone.equals(0))));
+                    row = [phone, says(config, kinds[i]), its];
+                    rows.put(keys[i], row);
+                    moved = true;
+                } else {
+                    if (unasked) {
+                        row[1] = says(config, kinds[i]);
+                        moved = true;
+                    }
+                    var now = _edited ? says(config, kinds[i]) : null;
+                    if (now != null && !now.equals(row[1] as Object?)) {
+                        row[0] = phone;
+                        row[1] = now;
+                        row[2] = true;
+                        moved = true;
+                    } else if (!phone.equals(row[0] as Object?)) {
+                        row[0] = phone;
+                        row[2] = false;
+                        moved = true;
+                    }
+                }
+                out.add(row[2] as Boolean);
+            }
+            _edited = false;
+            if (moved) {
+                keep(rows);
+            }
+            return out;
+        }
+
         // For the tests: every setting the editor's, as the record of a
         // version before the rows said it; the next look makes the rows
         (:debug)

@@ -19,7 +19,8 @@ import Toybox.WatchUi;
 // one picture turned a frame, some 10 ms on the watch. Still, it is one
 // picture copied. Through the day it moves a little across the wall, as the
 // Sun goes over. Not in a start's first frame, which is the time's alone, and
-// not in the high visibility and low light looks.
+// not in the high visibility and low light looks. In the watch's own face
+// editor, where a frame is all of it, it is there in the first and hangs still.
 class LeafView extends TextureView {
 
     const SPAN_X = 0.53;               // the picture's corner, of the width
@@ -62,6 +63,12 @@ class LeafView extends TextureView {
         TextureView.reloadSettings();
         _south = -1;
         _monthAt = -1;
+    }
+
+    // A frame in the watch's own face editor: no breeze, none of whose frames would come
+    protected function edited() as Void {
+        TextureView.edited();
+        _breeze = -1;
     }
 
     // For the tests: a breeze though nothing woke
@@ -109,9 +116,10 @@ class LeafView extends TextureView {
     }
 
     // The branch's picture, looked at again each minute; loaded only in a frame that is not lighting the
-    // face and has not drawn the ground (either is a frame's worth of decoding by itself)
+    // face and has not drawn the ground (either is a frame's worth of decoding by itself), but in the
+    // watch's own face editor, where it is this frame or none
     private function hung(lighting as Boolean) as BitmapResource? {
-        var laid = _laid;
+        var laid = _laid && !Lib.Editor.on;
         _laid = false;
         if (!lighting && !laid && _monthAt != _minute) {
             _monthAt = _minute;

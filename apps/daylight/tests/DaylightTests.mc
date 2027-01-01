@@ -267,7 +267,7 @@ function testLightCounts(logger as Logger) as Boolean {
     var later = day + 86400 + rise + 65;          // autumn: a minute later tomorrow
     var now = 10 * 3600 + 8 * 60;
     Test.assertEqualMessage(DaylightText.light(now, rise, set, later, day, true, false)[1], "5h 46m of light left", "a part of a minute counts");
-    Test.assertEqualMessage(Lib.Sun.left(set, now), "5h46", "in the row under it too");
+    Test.assertEqualMessage(Lib.Sun.left(set, now), "5h46m", "in the row under it too");
     for (var m = 5; m < 12; m++) {
         var at = 8 * 3600 + m * 60;
         var next = DaylightText.nextRise(at, rise, later, day) as Number;
@@ -275,7 +275,7 @@ function testLightCounts(logger as Logger) as Boolean {
     }
     // a whole day until tomorrow's own time of day has gone by, then down from it: never low, then up again
     var after = [1, 40, 65, 66, 185] as Array<Number>;
-    var shown = ["24h00", "24h00", "24h00", "24h00", "23h58"] as Array<String>;
+    var shown = ["24h00m", "24h00m", "24h00m", "24h00m", "23h58m"] as Array<String>;
     for (var i = 0; i < after.size(); i++) {
         var at = rise + after[i];
         Test.assertEqualMessage(Lib.Sun.left(DaylightText.nextRise(at, rise, later, day) as Number, at), shown[i], after[i] + " s after the Sun came up");

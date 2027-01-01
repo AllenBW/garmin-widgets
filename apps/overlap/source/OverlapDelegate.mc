@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Application.WatchFaceConfig;
 import Toybox.Complications;
 import Toybox.Lang;
@@ -12,6 +13,7 @@ import Toybox.WatchUi;
 class OverlapDelegate extends WatchUi.WatchFaceDelegate {
 
     private var _view as OverlapView;
+    private var _held as String? = null;         // the editor's style and colours at its last event
 
     function initialize(view as OverlapView) {
         WatchFaceDelegate.initialize();
@@ -50,12 +52,38 @@ class OverlapDelegate extends WatchUi.WatchFaceDelegate {
     }
 
     // The editor changed the style, a colour or a reading: it wins over the
-    // phone app's settings until they are next changed
+    // phone app's settings until they are next changed. A style or a colour
+    // chosen there shows as it is chosen: they are the wearer's own look's,
+    // and another look draws its own in their place, so with another look on
+    // the wearer's own goes on. Only when one of them moved: the editor's
+    // first event, sent as its pages open, moves none, and a reading shows
+    // in every look. Once the edit is taken, the editor is told what the
+    // face shows in each place: its page of readings names them
     function onWatchFaceConfigEdited(options as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?,
                                                  :committed as Boolean}) as Void {
+        Lib.Whose.names(options);          // the configuration the editor is at: the one read and told
         Lib.Config.changedInEditor();
+        var now = held();
+        var was = _held;
+        _held = now;
+        if (was != null && now != null && !was.equals(now) && Lib.Look.mode() != Lib.Look.YOURS) {
+            Lib.Look.take(Lib.Look.YOURS);
+        }
         _view.reloadSettings();
+        _view.tell();
         WatchUi.requestUpdate();
+    }
+
+    // The editor's style and its two colours as it holds them now, in a
+    // word to tell a move by; null on a watch with no such editor
+    private function held() as String? {
+        var s = (Application has :WatchFaceConfig) ? Lib.Whose.settings() : null;
+        if (s == null) {
+            return null;
+        }
+        var accent = s.accentColor;
+        var data = s.complicationColor;
+        return "" + s.styleId + "/" + ((accent != null) ? accent.color : null) + "/" + ((data != null) ? data.color : null);
     }
 
     // In the editor: a tap on a reading selects that slot

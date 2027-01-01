@@ -193,3 +193,35 @@ function testNightOwls(logger as Logger) as Boolean {
     TextureTest.fresh();
     return !view.plain() && !view.owing();
 }
+
+// In the watch's own face editor nothing moves, for none of its frames would come: the rooms stand as they are, and a
+// night owl's lamp is off
+(:test)
+function testRoomsStillInTheEditor(logger as Logger) as Boolean {
+    Application.Properties.setValue(TextureView.MOTION, 1);
+    var dc = TextureTest.screen();
+    Lib.Editor.woke();
+    var view = new RoomsView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    view.show(12, 38, false, 1);
+    for (var i = 0; i < 8; i++) {
+        view.onUpdate(dc);
+    }
+    view.stirRooms();
+    view.visited(0);
+    for (var i = 0; i < 60 && view.owlAt() < 0; i++) {
+        view.onUpdate(dc);
+    }
+    Test.assertMessage(view.living() && view.owlAt() >= 0, "on the wrist the rooms move, and a night owl has a lamp on");
+    Lib.Editor.asked();
+    view.onUpdate(dc);
+    Test.assertMessage(!view.living() && view.owlAt() < 0, "in the editor they stand still, and its lamp is off");
+    var were = view.moments();
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    Test.assertMessage(TextureTest.same(were, view.moments()), "and stay so");
+    Lib.Editor.woke();
+    TextureTest.fresh();
+    return !view.plain();
+}

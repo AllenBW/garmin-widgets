@@ -1,5 +1,6 @@
 // Installed by designs/gen_opus.py from designs/texture/mc/TextureTests.mc; change it there, never in an app.
 import Toybox.Application;
+import Toybox.Application.WatchFaceConfig;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
@@ -472,6 +473,140 @@ function testTextureChosenWhileAway(logger as Logger) as Boolean {
     Application.Storage.deleteValue(Looks.STYLE_SEEN);
     Looks.edited((Face.OPENS + 1) % n);
     Test.assertEqualMessage(Lib.Look.mode(), Lib.Look.YOURS, "the first style ever seen, and not the one the editor comes with: chosen");
+    TextureTest.fresh();
+    Application.Storage.deleteValue(Looks.STYLE_SEEN);
+    return true;
+}
+
+// In the watch's own face editor a frame comes only when the wearer does
+// something there, and one the face asks for does not (a fēnix 8,
+// 2026-12-31). So the editor's first frame is the ground and the time
+// together, where on the wrist a start's first is the time alone; nothing
+// moves there (a hold's colouring is on at once and its name is not left
+// standing, a new minute's digits are in at once, a wake's motion is dropped);
+// and a colouring chosen is whole in the one frame that follows, in the
+// wearer's own look again where a hold's look would have hidden it, though the
+// event the editor sends as it opens, with nothing moved, leaves that look
+// alone. The face knows the editor from the start it makes and from what it
+// asks of the delegate, until the next wake
+(:test)
+function testTextureWholeInTheEditor(logger as Logger) as Boolean {
+    TextureTest.fresh();
+    Application.Storage.deleteValue(Looks.STYLE_SEEN);
+    try {
+        Application.Properties.setValue(TextureView.MOTION, 1);
+    } catch (e) {
+        // a face with no motion has no setting for one
+    }
+    var dc = TextureTest.screen();
+    var w = dc.getWidth();
+    var n = Face.LOOKS;
+    Lib.Editor.woke();
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist: no editor");
+    var view = new TextureView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    view.show(12, 38, false, Face.OPENS);
+    view.onUpdate(dc);
+    Test.assertMessage(view.owing(), "on the wrist a start's first frame is the time's alone, the ground the next one's");
+    view.onUpdate(dc);
+    view.setMoving(true);
+    view.show(12, 39, false, Face.OPENS);
+    view.onUpdate(dc);
+    Test.assertMessage(view.comingDown(), "and a new minute's digits come down");
+    view = null;
+
+    Lib.Editor.begun(null);
+    Test.assertMessage(!Lib.Editor.on, "a start with nothing said is no editor's");
+    Lib.Editor.begun({:launchedFromGlance => true});
+    Test.assertMessage(!Lib.Editor.on, "nor one from somewhere else");
+    Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+    Test.assertMessage(Lib.Editor.on, "the editor says so when it starts the face");
+    Test.assertMessage(!Lib.Editor.asked(), "and what it asks after is not the first");
+    var whole = new TextureView();
+    whole.onLayout(dc);
+    whole.setAwake(true);
+    whole.show(12, 38, false, Face.OPENS);
+    whole.onUpdate(dc);
+    Test.assertMessage(!whole.plain() && !whole.owing(), "in the editor the first frame has the ground and the time");
+    // nothing moves there
+    whole.setMoving(true);
+    whole.show(12, 39, false, Face.OPENS);
+    whole.onUpdate(dc);
+    Test.assertMessage(!whole.comingDown(), "a new minute's digits are in at once");
+    whole.setMoving(false);
+    whole.stirs();
+    whole.onUpdate(dc);
+    whole.onUpdate(dc);
+    Test.assertMessage(!whole.stirring(), "a wake's motion is not begun");
+    whole.press((0.70 * w).toNumber(), (0.73 * w).toNumber());
+    whole.onUpdate(dc);
+    Test.assertMessage(!whole.fluttering() && whole.look() == (Face.OPENS + 1) % n, "a hold's colouring is on at once, without the flutter");
+    Test.assertMessage(whole.naming() == null, "and its name is not left standing");
+    Test.assertEqualMessage(Looks.colour(), (Face.OPENS + 1) % n, "its settings are written");
+
+    // a colouring chosen in the editor while a hold's look is on
+    TextureTest.fresh();
+    Lib.Look.take(Lib.Look.LOW);
+    Looks.seen();
+    whole.reloadSettings();
+    whole.onUpdate(dc);
+    Test.assertEqualMessage(whole.look(), n + 3, "low light, by a hold");
+    Looks.edited(Face.OPENS);
+    whole.reloadSettings();
+    whole.onUpdate(dc);
+    Test.assertMessage(Lib.Look.mode() == Lib.Look.LOW && whole.look() == n + 3, "the event the editor sends as it opens moves nothing: the look stays");
+    var style = (Face.OPENS + 1) % n;
+    Looks.edited(style);
+    whole.reloadSettings();
+    whole.onUpdate(dc);
+    Test.assertMessage(Lib.Look.mode() == Lib.Look.YOURS && whole.look() == style, "a colouring chosen there: the wearer's own look again, which shows it");
+    Test.assertMessage(!whole.owing() && !whole.fluttering() && !whole.plain(), "whole, in the one frame");
+
+    // a face the editor did not start learns of it from the first thing the editor asks
+    whole.onExitSleep();
+    Test.assertMessage(!Lib.Editor.on, "a wake is the wrist again");
+    var delegate = new TextureDelegate(whole);
+    delegate.onWatchFaceConfigEdited({:type => null, :committed => false}
+                                     as {:configId as WatchFaceConfig.Id, :type as WatchUi.WatchFaceConfigType?, :committed as Boolean});
+    Test.assertMessage(Lib.Editor.on, "the editor's event says the editor has the face");
+    whole.onUpdate(dc);
+    Test.assertMessage(!whole.owing() && !whole.stirring() && !whole.plain(), "and the next frame is the face whole, a wake's or not");
+    whole = null;
+
+    // a start the editor began: a style it holds that the face has not seen is on from the first frame, as
+    // at the event the editor sends at once, which may have no frame after it; a start of the face's own
+    // does not ask the editor
+    Lib.Editor.woke();
+    TextureTest.fresh();
+    Application.Storage.deleteValue(Looks.STYLE_SEEN);
+    var config = (Application has :WatchFaceConfig) ? WatchFaceConfig.getSettings(null) : null;
+    if (config != null) {
+        var was = config.styleId;
+        config.styleId = style;
+        WatchFaceConfig.setSettings(null, config);
+        var held = Looks.style();
+        if (held != null && held == style) {
+            var app = Application.getApp() as TextureApp;
+            var own = app.getInitialView()[0] as TextureView;
+            Test.assertEqualMessage(own.look(), Face.OPENS, "a start of the face's own does not ask the editor");
+            own = null;
+            Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+            var made = app.getInitialView()[0] as TextureView;
+            Test.assertEqualMessage(Looks.colour(), style, "a start the editor began takes the style the editor holds");
+            made.onLayout(dc);
+            made.setAwake(true);
+            made.onUpdate(dc);
+            Test.assertMessage(made.look() == style && !made.owing() && !made.plain(), "and its first frame is the face whole in it");
+        } else {
+            logger.debug("the editor's style can't be set here: " + held);
+        }
+        config.styleId = was;
+        WatchFaceConfig.setSettings(null, config);
+    } else {
+        logger.debug("no watch face editor here");
+    }
+    Lib.Editor.woke();
     TextureTest.fresh();
     Application.Storage.deleteValue(Looks.STYLE_SEEN);
     return true;

@@ -12,8 +12,18 @@ class InscriptionApp extends Application.AppBase {
 
     private var _view as InscriptionView?;
 
+    // The watch's own face editor says so when it is the one starting the face;
+    // and a start names the configuration the watch shows the face with
+    function onStart(state as Dictionary?) as Void {
+        Lib.Editor.begun(state);
+        Lib.Whose.names(state);
+    }
+
     function getInitialView() as [Views] or [Views, InputDelegates] {
         var view = new InscriptionView();
+        if (Lib.Editor.on) {
+            view.tell();               // the editor's page of readings names the ones the face shows
+        }
         _view = view;
         return [view, new InscriptionDelegate(view)];
     }
@@ -32,6 +42,7 @@ class InscriptionApp extends Application.AppBase {
         var view = _view;
         if (view != null) {
             view.reloadSettings();
+            view.tell();               // and the editor names what is now shown
         }
         WatchUi.requestUpdate();
     }

@@ -79,6 +79,13 @@ module Lib {
             if (!(Application has :WatchFaceConfig)) {
                 return null;
             }
+            try {
+                if (!alone(WatchFaceConfig.getIds() as Array?)) {
+                    return null;
+                }
+            } catch (e) {
+                return null;
+            }
             // each write by itself: what the first changed is still returned when
             // the second can't be made, or a place it moved would be taken for a
             // choice made in the editor at its next event
@@ -96,6 +103,18 @@ module Lib {
             } catch (e) {
             }
             return now;
+        }
+
+        // Whether the editor is told at all: where the watch keeps one
+        // version of the face at most (`kept`, WatchFaceConfig.getIds). A
+        // watch may keep several, and a face keeps one record of what it
+        // shows: told into a version that record was not made in, that
+        // version's places would be written over with it, another app's
+        // reading there among them, which nothing brings back. So with more
+        // than one kept nothing is told, and the editor says what it says.
+        (:editortell)
+        function alone(kept as Array?) as Boolean {
+            return kept == null || kept.size() < 2;
         }
 
         // Whether a slot of the editor's is written: in the first write, a

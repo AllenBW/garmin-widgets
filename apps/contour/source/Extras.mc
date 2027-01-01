@@ -75,6 +75,29 @@ module Extras {
         if (Lib.Readings._fixed == null) {
             reload();
         }
+        // The readings leave the row out of a start's first frame and draw it
+        // in the one after. In the watch's own face editor the watch draws
+        // the face only when the wearer does something, and a frame the face
+        // asks for does not come (a fēnix 8, 2026-12-31): there the first
+        // frame has the row, and the editor is told the readings before its
+        // pages open
+        if (Lib.Editor.on) {
+            Lib.Readings._hold = false;
+            tell();
+        }
+    }
+
+    // Whether the editor is still to be told which readings the face shows:
+    // once a start, when the face is first hidden or sleeps
+    var untold as Boolean = true;
+
+    // The watch's own face editor told which reading is in each place, so
+    // that its page of readings names them (Lib.Picks.tell): at once in a
+    // start the editor began, after each event of its own, when the phone's
+    // list changes, and else once a start, never in its first frames
+    function tell() as Void {
+        untold = false;
+        Lib.Picks.tell(Lib.Readings.ids, "RdTold");
     }
 
     // Whether the third reading is the Sun: Contour then draws its count
@@ -101,12 +124,15 @@ module Extras {
     function phoneChanged() as Void {
         Lib.Picks.phoneChanged();
         reload();
+        tell();
     }
 
-    // From onWatchFaceConfigEdited: the slots the editor changed are the
-    // editor's; a colour, or a cancel, takes none
-    function editorEdited() as Void {
-        Lib.Picks.editorEdited();
+    // From onWatchFaceConfigEdited: the slots the editor changed, in the
+    // configuration its event names, are the editor's; a colour, or a
+    // cancel, takes none
+    function editorEdited(options as Dictionary?) as Void {
+        Lib.Picks.editorSaid(options);
         reload();
+        tell();
     }
 }

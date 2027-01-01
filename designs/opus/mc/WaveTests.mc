@@ -195,3 +195,45 @@ function testWaveCutShort(logger as Logger) as Boolean {
     TextureTest.fresh();
     return true;
 }
+
+// In the watch's own face editor nothing moves, for none of its frames would come: the sea is in where the hour has it
+// in the first frame, where on the wrist its pictures come a frame each and it comes in over more; and a wake's swells
+// are over at once
+(:test)
+function testWaveStillInTheEditor(logger as Logger) as Boolean {
+    Application.Properties.setValue(TextureView.MOTION, 1);
+    var dc = TextureTest.screen();
+    Lib.Editor.woke();
+    var view = new WaveView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    view.show(12, 38, false, 1);
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    Test.assertMessage(!view.afloat(), "on the wrist the sea is not in for some frames");
+    for (var i = 0; i < 40; i++) {
+        view.onUpdate(dc);
+    }
+    Test.assertMessage(view.afloat() && (view.level() - WaveView.tide(38)).abs() < 0.001, "then it lies where the hour has it");
+    var lies = view.level();
+    view.wash();
+    view.onUpdate(dc);
+    view.onUpdate(dc);
+    Test.assertMessage(view.washing(), "and a wake's swells run");
+    Lib.Editor.asked();
+    view.onUpdate(dc);
+    Test.assertMessage(!view.washing() && view.level() == lies, "in the editor they are over at once, the sea where it lay");
+
+    Lib.Editor.begun({:launchedFromWatchFaceSettingsEditor => true});
+    view = new WaveView();
+    view.onLayout(dc);
+    view.setAwake(true);
+    view.show(12, 38, false, 1);
+    view.onUpdate(dc);
+    Test.assertMessage(view.afloat() && !view.washing(), "a start there: the sea is in in the first frame, and lies still");
+    Test.assertMessage((view.level() - WaveView.tide(38)).abs() < 0.001, "where the hour has it: " + view.level());
+    Lib.Editor.woke();
+    TextureTest.fresh();
+    return !view.plain();
+}

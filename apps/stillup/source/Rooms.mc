@@ -28,7 +28,8 @@ import Toybox.WatchUi;
 // window, one or two a frame. A press and hold is the shared one: the
 // building goes over to the next colouring lot by lot, each lot's lights off
 // on the way. With the Motion setting off, changes are there at once and
-// nothing moves.
+// nothing moves; nor in the watch's own face editor, where a frame is all of
+// it.
 class RoomsView extends TextureView {
 
     // Each numeral's windows, three across and five floors
@@ -191,6 +192,16 @@ class RoomsView extends TextureView {
         empty();
         _rooms2 = null;
         TextureView.onHide();
+    }
+
+    // A frame in the watch's own face editor: the rooms stand as they are, and a night owl's lamp is off before the
+    // building is drawn, for no frame after would show it so
+    protected function edited() as Void {
+        TextureView.edited();
+        if (_life != -1) {
+            _life = -1;
+            goodNight();
+        }
     }
 
     // A change cut short (a hold) leaves no switches for the next
