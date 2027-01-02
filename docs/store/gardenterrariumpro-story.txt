@@ -96,4 +96,4 @@ strip
 settings
     Look; Region; Time colour; Readings colour; Reading, left; Reading, middle; Reading, right; Reading in the soil; Steps shown as; Grows with; Step goal; Flowers open
 pictures
-    6e2c317d8df02687
+    957b556fdb522831
